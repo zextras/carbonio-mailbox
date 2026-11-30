@@ -48,9 +48,6 @@ public class MailQueueAction extends AdminDocumentHandler {
         Element actionElem = queueElem.getElement(AdminConstants.E_ACTION);
         String op = actionElem.getAttribute(AdminConstants.A_OP);
         QueueAction action = QueueAction.valueOf(op);
-        if (action == null) {
-            throw ServiceException.INVALID_REQUEST("bad " + AdminConstants.A_OP + ":" + op, null);
-        }
         String by = actionElem.getAttribute(AdminConstants.A_BY);
         String[] ids;
         if (by.equals(AdminConstants.BY_ID)) {
