@@ -86,6 +86,7 @@ class SmimeHandlerImplTest {
     private static X509Certificate certificate;
     private static X509Certificate issuerCert;
     private Server server;
+    private volatile boolean smimeVerificationEnabled;
 
     @BeforeAll
     static void setUpAll() throws Exception {
@@ -118,10 +119,14 @@ class SmimeHandlerImplTest {
     void setUp() throws Exception {
         SmimeHandlerImpl.invalidateTrustStoreCache();
         LC.mailboxd_truststore.setDefault(ORIGINAL_TRUSTSTORE);
+        smimeVerificationEnabled = false;
+        server = Mockito.mock(Server.class);
+        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled())
+                .thenAnswer(invocation -> smimeVerificationEnabled);
+        Mockito.when(server.getMailboxThrottleReapInterval()).thenReturn(60_000L);
         Provisioning provisioning = Mockito.mock();
-        Provisioning.setInstance(provisioning);
-        server = Mockito.mock();
         Mockito.when(provisioning.getLocalServer()).thenReturn(server);
+        Provisioning.setInstance(provisioning);
         Date notBefore = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);
         Date notAfter = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 365);
         setX509Certificate(notBefore, notAfter);
@@ -306,7 +311,7 @@ class SmimeHandlerImplTest {
     @Test
     void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_false_then_return_false() {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(false);
+        smimeVerificationEnabled = false;
         Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
                 new Element.JSONElement("test"),
                 message, Mockito.mock(OperationContext.class)));
@@ -317,7 +322,7 @@ class SmimeHandlerImplTest {
             throws Exception {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
         LC.mailboxd_truststore.setDefault("cacerts_not_found");
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
                 element,
@@ -330,7 +335,7 @@ class SmimeHandlerImplTest {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         LC.mailboxd_truststore.setDefault("cacerts");
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -346,7 +351,7 @@ class SmimeHandlerImplTest {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -377,7 +382,7 @@ class SmimeHandlerImplTest {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -412,7 +417,7 @@ class SmimeHandlerImplTest {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
