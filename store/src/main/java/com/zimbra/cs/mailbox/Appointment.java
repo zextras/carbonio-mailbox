@@ -1116,18 +1116,6 @@ public final class Appointment extends MailItem {
       return endTime;
     }
 
-    // for migration of old data
-    public int fixRecurrenceEndTime() throws ServiceException {
-      long endTime = recomputeRecurrenceEndTime(mEndTime);
-      if (endTime != mEndTime) {
-        markItemModified(Change.CONTENT | Change.INVITE);
-        mEndTime = endTime;
-        APPOINTMENT_REPOSITORY.updateCalendar(this);
-        return 1;
-      }
-      return 0;
-    }
-
     /**
      * Find instances within 24 hours either side. Assumption is that any timezone related problems
      * causing {@code recurId} to be incorrect will only be relevant to times within that window.
