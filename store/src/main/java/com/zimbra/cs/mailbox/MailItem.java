@@ -1499,9 +1499,7 @@ public abstract sealed class MailItem
     public int compare(MailItem m1, MailItem m2) {
       long t1 = m1.getDate(), t2 = m2.getDate();
 
-      if (t1 < t2) return -1;
-      else if (t1 == t2) return 0;
-      else return 1;
+			return Long.compare(t1, t2);
     }
   }
 
@@ -1510,9 +1508,7 @@ public abstract sealed class MailItem
     public int compare(MailItem m1, MailItem m2) {
       long t1 = m1.getDate(), t2 = m2.getDate();
 
-      if (t1 < t2) return 1;
-      else if (t1 == t2) return 0;
-      else return -1;
+			return Long.compare(t2, t1);
     }
   }
 
@@ -1521,9 +1517,7 @@ public abstract sealed class MailItem
     public int compare(MailItem m1, MailItem m2) {
       long t1 = m1.getSize(), t2 = m2.getSize();
 
-      if (t1 < t2) return -1;
-      else if (t1 == t2) return 0;
-      else return 1;
+			return Long.compare(t1, t2);
     }
   }
 
@@ -1532,9 +1526,7 @@ public abstract sealed class MailItem
     public int compare(MailItem m1, MailItem m2) {
       long t1 = m1.getSize(), t2 = m2.getSize();
 
-      if (t1 < t2) return 1;
-      else if (t1 == t2) return 0;
-      else return -1;
+			return Long.compare(t2, t1);
     }
   }
 
@@ -3181,7 +3173,7 @@ public abstract sealed class MailItem
             idSet.clear();
           }
         }
-        if (idSet.size() > 0) {
+        if (!idSet.isEmpty()) {
           // Less than 200 items or remainder.
           ZimbraLog.mailop.info("Deleting %sS: %s.", type.name(), StringUtil.join(",", idSet));
         }

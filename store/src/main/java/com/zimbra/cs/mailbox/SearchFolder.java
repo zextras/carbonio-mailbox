@@ -57,18 +57,6 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
         return (mSort == null ? "" : mSort);
     }
 
-    /** Returns whether this search folder is visible through the IMAP
-     *  interface.  At present, this is completely controlled by the COS
-     *  attribute <code>zimbraPrefImapSearchFoldersEnabled</code>. */
-    public boolean isImapVisible() {
-        try {
-            return Provisioning.getInstance().getAccountByMailbox(mMailbox)
-                .getBooleanAttr(Provisioning.A_zimbraPrefImapSearchFoldersEnabled, true);
-        } catch (ServiceException e) {
-            return true;
-        }
-    }
-
 
     /** Returns whether the folder can contain objects of the given type.
      *  Search folders may only contain other search folders. */
@@ -118,10 +106,10 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
         if (parent.findSubfolder(name) != null) {
             throw MailServiceException.ALREADY_EXISTS(name);
         }
-        if (types != null && types.trim().equals("")) {
+        if (types != null && types.trim().isEmpty()) {
             types = null;
         }
-        if (sort != null && sort.trim().equals("")) {
+        if (sort != null && sort.trim().isEmpty()) {
             sort = null;
         }
         Mailbox mbox = parent.getMailbox();

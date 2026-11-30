@@ -278,7 +278,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         // then implicitly decrement the unread count for its conversation, folder
         // and tags.
         List<Integer> targets = new ArrayList<>();
-        int delta = unread ? 1 : -1;
+        int delta = -1;
         for (UnderlyingData data : DbTag.getUnreadMessages(this)) {
             Message msg = mMailbox.getMessage(data);
             if (msg.checkChangeID() || !msg.canAccess(ACL.RIGHT_WRITE)) {

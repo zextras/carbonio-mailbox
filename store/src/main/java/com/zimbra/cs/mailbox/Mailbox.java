@@ -9579,8 +9579,8 @@ public class Mailbox implements MailboxStore {
               view,
               flags,
               color,
-              showReminders,
-              null);
+              showReminders
+          );
       redoRecorder.setIdAndUuid(mpt.getId(), mpt.getUuid());
       success = true;
       return mpt;
