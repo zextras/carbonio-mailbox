@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -525,7 +526,7 @@ public class UrlNamespace {
         if (id > 0) {
           item = mbox.getItemById(octxt, id, MailItem.Type.UNKNOWN);
         } else {
-          item = mbox.getCalendarItemByUid(octxt, uid);
+          item = new MailboxCalendar(mbox).getCalendarItemByUid(octxt, uid);
         }
         if ((item != null) && (f.getId() != item.getFolderId())) {
           item = null;
@@ -572,7 +573,7 @@ public class UrlNamespace {
         if (invite == null && calItemInfo.calItemCreated()) {
           // Pre-6.0 data
           Appointment item =
-              mbox.getCalendarItemById(ctxt.getOperationContext(), calItemInfo.getCalendarItemId());
+              new MailboxCalendar(mbox).getCalendarItemById(ctxt.getOperationContext(), calItemInfo.getCalendarItemId());
           invite = calItemInfo.getInvite();
           int compNum = calItemInfo.getComponentNo();
           invite = item.getInvite(msg.getId(), compNum);

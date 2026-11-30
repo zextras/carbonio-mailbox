@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxManager.FetchMode;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -366,7 +367,7 @@ public class CalSummaryCache {
       throws ServiceException {
     Appointment calItem = null;
     try {
-      calItem = mbox.getCalendarItemById(octxt, calItemId);
+      calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItemId);
     } catch (MailServiceException e) {
       if (!e.getCode().equals(MailServiceException.NO_SUCH_ITEM)
           && !e.getCode().equals(MailServiceException.NO_SUCH_APPT)
@@ -409,7 +410,7 @@ public class CalSummaryCache {
     Folder folder = mbox.getFolderById(octxt, folderId);
     CalendarData calData = new CalendarData(folderId, folder.getImapMODSEQ(), rangeStart, rangeEnd);
     Collection<Appointment> calItems =
-        mbox.getCalendarItemsForRange(octxt, rangeStart, rangeEnd, folderId, null);
+        new MailboxCalendar(mbox).getCalendarItemsForRange(octxt, rangeStart, rangeEnd, folderId, null);
     for (Appointment calItem : calItems) {
       if (prevCalData != null) {
         // Reuse the appointment if it didn't change.

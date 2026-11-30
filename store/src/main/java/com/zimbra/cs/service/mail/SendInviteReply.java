@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -172,7 +173,7 @@ public class SendInviteReply extends CalendarRequest {
       } else {
         // Replying to a local appointment
         if (info.getInvite() != null) {
-          calItem = mbox.getCalendarItemByUid(octxt, info.getInvite().getUid());
+          calItem = new MailboxCalendar(mbox).getCalendarItemByUid(octxt, info.getInvite().getUid());
           wasInTrash = calItem != null && calItem.inTrash();
 
           if (calItem != null && !wasInTrash) {
@@ -605,7 +606,7 @@ public class SendInviteReply extends CalendarRequest {
   private static Appointment safeGetCalendarItemById(
       Mailbox mbox, OperationContext octxt, ItemId calItemId) throws ServiceException {
     try {
-      return mbox.getCalendarItemById(octxt, calItemId);
+      return new MailboxCalendar(mbox).getCalendarItemById(octxt, calItemId);
     } catch (MailServiceException e) {
       String code = e.getCode();
       if (MailServiceException.NO_SUCH_ITEM.equals(code)
@@ -619,7 +620,7 @@ public class SendInviteReply extends CalendarRequest {
   private static Appointment safeGetCalendarItemById(
       Mailbox mbox, OperationContext octxt, int calItemId) throws ServiceException {
     try {
-      return mbox.getCalendarItemById(octxt, calItemId);
+      return new MailboxCalendar(mbox).getCalendarItemById(octxt, calItemId);
     } catch (MailServiceException e) {
       String code = e.getCode();
       if (MailServiceException.NO_SUCH_ITEM.equals(code)

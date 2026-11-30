@@ -52,6 +52,7 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.FriendlyCalendaringDescription;
@@ -482,7 +483,7 @@ public class ScheduleOutbox extends CalendarCollection {
         // if (ctxt.useIcalDelegation()) { return; }
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(ctxt.getAuthAccount());
         String uid = req.getPropVal(ICalTok.UID, null);
-        Appointment matchingCalendarEntry = mbox.getCalendarItemByUid(ctxt.getOperationContext(), uid);
+        Appointment matchingCalendarEntry = new MailboxCalendar(mbox).getCalendarItemByUid(ctxt.getOperationContext(), uid);
         if (matchingCalendarEntry == null) {
             List<com.zimbra.cs.mailbox.Mountpoint> sharedCalendars =
                     new CalendarFolders(mbox).getCalendarMountpoints(ctxt.getOperationContext(), SortBy.NONE);
@@ -495,7 +496,7 @@ public class ScheduleOutbox extends CalendarCollection {
             }
             for (Account acct : accts) {
                 Mailbox sbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-                matchingCalendarEntry = sbox.getCalendarItemByUid(ctxt.getOperationContext(), uid);
+                matchingCalendarEntry = new MailboxCalendar(sbox).getCalendarItemByUid(ctxt.getOperationContext(), uid);
                 if (matchingCalendarEntry != null) {
                     break;
                 }

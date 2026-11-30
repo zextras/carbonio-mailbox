@@ -20,6 +20,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -131,7 +132,7 @@ public class GetMsg extends MailDocumentHandler {
 
     public static Appointment getCalendarItem(OperationContext octxt, Mailbox mbox, ItemId iid) throws ServiceException {
         assert(iid.hasSubpart());
-        return mbox.getCalendarItemById(octxt, iid.getId());
+        return new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
     }
 
     public static Message getMsg(OperationContext octxt, Mailbox mbox, ItemId iid, boolean read) throws ServiceException {

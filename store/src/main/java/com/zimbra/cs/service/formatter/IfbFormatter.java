@@ -21,6 +21,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.fb.FreeBusy;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.service.UserServlet;
 import com.zimbra.cs.service.UserServletContext;
 import com.zimbra.cs.service.UserServletException;
@@ -67,12 +68,12 @@ public class IfbFormatter extends Formatter {
             String exuid = context.params.get(UserServlet.QP_EXUID);
             Appointment exAppt = null;
             if (exuid != null) {
-                Appointment ci = context.targetMailbox.getCalendarItemByUid(context.opContext, exuid);
+                Appointment ci = new MailboxCalendar(context.targetMailbox).getCalendarItemByUid(context.opContext, exuid);
                 if (ci instanceof Appointment)
                     exAppt = (Appointment) ci;
             }
             acctName = Provisioning.getInstance().getAccountByMailbox(context.targetMailbox).getName();
-            fb = context.targetMailbox.getFreeBusy(context.opContext, acctName, rangeStart, rangeEnd, context.getFreeBusyCalendar(), exAppt);
+            fb = new MailboxCalendar(context.targetMailbox).getFreeBusy(context.opContext, acctName, rangeStart, rangeEnd, context.getFreeBusyCalendar(), exAppt);
         } else {
             // Unknown mailbox.  Fake an always-free response, to avoid harvest attacks.
             acctName = fixupAccountName(context.accountPath);

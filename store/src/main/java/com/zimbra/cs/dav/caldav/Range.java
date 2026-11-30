@@ -19,6 +19,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.dav.DavElements;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 
@@ -125,7 +126,7 @@ public abstract class Range {
             try {
                 // check each instances and see if at least one of them overlaps with the requested range.
                 Mailbox mbox = MailboxManager.getInstance().getMailboxById(mboxId);
-                Appointment item = mbox.getCalendarItemById(new OperationContext(mbox), itemId);
+                Appointment item = new MailboxCalendar(mbox).getCalendarItemById(new OperationContext(mbox), itemId);
                 for (Instance instance : item.expandInstances(mStart, mEnd, false)) {
                     if (instance.getStart() < mEnd && instance.getEnd() > mStart) {
                         return true;

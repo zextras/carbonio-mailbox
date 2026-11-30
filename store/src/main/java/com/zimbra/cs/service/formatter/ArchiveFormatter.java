@@ -1348,7 +1348,7 @@ public abstract class ArchiveFormatter extends Formatter {
             Appointment oldCI = null;
 
             try {
-              oldCI = mbox.getCalendarItemByUid(octxt, ci.getUid());
+              oldCI = new MailboxCalendar(mbox).getCalendarItemByUid(octxt, ci.getUid());
             } catch (Exception e) {
             }
             if (oldCI != null && r == Resolve.Replace) {

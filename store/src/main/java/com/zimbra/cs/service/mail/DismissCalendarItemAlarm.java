@@ -71,7 +71,7 @@ public class DismissCalendarItemAlarm extends DocumentHandler {
         try {
           new MailboxCalendar(ciMbox).dismissCalendarItemAlarm(octxt, calItemId, dismissedAt);
 
-          Appointment calItem = ciMbox.getCalendarItemById(octxt, calItemId);
+          Appointment calItem = new MailboxCalendar(ciMbox).getCalendarItemById(octxt, calItemId);
           Element calItemRespElem = response.addElement(MailConstants.E_APPOINTMENT);
           calItemRespElem.addAttribute(MailConstants.A_CAL_ID, iid.toString(ifmt));
 

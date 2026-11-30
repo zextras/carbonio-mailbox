@@ -1013,7 +1013,7 @@ public final class Message extends MailItem {
               // If appointment is not found, fall back to the intended-for address, then finally to
               // self.
               ZOrganizer org = null;
-              Appointment ci = mMailbox.getCalendarItemByUid(octxt, cur.getUid());
+              Appointment ci = new MailboxCalendar(mMailbox).getCalendarItemByUid(octxt, cur.getUid());
               if (ci != null) {
                 Invite inv = ci.getInvite(cur.getRecurId());
                 if (inv == null) {
@@ -1297,7 +1297,7 @@ public final class Message extends MailItem {
         success = true;
         return;
       }
-      status.calItem = mMailbox.getCalendarItemByUid(octxt, cur.getUid());
+      status.calItem = new MailboxCalendar(mMailbox).getCalendarItemByUid(octxt, cur.getUid());
       if (applyToCalendar
           && !ICalTok.REPLY.equals(methodTok)
           && // replies are handled elsewhere (in Mailbox.addMessage())

@@ -42,6 +42,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -226,13 +227,13 @@ public class CalendarCollection extends Collection {
     if (!needCalendarData(ctxt)) {
       ZimbraLog.dav.debug("METADATA only");
       mMetadataOnly = true;
-      for (CalendarMetadata item : mbox.getCalendarItemMetadata(getId(), start, end)) {
+      for (CalendarMetadata item : new MailboxCalendar(mbox).getCalendarItemMetadata(getId(), start, end)) {
         appts.put(
             item.uid, new CalendarObject.LightWeightCalendarObject(getUri(), getOwner(), item));
       }
     } else {
       for (Appointment calItem :
-          mbox.getCalendarItemsForRange(ctxt.getOperationContext(), start, end, getId(), null))
+          new MailboxCalendar(mbox).getCalendarItemsForRange(ctxt.getOperationContext(), start, end, getId(), null))
         appts.put(calItem.getUid(), new CalendarObject.LocalCalendarObject(ctxt, calItem));
     }
     return appts;
@@ -246,7 +247,7 @@ public class CalendarCollection extends Collection {
     ArrayList<DavResource> appts = new ArrayList<>();
     ctxt.setCollectionPath(getUri());
     Map<String, Appointment> calItems =
-        mbox.getCalendarItemsByUid(
+        new MailboxCalendar(mbox).getCalendarItemsByUid(
             ctxt.getOperationContext(), new ArrayList<>(uidmap.keySet()));
     for (String uid : calItems.keySet()) {
       Appointment calItem = calItems.get(uid);
@@ -495,10 +496,10 @@ public class CalendarCollection extends Collection {
       }
       if (origCalItem == null) {
         if (uid.equals(name)) {
-          origCalItem = mbox.getCalendarItemByUid(ctxt.getOperationContext(), name);
+          origCalItem = new MailboxCalendar(mbox).getCalendarItemByUid(ctxt.getOperationContext(), name);
         } else {
           /* the basename of the path doesn't fit our preferred naming convention. */
-          origCalItem = mbox.getCalendarItemByUid(ctxt.getOperationContext(), uid);
+          origCalItem = new MailboxCalendar(mbox).getCalendarItemByUid(ctxt.getOperationContext(), uid);
           String redirectUrl = null;
           if (origCalItem != null) {
             if (this.mId != origCalItem.getFolderId()) {
@@ -750,7 +751,7 @@ public class CalendarCollection extends Collection {
     Mailbox mbox = getCalendarMailbox(ctxt);
     final Account accountByMailbox = Provisioning.getInstance().getAccountByMailbox(mbox);
     FreeBusy fb =
-        mbox.getFreeBusy(
+        new MailboxCalendar(mbox).getFreeBusy(
             ctxt.getOperationContext(),
             accountByMailbox,
             range.getStart(),

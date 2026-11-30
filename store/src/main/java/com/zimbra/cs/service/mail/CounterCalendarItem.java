@@ -18,6 +18,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.service.util.ItemId;
@@ -54,7 +55,7 @@ public class CounterCalendarItem extends CalendarRequest {
             if (!iid.belongsTo(acct))
                 return proxyRequest(request, context, iid.getAccountId());
         
-            Appointment calItem = mbox.getCalendarItemById(octxt, iid.getId());
+            Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
             if (calItem == null) {
                 throw MailServiceException.NO_SUCH_CALITEM(iid.toString(), "Could not find calendar item");
             }

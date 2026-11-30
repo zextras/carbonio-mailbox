@@ -30,6 +30,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -64,7 +65,7 @@ public class CancelCalendarItem extends CalendarRequest {
             throw ServiceException.INVALID_REQUEST("missing invId subpart: id should be specified as \"item-inv\"", null);
         int compNum = (int) request.getAttributeLong(MailConstants.E_INVITE_COMPONENT);
 
-        Appointment calItem = mbox.getCalendarItemById(octxt, iid.getId());
+        Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
         if (calItem == null)
             throw MailServiceException.NO_SUCH_CALITEM(iid.getId(), " for CancelCalendarItemRequest(" + iid + "," + compNum + ")");
         if (calItem.inTrash())

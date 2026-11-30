@@ -85,6 +85,7 @@ import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -2333,7 +2334,7 @@ public final class ToXML {
         elem.detach();
         elem = null;
         try {
-          calItem = mbox.getCalendarItemById(octxt, calItem.getId());
+          calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItem.getId());
           if (calItem.getSavedSequence() != changeId) {
             // just fetch the new item and try again
             changeId = calItem.getSavedSequence();
@@ -3021,7 +3022,7 @@ public final class ToXML {
       ItemId calendarItemId = info.getCalendarItemId();
       if (info.calItemCreated()) {
         try {
-          calItem = mbox.getCalendarItemById(octxt, calendarItemId);
+          calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calendarItemId);
         } catch (MailServiceException.NoSuchItemException e) {
           // Calendar item has been deleted. Bug 84877 - don't include stale references to it in
           // SOAP response
@@ -3066,7 +3067,7 @@ public final class ToXML {
             invite = invCi;
           } else {
             try {
-              calItem = mbox.getCalendarItemByUid(octxt, invCi.getUid());
+              calItem = new MailboxCalendar(mbox).getCalendarItemByUid(octxt, invCi.getUid());
             } catch (MailServiceException.NoSuchItemException e) {
               // ignore
             } catch (ServiceException e) {

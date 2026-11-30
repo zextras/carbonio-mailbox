@@ -20,6 +20,10 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.AccountServiceException;
 import com.zimbra.cs.account.AuthToken;
+import com.zimbra.cs.fb.FreeBusy;
+import com.zimbra.cs.fb.FreeBusyQuery;
+import com.zimbra.cs.fb.LocalFreeBusyProvider;
+import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.Util;
 import com.zimbra.cs.mailbox.calendar.cache.CalSummaryCache.CalendarDataResult;
@@ -35,8 +39,10 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 public class MailboxCalendar {
 
@@ -76,7 +82,7 @@ public class MailboxCalendar {
 
   public List<Appointment> getCalendarItems(
       OperationContext octxt, int folderId) throws ServiceException {
-    return mbox.getCalendarItemsForRange(octxt, -1, -1, folderId, null);
+    return getCalendarItemsForRange(octxt, -1, -1, folderId, null);
   }
 
   public void writeICalendarForCalendarItems(
@@ -313,7 +319,7 @@ public class MailboxCalendar {
     boolean success = false;
     try {
       mbox.beginTransaction("dismissAlarm", octxt, redoRecorder);
-      Appointment calItem = mbox.getCalendarItemById(octxt, calItemId);
+      Appointment calItem = getCalendarItemById(octxt, calItemId);
       if (calItem == null) {
         throw MailServiceException.NO_SUCH_CALITEM(calItemId);
       }
@@ -333,7 +339,7 @@ public class MailboxCalendar {
     boolean success = false;
     try {
       mbox.beginTransaction("snoozeAlarm", octxt, redoRecorder);
-      Appointment calItem = mbox.getCalendarItemById(octxt, calItemId);
+      Appointment calItem = getCalendarItemById(octxt, calItemId);
       if (calItem == null) {
         throw MailServiceException.NO_SUCH_CALITEM(calItemId);
       }
@@ -356,6 +362,208 @@ public class MailboxCalendar {
       Mountpoint mpt = mbox.getMountpointById(octxt, mountpointId);
       mpt.enableReminder(enable);
       success = true;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public Collection<CalendarMetadata> getCalendarItemMetadata(
+      int folderId, long start, long end) throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginReadTransaction("getCalendarItemMetadata", null);
+      Folder f = mbox.getFolderById(folderId);
+      if (!f.canAccess(ACL.RIGHT_READ)) {
+        throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
+      }
+      success = true;
+      return Mailbox.APPOINTMENT_REPOSITORY.getCalendarMetadata(f, start, end);
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  private void checkCalendarType(MailItem item) throws ServiceException {
+    MailItem.Type type = item.getType();
+    if (type != MailItem.Type.APPOINTMENT) {
+      throw MailServiceException.NO_SUCH_CALITEM(item.getId());
+    }
+  }
+
+  /**
+   * Get Calendar entry associated with {@code id} as long as the calendar belongs to this mailbox
+   * Note: This means that entries for mounted calendars are NOT returned.
+   */
+  public Appointment getCalendarItemById(OperationContext octxt, ItemId id)
+      throws ServiceException {
+    if ((id == null) || (!id.belongsTo(mbox))) {
+      return null;
+    }
+    return getCalendarItemById(octxt, id.getId());
+  }
+
+  public Appointment getCalendarItemById(OperationContext octxt, int id) throws ServiceException {
+    mbox.lock.lock(false);
+    try {
+      MailItem item = mbox.getItemById(octxt, id, MailItem.Type.UNKNOWN);
+      checkCalendarType(item);
+      return (Appointment) item;
+    } finally {
+      mbox.lock.release();
+    }
+  }
+
+  Appointment getCalendarItemById(int id) throws ServiceException {
+    MailItem item = mbox.getItemById(id, MailItem.Type.UNKNOWN);
+    checkCalendarType(item);
+    return (Appointment) item;
+  }
+
+  Appointment getCalendarItem(MailItem.UnderlyingData data) throws ServiceException {
+    return (Appointment) mbox.getItem(data);
+  }
+
+  public Appointment getAppointmentById(OperationContext octxt, int id) throws ServiceException {
+    return (Appointment) mbox.getItemById(octxt, id, MailItem.Type.APPOINTMENT);
+  }
+
+  /**
+   * Returns a <tt>Collection</tt> of all {@link CalendarItem}s which overlap the specified time
+   * period. There is no guarantee that the returned calendar items actually contain a recurrence
+   * within the range; all that is required is that there is some intersection between the
+   * (<tt>start</tt>, <tt>end</tt>) range and the period from the start time of the calendar item's
+   * first recurrence to the end time of its last recurrence.
+   *
+   * <p>If a <tt>folderId</tt> is specified, only calendar items in that folder are returned. If
+   * {@link Mailbox#ID_AUTO_INCREMENT} is passed in as the <tt>folderId</tt>, all calendar items not in
+   * <tt>Spam</tt> or <tt>Trash</tt> are returned.
+   *
+   * @param octxt The {@link OperationContext}.
+   * @param type If MailItem.TYPE_APPOINTMENT or MailItem.TYPE_UNKNOWN return only appointments.
+   * @param start The start time of the range, in milliseconds. <tt>-1</tt> means to leave the start
+   *     time unconstrained.
+   * @param end The end time of the range, in milliseconds. <tt>-1</tt> means to leave the end time
+   *     unconstrained.
+   * @param folderId The folder to search for matching calendar items, or {@link Mailbox#ID_AUTO_INCREMENT}
+   *     to search all non-Spam and Trash folders in the mailbox.
+   * @perms {@link ACL#RIGHT_READ} on all returned calendar items.
+   * @throws ServiceException
+   */
+  public List<Appointment> getCalendarItemsForRange(
+      OperationContext octxt,
+      long start,
+      long end,
+      int folderId,
+      int[] excludeFolders)
+      throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginReadTransaction("getCalendarItemsForRange", octxt);
+
+      // if they specified a folder, make sure it actually exists
+      if (folderId != Mailbox.ID_AUTO_INCREMENT) {
+        mbox.getFolderById(folderId);
+      }
+
+      // get the list of all visible calendar items in the specified folder
+      List<Appointment> calItems = new ArrayList<>();
+      List<MailItem.UnderlyingData> invData =
+          Mailbox.APPOINTMENT_REPOSITORY.getCalendars(mbox, start, end, folderId, excludeFolders);
+      for (MailItem.UnderlyingData data : invData) {
+        try {
+          Appointment calItem = getCalendarItem(data);
+          if (folderId == calItem.getFolderId()
+              || (folderId == Mailbox.ID_AUTO_INCREMENT && calItem.inMailbox())) {
+            if (calItem.canAccess(ACL.RIGHT_READ)) {
+              calItems.add(calItem);
+            }
+          }
+        } catch (ServiceException e) {
+          ZimbraLog.calendar.warn(
+              "Error while retrieving calendar item "
+                  + data.id
+                  + " in mailbox "
+                  + mbox.getId()
+                  + "; skipping item",
+              e);
+        }
+      }
+      success = true;
+      return calItems;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public FreeBusy getFreeBusy(OperationContext octxt, Account account, long start, long end, int folder)
+      throws ServiceException {
+    return getFreeBusy(octxt, account.getName(), start, end, folder, null);
+  }
+
+  public FreeBusy getFreeBusy(OperationContext octxt, Account account, long start, long end, Appointment exAppt)
+      throws ServiceException {
+    return getFreeBusy(
+        octxt, account.getName(), start, end, FreeBusyQuery.CALENDAR_FOLDER_ALL, exAppt);
+  }
+
+  public FreeBusy getFreeBusy(
+      OperationContext octxt, String name, long start, long end, int folder, Appointment exAppt)
+      throws ServiceException {
+    mbox.lock.lock(false);
+    try {
+      Account authAcct;
+      boolean asAdmin;
+      if (octxt != null) {
+        authAcct = octxt.getAuthenticatedUser();
+        asAdmin = octxt.isUsingAdminPrivileges();
+      } else {
+        authAcct = null;
+        asAdmin = false;
+      }
+      return LocalFreeBusyProvider.getFreeBusyList(
+          authAcct, asAdmin, mbox, name, start, end, folder, exAppt);
+    } finally {
+      mbox.lock.release();
+    }
+  }
+
+  public Appointment getCalendarItemByUid(OperationContext octxt, String uid)
+      throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginReadTransaction("getCalendarItemByUid", octxt);
+      MailItem.UnderlyingData data = Mailbox.APPOINTMENT_REPOSITORY.getCalendar(mbox, uid);
+      Appointment calItem = (Appointment) mbox.getItem(data);
+      success = true;
+      return calItem;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public Map<String, Appointment> getCalendarItemsByUid(OperationContext octxt, List<String> uids)
+      throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginTransaction("getCalendarItemsByUid", octxt);
+      ArrayList<String> uidList = new ArrayList<>(uids);
+      Map<String, Appointment> calItems = new HashMap<>();
+      List<MailItem.UnderlyingData> invData = Mailbox.APPOINTMENT_REPOSITORY.getCalendars(mbox, uids);
+      for (MailItem.UnderlyingData data : invData) {
+        try {
+          Appointment calItem = getCalendarItem(data);
+          calItems.put(calItem.getUid(), calItem);
+          uidList.remove(calItem.getUid());
+        } catch (ServiceException e) {
+          ZimbraLog.calendar.warn(
+              "Error while retrieving calendar item %d; skipping item", data.id, e);
+        }
+      }
+      success = true;
+      for (String missingUid : uidList) {
+        calItems.put(missingUid, null);
+      }
+      return calItems;
     } finally {
       mbox.endTransaction(success);
     }

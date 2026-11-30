@@ -39,6 +39,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -757,7 +758,7 @@ public class SendMsg extends MailDocumentHandler {
         String uid = replyInv.getUid();
         mMailbox.lock.lock();
         try {
-          Appointment calItem = mMailbox.getCalendarItemByUid(null, uid);
+          Appointment calItem = new MailboxCalendar(mMailbox).getCalendarItemByUid(null, uid);
           if (calItem != null) {
             RecurId rid = replyInv.getRecurId();
             Invite inv = calItem.getInvite(rid);

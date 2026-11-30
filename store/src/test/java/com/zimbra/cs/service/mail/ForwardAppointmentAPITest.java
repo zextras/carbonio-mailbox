@@ -154,7 +154,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 
 	private static Appointment getCalendarItemById(Account account,
 			CreateAppointmentResponse appointmentResponse) throws ServiceException {
-		return mailboxManager.getMailboxByAccount(account)
+		return new MailboxCalendar(mailboxManager.getMailboxByAccount(account))
 				.getCalendarItemById(null, Integer.parseInt(appointmentResponse.getCalItemId()));
 	}
 

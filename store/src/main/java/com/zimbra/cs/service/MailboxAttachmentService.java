@@ -10,6 +10,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.AuthToken;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -71,7 +72,7 @@ public class MailboxAttachmentService implements AttachmentService {
         .flatMap(mailbox -> Try.of(() -> {
           var context = contextFactory.createOperationContext(authToken);
           MailItem mailItem = itemId.hasSubpart() ?
-              mailbox.getAppointmentById(context, itemId.getId()) :
+              new MailboxCalendar(mailbox).getAppointmentById(context, itemId.getId()) :
               mailbox.getMessageById(context, itemId.getId());
 
           if (mailItem == null) {

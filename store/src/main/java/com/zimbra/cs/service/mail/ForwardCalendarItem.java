@@ -28,6 +28,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarDataSource;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -92,7 +93,7 @@ public class ForwardCalendarItem extends CalendarRequest {
             parsedMessageData);
     Element exc = request.getOptionalElement(MailConstants.E_CAL_EXCEPTION_ID);
     Element tzElem = request.getOptionalElement(MailConstants.E_CAL_TZ);
-    Appointment calItem = mbox.getCalendarItemById(octxt, iid.getId());
+    Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
     if (calItem == null) {
       throw MailServiceException.NO_SUCH_CALITEM(iid.toString(), "Could not find calendar item");
     }

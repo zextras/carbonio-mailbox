@@ -9,6 +9,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.ScheduledTask;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -39,7 +40,7 @@ public abstract class CalItemReminderTaskBase extends ScheduledTask {
         Integer calItemId = Integer.valueOf(getProperty(CAL_ITEM_ID_PROP_NAME));
         Appointment calItem;
         try {
-            calItem = mbox.getCalendarItemById(null, calItemId);
+            calItem = new MailboxCalendar(mbox).getCalendarItemById(null, calItemId);
         } catch (ServiceException e) {
             ZimbraLog.scheduler.warn("Calendar item with id %s does not exist", calItemId);
             return null;

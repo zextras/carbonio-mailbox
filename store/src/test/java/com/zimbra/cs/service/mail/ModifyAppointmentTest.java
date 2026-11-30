@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -85,7 +86,7 @@ class ModifyAppointmentTest extends SoapTestSuite {
   }
 
   private static Appointment getCalendarItemById(Account account, String id) throws ServiceException {
-    return mailboxManager.getMailboxByAccount(account)
+    return new MailboxCalendar(mailboxManager.getMailboxByAccount(account))
         .getCalendarItemById(null, Integer.parseInt(id));
   }
 

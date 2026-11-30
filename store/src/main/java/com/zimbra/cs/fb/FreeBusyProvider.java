@@ -16,6 +16,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxListener;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
@@ -260,7 +261,7 @@ public abstract class FreeBusyProvider {
     if (account == null || !Provisioning.getInstance().onLocalServer(account)) return null;
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(accountId);
     if (mbox == null) return null;
-    return mbox.getFreeBusy(
+    return new MailboxCalendar(mbox).getFreeBusy(
         null, account, cachedFreeBusyStartTime(accountId), cachedFreeBusyEndTime(accountId), folderId);
   }
 

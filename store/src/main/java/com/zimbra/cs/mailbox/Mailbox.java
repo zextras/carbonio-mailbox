@@ -76,9 +76,6 @@ import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.db.DbTombstone;
 import com.zimbra.cs.db.DbVolumeBlobs;
-import com.zimbra.cs.fb.FreeBusy;
-import com.zimbra.cs.fb.FreeBusyQuery;
-import com.zimbra.cs.fb.LocalFreeBusyProvider;
 import com.zimbra.cs.html.BrowserDefang;
 import com.zimbra.cs.html.DefangFactory;
 import com.zimbra.cs.imap.ImapMessage;
@@ -91,7 +88,6 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.index.ZimbraQuery;
 import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.ldap.LdapConstants;
-import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
 import com.zimbra.cs.mailbox.FoldersTagsCache.FoldersTags;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
@@ -4700,134 +4696,6 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  public Collection<CalendarMetadata> getCalendarItemMetadata(
-      int folderId, long start, long end) throws ServiceException {
-    boolean success = false;
-    try {
-      beginReadTransaction("getCalendarItemMetadata", null);
-      Folder f = getFolderById(folderId);
-      if (!f.canAccess(ACL.RIGHT_READ)) {
-        throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
-      }
-      success = true;
-      return APPOINTMENT_REPOSITORY.getCalendarMetadata(f, start, end);
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  private void checkCalendarType(MailItem item) throws ServiceException {
-    MailItem.Type type = item.getType();
-    if (type != MailItem.Type.APPOINTMENT) {
-      throw MailServiceException.NO_SUCH_CALITEM(item.getId());
-    }
-  }
-
-  /**
-   * Get Calendar entry associated with {@code id} as long as the calendar belongs to this mailbox
-   * Note: This means that entries for mounted calendars are NOT returned.
-   */
-  public Appointment getCalendarItemById(OperationContext octxt, ItemId id)
-      throws ServiceException {
-    if ((id == null) || (!id.belongsTo(this))) {
-      return null;
-    }
-    return getCalendarItemById(octxt, id.getId());
-  }
-
-  public Appointment getCalendarItemById(OperationContext octxt, int id) throws ServiceException {
-    lock.lock(false);
-    try {
-      MailItem item = getItemById(octxt, id, MailItem.Type.UNKNOWN);
-      checkCalendarType(item);
-      return (Appointment) item;
-    } finally {
-      lock.release();
-    }
-  }
-
-  private Appointment getCalendarItemById(int id) throws ServiceException {
-    MailItem item = getItemById(id, MailItem.Type.UNKNOWN);
-    checkCalendarType(item);
-    return (Appointment) item;
-  }
-
-  Appointment getCalendarItem(MailItem.UnderlyingData data) throws ServiceException {
-    return (Appointment) getItem(data);
-  }
-
-  public Appointment getAppointmentById(OperationContext octxt, int id) throws ServiceException {
-    return (Appointment) getItemById(octxt, id, MailItem.Type.APPOINTMENT);
-  }
-
-  /**
-   * Returns a <tt>Collection</tt> of all {@link CalendarItem}s which overlap the specified time
-   * period. There is no guarantee that the returned calendar items actually contain a recurrence
-   * within the range; all that is required is that there is some intersection between the
-   * (<tt>start</tt>, <tt>end</tt>) range and the period from the start time of the calendar item's
-   * first recurrence to the end time of its last recurrence.
-   *
-   * <p>If a <tt>folderId</tt> is specified, only calendar items in that folder are returned. If
-   * {@link #ID_AUTO_INCREMENT} is passed in as the <tt>folderId</tt>, all calendar items not in
-   * <tt>Spam</tt> or <tt>Trash</tt> are returned.
-   *
-   * @param octxt The {@link OperationContext}.
-   * @param type If MailItem.TYPE_APPOINTMENT or MailItem.TYPE_UNKNOWN return only appointments.
-   * @param start The start time of the range, in milliseconds. <tt>-1</tt> means to leave the start
-   *     time unconstrained.
-   * @param end The end time of the range, in milliseconds. <tt>-1</tt> means to leave the end time
-   *     unconstrained.
-   * @param folderId The folder to search for matching calendar items, or {@link #ID_AUTO_INCREMENT}
-   *     to search all non-Spam and Trash folders in the mailbox.
-   * @perms {@link ACL#RIGHT_READ} on all returned calendar items.
-   * @throws ServiceException
-   */
-  public List<Appointment> getCalendarItemsForRange(
-      OperationContext octxt,
-      long start,
-      long end,
-      int folderId,
-      int[] excludeFolders)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginReadTransaction("getCalendarItemsForRange", octxt);
-
-      // if they specified a folder, make sure it actually exists
-      if (folderId != ID_AUTO_INCREMENT) {
-        getFolderById(folderId);
-      }
-
-      // get the list of all visible calendar items in the specified folder
-      List<Appointment> calItems = new ArrayList<>();
-      List<MailItem.UnderlyingData> invData =
-          APPOINTMENT_REPOSITORY.getCalendars(this, start, end, folderId, excludeFolders);
-      for (MailItem.UnderlyingData data : invData) {
-        try {
-          Appointment calItem = getCalendarItem(data);
-          if (folderId == calItem.getFolderId()
-              || (folderId == ID_AUTO_INCREMENT && calItem.inMailbox())) {
-            if (calItem.canAccess(ACL.RIGHT_READ)) {
-              calItems.add(calItem);
-            }
-          }
-        } catch (ServiceException e) {
-          ZimbraLog.calendar.warn(
-              "Error while retrieving calendar item "
-                  + data.id
-                  + " in mailbox "
-                  + mId
-                  + "; skipping item",
-              e);
-        }
-      }
-      success = true;
-      return calItems;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   /**
    * @param octxt
    * @param params
@@ -4848,38 +4716,6 @@ public class Mailbox implements MailboxStore {
     // re-writing the query in a format that is OK to proxy to the other server
     ZimbraQuery zq = new ZimbraQuery(octxt, SoapProtocol.Soap12, this, params);
     return zq.toQueryString();
-  }
-
-  public FreeBusy getFreeBusy(OperationContext octxt, Account account, long start, long end, int folder)
-      throws ServiceException {
-    return getFreeBusy(octxt, account.getName(), start, end, folder, null);
-  }
-
-  public FreeBusy getFreeBusy(OperationContext octxt, Account account, long start, long end, Appointment exAppt)
-      throws ServiceException {
-    return getFreeBusy(
-        octxt, account.getName(), start, end, FreeBusyQuery.CALENDAR_FOLDER_ALL, exAppt);
-  }
-
-  public FreeBusy getFreeBusy(
-      OperationContext octxt, String name, long start, long end, int folder, Appointment exAppt)
-      throws ServiceException {
-    lock.lock(false);
-    try {
-      Account authAcct;
-      boolean asAdmin;
-      if (octxt != null) {
-        authAcct = octxt.getAuthenticatedUser();
-        asAdmin = octxt.isUsingAdminPrivileges();
-      } else {
-        authAcct = null;
-        asAdmin = false;
-      }
-      return LocalFreeBusyProvider.getFreeBusyList(
-          authAcct, asAdmin, this, name, start, end, folder, exAppt);
-    } finally {
-      lock.release();
-    }
   }
 
   public enum BrowseBy {
@@ -5036,7 +4872,7 @@ public class Mailbox implements MailboxStore {
       // calls to processNewInvite() because it'll delete all existing Invites and we'll lose
       // old invId information.
       if (!scidList.isEmpty()) {
-        calItem = getCalendarItemByUid(octxt, scidList.get(0).invite.getUid());
+        calItem = new MailboxCalendar(this).getCalendarItemByUid(octxt, scidList.get(0).invite.getUid());
         for (SetCalendarItemData scid : scidList) {
           int idBeingSet = scid.invite.getMailItemId();
           if (idBeingSet <= 0) {
@@ -5263,7 +5099,7 @@ public class Mailbox implements MailboxStore {
     boolean success = false;
     try {
       beginTransaction("fixCalendarItemTimeZone2", octxt, redoRecorder);
-      Appointment calItem = getCalendarItemById(octxt, calItemId);
+      Appointment calItem = new MailboxCalendar(this).getCalendarItemById(octxt, calItemId);
       Map<String, ICalTimeZone> replaced = new HashMap<>();
       int numFixed = fixupRules.fixCalendarItem(calItem, replaced);
       if (numFixed > 0) {
@@ -5278,7 +5114,7 @@ public class Mailbox implements MailboxStore {
         // of the timezones.  We can either visit them all and update them,
         // or simply invalidate the calendar item and refetch it.
         uncacheItem(calItemId);
-        calItem = getCalendarItemById(octxt, calItemId);
+        calItem = new MailboxCalendar(this).getCalendarItemById(octxt, calItemId);
         success = true;
       }
       return numFixed;
@@ -5530,7 +5366,7 @@ public class Mailbox implements MailboxStore {
         }
       }
 
-      Appointment calItem = getCalendarItemByUid(octxt, inv.getUid());
+      Appointment calItem = new MailboxCalendar(this).getCalendarItemByUid(octxt, inv.getUid());
       boolean processed = true;
       if (calItem == null) {
         // ONLY create an calendar item if this is a REQUEST method...otherwise don't.
@@ -5649,48 +5485,6 @@ public class Mailbox implements MailboxStore {
     return htmlDesc;
   }
 
-  public Appointment getCalendarItemByUid(OperationContext octxt, String uid)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginReadTransaction("getCalendarItemByUid", octxt);
-      MailItem.UnderlyingData data = APPOINTMENT_REPOSITORY.getCalendar(this, uid);
-      Appointment calItem = (Appointment) getItem(data);
-      success = true;
-      return calItem;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public Map<String, Appointment> getCalendarItemsByUid(OperationContext octxt, List<String> uids)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("getCalendarItemsByUid", octxt);
-      ArrayList<String> uidList = new ArrayList<>(uids);
-      Map<String, Appointment> calItems = new HashMap<>();
-      List<MailItem.UnderlyingData> invData = APPOINTMENT_REPOSITORY.getCalendars(this, uids);
-      for (MailItem.UnderlyingData data : invData) {
-        try {
-          Appointment calItem = getCalendarItem(data);
-          calItems.put(calItem.getUid(), calItem);
-          uidList.remove(calItem.getUid());
-        } catch (ServiceException e) {
-          ZimbraLog.calendar.warn(
-              "Error while retrieving calendar item %d; skipping item", data.id, e);
-        }
-      }
-      success = true;
-      for (String missingUid : uidList) {
-        calItems.put(missingUid, null);
-      }
-      return calItems;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   public boolean dedupeForSelfMsg(ParsedMessage pm) throws ServiceException {
     if (pm == null) {
       return false;
@@ -5757,7 +5551,7 @@ public class Mailbox implements MailboxStore {
     try {
       beginTransaction("iCalReply", octxt, redoRecorder);
       String uid = inv.getUid();
-      Appointment calItem = getCalendarItemByUid(octxt, uid);
+      Appointment calItem = new MailboxCalendar(this).getCalendarItemByUid(octxt, uid);
       if (calItem == null) {
         ZimbraLog.calendar.warn("Unknown calendar item UID %s", uid);
         return;
@@ -5815,7 +5609,7 @@ public class Mailbox implements MailboxStore {
         if (fromOutlook && !inv.isAllDayEvent() && inv.hasRecurId()) {
           RecurId rid = inv.getRecurId();
           if (rid.getDt() != null && rid.getDt().hasZeroTime()) {
-            Appointment calItem = getCalendarItemByUid(octxt, inv.getUid());
+            Appointment calItem = new MailboxCalendar(this).getCalendarItemByUid(octxt, inv.getUid());
             if (calItem != null) {
               Invite seriesInv = calItem.getDefaultInviteOrNull();
               if (seriesInv != null) {
@@ -6681,7 +6475,7 @@ public class Mailbox implements MailboxStore {
     boolean success = false;
     try {
       beginTransaction("updateInvitePartStat", octxt, redoRecorder);
-      Appointment calItem = getCalendarItemById(calItemId);
+      Appointment calItem = new MailboxCalendar(this).getCalendarItemById(calItemId);
       Account acct = getAccount();
       markItemModified(calItem, Change.INVITE);
       calItem.modifyPartStat(
@@ -8724,7 +8518,7 @@ public class Mailbox implements MailboxStore {
           }
           try {
             boolean importIt;
-            Appointment calItem = getCalendarItemByUid(octxtNoConflicts, uid);
+            Appointment calItem = new MailboxCalendar(this).getCalendarItemByUid(octxtNoConflicts, uid);
             if (calItem == null) {
               // New appointment.  Import it.
               importIt = true;

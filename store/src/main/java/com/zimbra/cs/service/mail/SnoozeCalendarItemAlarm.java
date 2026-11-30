@@ -58,7 +58,7 @@ public class SnoozeCalendarItemAlarm extends DocumentHandler {
         try {
           new MailboxCalendar(ciMbox).snoozeCalendarItemAlarm(octxt, calItemId, snoozeUntil);
 
-          Appointment calItem = ciMbox.getCalendarItemById(octxt, calItemId);
+          Appointment calItem = new MailboxCalendar(ciMbox).getCalendarItemById(octxt, calItemId);
           Element calItemRespElem = response.addElement(MailConstants.E_APPOINTMENT);
           calItemRespElem.addAttribute(MailConstants.A_CAL_ID, iid.toString(ifmt));
 

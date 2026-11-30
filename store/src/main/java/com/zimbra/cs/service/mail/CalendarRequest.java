@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -563,7 +564,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
       boolean wantHtml,
       boolean neuter)
       throws ServiceException {
-    Appointment calItem = mbox.getCalendarItemById(octxt, aid.calItemId);
+    Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, aid.calItemId);
     Invite inv = calItem.getInvite(aid.invId, aid.compNum);
     String recurIdZ = null;
     if (inv != null && inv.getRecurId() != null) recurIdZ = inv.getRecurId().getDtZ();
@@ -631,7 +632,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
     try {
       // Refresh the cal item so we see the latest blob, whose path may have been changed
       // earlier in the current request.
-      calItem = mbox.getCalendarItemById(octxt, calItem.getId());
+      calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItem.getId());
 
       List<Invite> invites = new ArrayList<>(Arrays.asList(calItem.getInvites()));
 
@@ -722,7 +723,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
     try {
       // Refresh the cal item so we see the latest blob, whose path may have been changed
       // earlier in the current request.
-      calItem = mbox.getCalendarItemById(octxt, calItem.getId());
+      calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItem.getId());
 
       long now = octxt != null ? octxt.getTimestamp() : System.currentTimeMillis();
       boolean first = true;
@@ -777,7 +778,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
           first = false;
 
           // Refresh calItem after update in mbox.addInvite.
-          calItem = mbox.getCalendarItemById(octxt, calItem.getId());
+          calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItem.getId());
         }
       }
     } finally {

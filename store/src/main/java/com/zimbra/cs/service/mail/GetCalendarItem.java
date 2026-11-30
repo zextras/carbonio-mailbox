@@ -15,6 +15,7 @@ import com.zimbra.common.util.Log;
 import com.zimbra.common.util.LogFactory;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -80,12 +81,12 @@ public class GetCalendarItem extends CalendarRequest {
         mbox.lock.lock(false);
         try {
             if (uid != null) {
-                calItem = mbox.getCalendarItemByUid(octxt, uid);
+                calItem = new MailboxCalendar(mbox).getCalendarItemByUid(octxt, uid);
                 if (calItem == null) {
                     throw MailServiceException.NO_SUCH_CALITEM(uid);
                 }
             } else {
-                calItem = mbox.getCalendarItemById(octxt, iid);
+                calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid);
                 if (calItem == null) {
                     throw MailServiceException.NO_SUCH_CALITEM(iid.toString());
                 }
