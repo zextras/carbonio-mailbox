@@ -620,10 +620,10 @@ public final class Appointment extends MailItem {
                         String reason =
                             L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonRecurring, lc);
                         Invite replyInv = makeReplyInvite(
-                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                 CalendarMailSender.VERB_DECLINE);
                         CalendarMailSender.sendResourceAutoReply(
-                                octxt, mbox, true,
+                                mbox, true,
                                 CalendarMailSender.VERB_DECLINE, false,
                                 reason + "\r\n",
                                 this, invite, new Invite[] { replyInv }, mmInv);
@@ -645,7 +645,7 @@ public final class Appointment extends MailItem {
                                     List<Invite> replyInvites = new ArrayList<>();
                                     // the REPLY for the ACCEPT of recurrence series
                                     Invite acceptInv = makeReplyInvite(
-                                            account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                            account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                             CalendarMailSender.VERB_ACCEPT);
 
                                     for (Conflict conflict : conflicts) {
@@ -662,7 +662,7 @@ public final class Appointment extends MailItem {
 
                                         // Make REPLY VEVENT for the declined instance.
                                         Invite replyInv = makeReplyInvite(
-                                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, inv, rid,
+                                                account, authAcct, lc, allowPrivateAccess, inv, rid,
                                                 CalendarMailSender.VERB_DECLINE);
                                         replyInvites.add(replyInv);
                                     }
@@ -676,19 +676,19 @@ public final class Appointment extends MailItem {
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclinedInstances, lc) +
                                             "\r\n\r\n" + declinedInstances;
                                         CalendarMailSender.sendResourceAutoReply(
-                                                octxt, mbox, true,
+                                                mbox, true,
                                                 CalendarMailSender.VERB_ACCEPT, true,
                                                 msg,
                                                 this, invite, new Invite[] { acceptInv }, mmInv);
                                         // Send another email to decline instances, all in one email.
-                                        String conflictingTimes = AppointmentAvailability.getBusyTimesString(octxt, mbox, conflicts, tz, lc, false);
+                                        String conflictingTimes = AppointmentAvailability.getBusyTimesString(mbox, conflicts, tz, lc, false);
                                         msg =
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclinedInstances, lc) +
                                             "\r\n\r\n" + declinedInstances + "\r\n" +
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonConflict, lc) +
                                             "\r\n\r\n" + conflictingTimes;
                                         CalendarMailSender.sendResourceAutoReply(
-                                                octxt, mbox, true,
+                                                mbox, true,
                                                 CalendarMailSender.VERB_DECLINE, true,
                                                 msg,
                                                 this, invite, replyInvites.toArray(new Invite[0]), mmInv);
@@ -709,12 +709,12 @@ public final class Appointment extends MailItem {
                                     String msg =
                                         L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonConflict, lc) +
                                         "\r\n\r\n" +
-                                        AppointmentAvailability.getBusyTimesString(octxt, mbox, conflicts, tz, lc, checkResult.hasMoreConflicts());
+                                        AppointmentAvailability.getBusyTimesString(mbox, conflicts, tz, lc, checkResult.hasMoreConflicts());
                                     Invite replyInv = makeReplyInvite(
-                                            account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                            account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                             CalendarMailSender.VERB_DECLINE);
                                     CalendarMailSender.sendResourceAutoReply(
-                                            octxt, mbox, true,
+                                            mbox, true,
                                             CalendarMailSender.VERB_DECLINE, false,
                                             msg,
                                             this, invite, new Invite[] { replyInv }, mmInv);
@@ -727,10 +727,10 @@ public final class Appointment extends MailItem {
                 if (!replySent && IcalXmlStrMap.PARTSTAT_ACCEPTED.equals(partStat)) {
                     if (needReplyEmail) {
                         Invite replyInv = makeReplyInvite(
-                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                 CalendarMailSender.VERB_ACCEPT);
                         CalendarMailSender.sendResourceAutoReply(
-                                octxt, mbox, true,
+                                mbox, true,
                                 CalendarMailSender.VERB_ACCEPT, false,
                                 null,
                                 this, invite, new Invite[] { replyInv }, mmInv);
@@ -800,7 +800,7 @@ public final class Appointment extends MailItem {
     }
 
     private Invite makeReplyInvite(Account account, Account authAccount, Locale lc,
-                                   boolean onBehalfOf, boolean allowPrivateAccess,
+                                   boolean allowPrivateAccess,
                                    Invite inv, RecurId rid, Verb verb)
     throws ServiceException {
         boolean hidePrivate = !inv.isPublic() && !allowPrivateAccess;
@@ -812,7 +812,7 @@ public final class Appointment extends MailItem {
         String replySubject = CalendarMailSender.getReplySubject(verb, subject, lc);
         ParsedDateTime ridDt = rid != null ? rid.getDt() : null;
         Invite replyInv = CalendarMailSender.replyToInvite(
-                account, authAccount, onBehalfOf, allowPrivateAccess, inv, verb, replySubject, ridDt);
+                account, authAccount, false, allowPrivateAccess, inv, verb, replySubject, ridDt);
         return replyInv;
     }
 

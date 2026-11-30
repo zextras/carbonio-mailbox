@@ -1464,7 +1464,6 @@ public class CalendarMailSender {
   }
 
   public static void sendResourceAutoReply(
-      final OperationContext octxt,
       final Mailbox mbox,
       final boolean saveToSent,
       Verb verb,
@@ -1478,7 +1477,7 @@ public class CalendarMailSender {
     Identity iden = getTargetedIdentity(Provisioning.getInstance().getAccountByMailbox(mbox), inv);
     final MimeMessage mm =
         createResourceAutoReply(
-            octxt,
+            null,
             iden.getId(),
             iden.getId(),
             mbox,
@@ -1500,7 +1499,7 @@ public class CalendarMailSender {
           try {
             MailSender mailSender = getCalendarMailSender(mbox).setSendPartial(true);
             mailSender.sendMimeMessage(
-                octxt,
+                null,
                 mbox,
                 saveToSent,
                 mm,
