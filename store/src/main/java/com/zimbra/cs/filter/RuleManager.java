@@ -104,6 +104,10 @@ public final class RuleManager {
         return mgr.build();
     }
 
+    static void reloadSieveFactory() {
+        SIEVE_FACTORY = createSieveFactory();
+    }
+
     public static SieveFactory getSieveFactory() {
         return SIEVE_FACTORY;
     }

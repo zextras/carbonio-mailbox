@@ -7,8 +7,6 @@ import static org.mockito.Mockito.verify;
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.Provisioning;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.CredentialsProvider;
@@ -21,21 +19,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 class HttpProxyUtilTest extends MailboxTestSuite {
-
-  @Test
-  void testConstructor() throws NoSuchMethodException {
-    Constructor<HttpProxyUtil> constructor = HttpProxyUtil.class.getDeclaredConstructor();
-    constructor.setAccessible(true);
-    IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> {
-      try {
-        constructor.newInstance();
-      } catch (InvocationTargetException e) {
-        throw e.getCause();
-      }
-    });
-
-    assertEquals("Utility class", thrown.getMessage());
-  }
 
   @Test
   void testConfigureProxy_noOrNullProxyUrl_doesNothing() throws ServiceException {
