@@ -31,8 +31,8 @@ public class SummaryAnalyzer {
         }
     }
 
-    private static String buildKey(String infile, String data, String aggregateFun) {
-        return infile + ":" + data + ":" + aggregateFun;
+    private static String buildAvgKey(String infile, String data) {
+        return infile + ":" + data + ":" + PlotSettings.AGG_FUNCTION_AVG;
     }
 
     private static String getVolume(String dataColumn) {
@@ -41,30 +41,25 @@ public class SummaryAnalyzer {
     
     private void buildSingleVolume(String volumeName, String name){
           String key;
-          key = buildKey(SummaryConstants.IO_IN,volumeName + ":"
-                  + SummaryConstants.IO_UTIL,
-                    PlotSettings.AGG_FUNCTION_AVG);
+          key = buildAvgKey(SummaryConstants.IO_IN,volumeName + ":"
+                  + SummaryConstants.IO_UTIL);
           mEntryList.add(new ReportEntry(name + " Disk Util", key));
-          key = buildKey(
+          key = buildAvgKey(
                 SummaryConstants.IO_IN, volumeName + ":"
-                        + SummaryConstants.R_THROUGHPUT,
-                PlotSettings.AGG_FUNCTION_AVG);
+                        + SummaryConstants.R_THROUGHPUT);
           mEntryList.add(new ReportEntry(name + " Read Throughput", key));
           
-          key = buildKey(
+          key = buildAvgKey(
                 SummaryConstants.IO_IN, volumeName + ":"
-                        + SummaryConstants.W_THROUGHPUT,
-                PlotSettings.AGG_FUNCTION_AVG);
+                        + SummaryConstants.W_THROUGHPUT);
           mEntryList.add(new ReportEntry(name + " Write Throughput", key));
-          key = buildKey(
+          key = buildAvgKey(
                 SummaryConstants.IO_IN, volumeName + ":"
-                        + SummaryConstants.R_IOPS,
-                PlotSettings.AGG_FUNCTION_AVG);
+                        + SummaryConstants.R_IOPS);
           mEntryList.add(new ReportEntry(name + " Read IOPS", key));
-          key = buildKey(
+          key = buildAvgKey(
                 SummaryConstants.IO_IN, volumeName + ":"
-                        + SummaryConstants.W_IOPS,
-                PlotSettings.AGG_FUNCTION_AVG);
+                        + SummaryConstants.W_IOPS);
           mEntryList.add(new ReportEntry(name + " write IOPS", key));
     }
 
@@ -93,71 +88,59 @@ public class SummaryAnalyzer {
 
     private void buildCPUKeys() {
          String key;
-         key = buildKey(SummaryConstants.CPU_IN,
-                  SummaryConstants.SYS,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.CPU_IN,
+                  SummaryConstants.SYS);
          mEntryList.add(new ReportEntry("Mail Server CPU Sys ", key));
          
-         key = buildKey(SummaryConstants.CPU_IN,
-                  SummaryConstants.USER,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.CPU_IN,
+                  SummaryConstants.USER);
          mEntryList.add(new ReportEntry("Mail Server CPU User ", key));
          
-         key = buildKey(SummaryConstants.CPU_IN,
-                  SummaryConstants.IDLE,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.CPU_IN,
+                  SummaryConstants.IDLE);
          mEntryList.add(new ReportEntry("Mail Server CPU Idle ", key));
          
-         key = buildKey(SummaryConstants.CPU_IN,
-                  SummaryConstants.IOWAIT,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.CPU_IN,
+                  SummaryConstants.IOWAIT);
          mEntryList.add(new ReportEntry("Mail Server CPU Iowait ", key));
 
     }
 
     private void buildMemKeys() {
          String key;
-         key = buildKey(SummaryConstants.GC_IN,
-                  SummaryConstants.F_GC,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.GC_IN,
+                  SummaryConstants.F_GC);
          mEntryList.add(new ReportEntry("Full GC% ", key));
          
-         key = buildKey(SummaryConstants.GC_IN,
-                  SummaryConstants.Y_GC,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.GC_IN,
+                  SummaryConstants.Y_GC);
          mEntryList.add(new ReportEntry("Young GC% ", key));
     }
 
     private void buildServerResponseKeys() {
          String key;
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.ADD_COUNT,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.ADD_COUNT);
          mEntryList.add(new ReportEntry("Mailbox add rate ", key));
          
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.ADD_LATENCY,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.ADD_LATENCY);
          mEntryList.add(new ReportEntry("Mailbox add latency ", key));
          
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.GET_LATENCY,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.GET_LATENCY);
          mEntryList.add(new ReportEntry("Mailbox get latency ", key));
          
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.SOAP_RESPONSE,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.SOAP_RESPONSE);
          mEntryList.add(new ReportEntry("Soap response time", key));
          
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.POP_RESPONSE,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.POP_RESPONSE);
          mEntryList.add(new ReportEntry("Pop response time", key));
          
-         key = buildKey(SummaryConstants.SERVER_IN,
-                  SummaryConstants.IMAP_RESPONSE,
-                    PlotSettings.AGG_FUNCTION_AVG);
+         key = buildAvgKey(SummaryConstants.SERVER_IN,
+                  SummaryConstants.IMAP_RESPONSE);
          mEntryList.add(new ReportEntry("Imap response time", key));
     }
     

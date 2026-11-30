@@ -28,7 +28,6 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
   DescriptionNode parent;
   private final List<XmlAttributeDescription> attribs = Lists.newArrayList();
   private final List<DescriptionNode> children = Lists.newArrayList();
-  private final boolean optional;
   private final boolean singleton; /* maximum of 1 */
   private final boolean wrapper;
   private boolean isInnerRecursionElement;
@@ -59,15 +58,14 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
     com.zimbra.common.util.LogManager.setThisLogAndRootToLevel(LOG, Level.INFO);
   }
 
-  private XmlElementDescription(boolean isSingleton, boolean isWrapper, boolean isOptional) {
+  private XmlElementDescription(boolean isSingleton, boolean isWrapper) {
     this.singleton = isSingleton;
     this.wrapper = isWrapper;
-    this.optional = isOptional;
   }
 
   public static XmlElementDescription createTopLevel(
       JaxbInfo jaxbInfo, String namespace, String name) {
-    XmlElementDescription desc = new XmlElementDescription(true, false, false);
+    XmlElementDescription desc = new XmlElementDescription(true, false);
     desc.parent = null;
     desc.isInnerRecursionElement = false;
     desc.minOccurs = 1;
@@ -83,7 +81,7 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
   private static XmlElementDescription createForElement(
       DescriptionNode parent, JaxbElementInfo nodeInfo) {
     XmlElementDescription desc =
-        new XmlElementDescription(!nodeInfo.isMultiElement(), false, false);
+        new XmlElementDescription(!nodeInfo.isMultiElement(), false);
     desc.parent = parent;
     desc.minOccurs = nodeInfo.isRequired() ? 1 : 0;
     desc.targetNamespace = nodeInfo.getNamespace();
@@ -104,7 +102,7 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
 
   private static XmlElementDescription createForWrappedElement(
       DescriptionNode parent, WrappedElementInfo nodeInfo) {
-    XmlElementDescription desc = new XmlElementDescription(true, true, false);
+    XmlElementDescription desc = new XmlElementDescription(true, true);
     desc.parent = parent;
     desc.minOccurs = 1;
     desc.targetNamespace = nodeInfo.getNamespace();
@@ -193,8 +191,7 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
 
   @Override
   public void writeDescription(StringBuilder desc, int depth) {
-    writeRequiredIndentation(desc, true, depth);
-    writeStartOptionalInfo(desc);
+    writeRequiredIndentation(desc, depth);
     writeStartMultiElementInfo(desc);
     if (isMasterDescriptionForJaxbClass) {
       // Target anchor for master
@@ -275,7 +272,6 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
       }
     }
     writeEndMultiElementInfo(desc);
-    writeEndOptionalInfo(desc);
     desc.append("<br />\n");
   }
 
@@ -317,27 +313,12 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
     return cnt;
   }
 
-  static void writeRequiredIndentation(StringBuilder desc, boolean needIndent, int cnt) {
-    if (!needIndent) {
-      return;
-    }
+  static void writeRequiredIndentation(StringBuilder desc, int cnt) {
     writeNbsp(desc, cnt * INDENT_CHAR_NUM);
   }
 
   private static void writeNbsp(StringBuilder desc, int cnt) {
     desc.append("&nbsp;".repeat(Math.max(0, cnt)));
-  }
-
-  private void writeStartOptionalInfo(StringBuilder desc) {
-    if (optional) {
-      desc.append("[");
-    }
-  }
-
-  private void writeEndOptionalInfo(StringBuilder desc) {
-    if (optional) {
-      desc.append("]");
-    }
   }
 
   private void writeStartMultiElementInfo(StringBuilder desc) {
@@ -639,7 +620,7 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
   }
 
   public boolean isOptional() {
-    return optional;
+    return false;
   }
 
   public boolean isSingleton() {

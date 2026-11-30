@@ -170,8 +170,7 @@ public final class Appointment extends MailItem {
         NormalizedTags ntags,
         String uid,
         ParsedMessage pm,
-        Invite firstInvite,
-        CustomMetadata custom)
+        Invite firstInvite)
         throws ServiceException {
       firstInvite.sanitize(false);
 
@@ -259,7 +258,6 @@ public final class Appointment extends MailItem {
       data.setSubject(subject);
       data.metadata =
           encodeMetadata(
-              custom,
               uid,
               startTime,
               endTime,
@@ -352,7 +350,6 @@ public final class Appointment extends MailItem {
     }
 
     private static String encodeMetadata(
-        CustomMetadata custom,
         String uid,
         long startTime,
         long endTime,
@@ -360,13 +357,12 @@ public final class Appointment extends MailItem {
         List<Invite> invs,
         TimeZoneMap tzmap,
         ReplyList replyList) {
-      CustomMetadataList extended = (custom == null ? null : custom.asList());
       return encodeMetadata(
               new Metadata(),
           MailItem.DEFAULT_COLOR_RGB,
           1,
           1,
-              extended,
+              null,
               uid,
               startTime,
               endTime,

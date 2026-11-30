@@ -141,7 +141,7 @@ public class PreAuthServlet extends ZimbraServlet {
       AuthToken updatedAuthToken = regenerateAuthToken(authToken);
       setCookieAndRedirect(req, resp, updatedAuthToken);
     } else {
-      redirectToCorrectServer(req, resp, acct, null);
+      redirectToCorrectServer(req, resp, acct);
     }
   }
 
@@ -248,7 +248,7 @@ public class PreAuthServlet extends ZimbraServlet {
       final AuthToken localAuthToken = Utils.generateAuthToken(acct, expiresParam, adminParam);
       setCookieAndRedirect(req, resp, localAuthToken);
     } else {
-      redirectToCorrectServer(req, resp, acct, null);
+      redirectToCorrectServer(req, resp, acct);
     }
   }
 
@@ -480,12 +480,11 @@ public class PreAuthServlet extends ZimbraServlet {
    * @param req The HttpServletRequest object representing the user's request.
    * @param resp The HttpServletResponse object to use for the redirection.
    * @param acct The Account associated with the user.
-   * @param token The authentication token, if available, or null if not present.
    * @throws ServiceException If there is an issue with the service processing some involved calls.
    * @throws IOException If there is an I/O error during the redirection.
    */
   private void redirectToCorrectServer(
-      HttpServletRequest req, HttpServletResponse resp, Account acct, String token)
+      HttpServletRequest req, HttpServletResponse resp, Account acct)
       throws ServiceException, IOException {
     final StringBuilder stringBuilder = new StringBuilder();
     Provisioning provisioning = Provisioning.getInstance();
@@ -498,17 +497,7 @@ public class PreAuthServlet extends ZimbraServlet {
         .append('=')
         .append('1');
 
-    if (token != null) {
-      stringBuilder
-          .append('&')
-          .append(PreAuthParams.PARAM_AUTHTOKEN.getParamName())
-          .append('=')
-          .append(token);
-
-      addQueryParams(req, stringBuilder, false, true);
-    } else {
-      addQueryParams(req, stringBuilder, false, false);
-    }
+    addQueryParams(req, stringBuilder, false, false);
     resp.sendRedirect(stringBuilder.toString());
   }
 

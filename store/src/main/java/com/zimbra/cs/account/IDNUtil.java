@@ -323,27 +323,22 @@ public class IDNUtil {
     private final Method mMethodToUnicode;
     // keep constant field value defined in java.net.IDN, since we are using java.reflect
     private final int ALLOW_UNASSIGNED;
-    private final int USE_STD3_ASCII_RULES;
     private int mFlags;
 
     /*
      * Java IDN support is only in JDK 1.6
      */
-    private JavaIDN(boolean allowUnassigned, boolean useSTD3ASCIIRules) throws ServiceException {
+    private JavaIDN(boolean allowUnassigned) throws ServiceException {
       try {
         Class<?> cls = Class.forName("java.net.IDN");
         mMethodToASCII = cls.getMethod("toASCII", String.class, Integer.TYPE);
         mMethodToUnicode = cls.getMethod("toUnicode", String.class, Integer.TYPE);
         Field fieldAllowUnassigned = cls.getField("ALLOW_UNASSIGNED");
-        Field fieldUseSTD3ASCIIRules = cls.getField("USE_STD3_ASCII_RULES");
 
         ALLOW_UNASSIGNED = fieldAllowUnassigned.getInt(null);
-        USE_STD3_ASCII_RULES = fieldUseSTD3ASCIIRules.getInt(null);
 
         mFlags = 0;
         if (allowUnassigned) mFlags |= ALLOW_UNASSIGNED;
-
-        if (useSTD3ASCIIRules) mFlags |= USE_STD3_ASCII_RULES;
 
         // all is well
         return;
@@ -360,7 +355,7 @@ public class IDNUtil {
 
     private static JavaIDN getInstance(boolean allowUnassigned) {
       try {
-        return new JavaIDN(allowUnassigned, ZimbraIDN.sUseSTD3ASCIIRules);
+        return new JavaIDN(allowUnassigned);
       } catch (ServiceException ignored) {
       }
       return null;

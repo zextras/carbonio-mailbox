@@ -265,8 +265,8 @@ public class CertUtil {
         inStream.close();
     }
 
-    private void dumpCert(String outputFlePath) throws Exception {
-        outputCert(outputFlePath, true);
+    private void dumpCert() throws Exception {
+        outputCert(null, true);
     }
 
     private void printCert(String outputFlePath) throws Exception {
@@ -553,7 +553,7 @@ public class CertUtil {
             certUtil.loadCert(certFilePath);
 
             if (cl.hasOption(O_DUMP)) {
-                certUtil.dumpCert(null);
+                certUtil.dumpCert();
             } else if (cl.hasOption(O_PRINT)) {
                 certUtil.printCert((String)null);
             } else if (cl.hasOption(O_GET)) {

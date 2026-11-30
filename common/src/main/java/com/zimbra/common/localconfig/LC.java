@@ -961,7 +961,7 @@ public final class LC {
    * @throws ConfigException if the config file was semantically invalid
    */
   public static void reload() throws DocumentException, ConfigException {
-    LocalConfig.load(null);
+    LocalConfig.load();
   }
 
   protected static void init() {

@@ -121,7 +121,7 @@ public abstract class GalGroup {
         // we have a fully synced GalGroup object for the domain
         if (galGroup.isInternalGroup(addr)) {
             ZimbraLog.gal.trace("GalGroup - internal group");
-            if (needCanExpand && canExpandGroup(prov, addr, authedAcct))
+            if (needCanExpand && canExpandGroup(addr, authedAcct))
                 return GroupInfo.CAN_EXPAND;
             else
                 return GroupInfo.IS_GROUP;
@@ -231,7 +231,7 @@ public abstract class GalGroup {
         groups.remove(domainName);
     }
 
-    private static boolean canExpandGroup(Provisioning prov, String groupName, Account authedAcct) {
+    private static boolean canExpandGroup(String groupName, Account authedAcct) {
         try {
             // get the dl object for ACL checking
             ZimbraLog.gal.trace("GalGroup - canExpandGroup() account [%s] group [%s]",

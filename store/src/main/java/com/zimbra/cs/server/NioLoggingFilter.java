@@ -23,11 +23,9 @@ import com.zimbra.common.util.ZimbraLog;
  */
 final class NioLoggingFilter extends IoFilterAdapter {
     private final Log log;
-    private final boolean hexDump;
 
-    NioLoggingFilter(NioServer server, boolean hexDump) {
+    NioLoggingFilter(NioServer server) {
         log = server.getLog();
-        this.hexDump = hexDump;
     }
 
     @Override
@@ -106,9 +104,6 @@ final class NioLoggingFilter extends IoFilterAdapter {
 
     private String pp(ByteBuffer bb) {
         StringBuilder sb = new StringBuilder(bb.remaining());
-        if (hexDump) {
-            sb = NioUtil.appendHex(sb.append('('), bb).append(") ");
-        }
         int limit = bb.limit();
         for (int i = bb.position(); i < limit; i++) {
             sb.append((char) (bb.get(i) & 0xff));

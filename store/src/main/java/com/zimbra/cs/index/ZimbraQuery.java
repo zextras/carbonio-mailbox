@@ -752,10 +752,10 @@ public final class ZimbraQuery {
         FilteredQueryResults filtered = new FilteredQueryResults(results, params);
 
         if (!params.getIncludeTagDeleted()) {
-          filtered.setFilterTagDeleted(true);
+          filtered.enableFilterTagDeleted();
         }
         if (!params.getIncludeTagMuted()) {
-          filtered.setFilterTagMuted(true);
+          filtered.enableFilterTagMuted();
         }
         results = filtered;
       }
@@ -776,11 +776,10 @@ public final class ZimbraQuery {
     public void recurseCallback(QueryOperation op) {
       if (op instanceof LuceneQueryOperation) {
         ((LuceneQueryOperation) op)
-            .addAndedClause(
+            .addAndNotClause(
                 new TermQuery(
                     new Term(
-                        LuceneFields.L_FIELD, Appointment.INDEX_FIELD_ITEM_CLASS + ":private")),
-                false);
+                        LuceneFields.L_FIELD, Appointment.INDEX_FIELD_ITEM_CLASS + ":private")));
       }
     }
   }

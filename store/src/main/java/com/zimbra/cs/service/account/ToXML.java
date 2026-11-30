@@ -48,17 +48,12 @@ public class ToXML {
         skipAttrs.add(Provisioning.A_zimbraMailForwardingAddress);
         }
 
-  static Element encodeAccount(Element parent, Account account) {
-        return encodeAccount(parent, account, true, null, null);
-    }
-
-    static Element encodeAccount(Element parent, Account account, boolean applyCos,
-            Set<String> reqAttrs, AttrRightChecker attrRightChecker) {
+    static Element encodeAccount(Element parent, Account account) {
         Element acctElem = parent.addNonUniqueElement(AccountConstants.E_ACCOUNT);
         acctElem.addAttribute(AccountConstants.A_NAME, account.getUnicodeName());
         acctElem.addAttribute(AccountConstants.A_ID, account.getId());
-        Map attrs = account.getUnicodeAttrs(applyCos);
-        encodeAttrs(acctElem, attrs, AccountConstants.A_N, reqAttrs, attrRightChecker);
+        Map attrs = account.getUnicodeAttrs(true);
+        encodeAttrs(acctElem, attrs, AccountConstants.A_N, null, null);
         return acctElem;
     }
 

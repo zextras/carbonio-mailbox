@@ -8367,8 +8367,7 @@ public class Mailbox implements MailboxStore {
             ntags,
             uid,
             pm,
-            invite,
-            null);
+            invite);
 
     if (redoRecorder != null) {
       redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());

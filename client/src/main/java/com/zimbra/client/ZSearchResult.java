@@ -54,7 +54,7 @@ public class ZSearchResult implements ToZJSONObject {
         hits.add(hit);
         imapHits.add(hit);
       } else if (h.getName().equals(MailConstants.E_APPOINTMENT)) {
-        ZAppointmentHit.addInstances(h, hits, tz, false);
+        ZAppointmentHit.addInstances(h, hits, tz);
       } else if (h.getName().equals(MailConstants.E_HIT)) {
         ZIdHit hit = new ZIdHit(h);
         hits.add(hit);

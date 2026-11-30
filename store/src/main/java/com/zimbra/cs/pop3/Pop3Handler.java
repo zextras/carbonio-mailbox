@@ -685,11 +685,11 @@ abstract class Pop3Handler {
     }
   }
 
-  private int parseInt(String s, String message) throws Pop3CmdException {
+  private int parseNumberOfLines(String s) throws Pop3CmdException {
     try {
       return Integer.parseInt(s);
     } catch (NumberFormatException e) {
-      throw new Pop3CmdException(message);
+      throw new Pop3CmdException("unable to parse number of lines");
     }
   }
 
@@ -709,7 +709,7 @@ abstract class Pop3Handler {
     } finally {
       ByteUtil.closeStream(is);
     }
-    mailbox.getPop3Msg(msg).setRetrieved(true);
+    mailbox.getPop3Msg(msg).markRetrieved();
   }
 
   private void doTOP(String arg) throws Pop3CmdException, IOException, ServiceException {
@@ -721,7 +721,7 @@ abstract class Pop3Handler {
       throw new Pop3CmdException("please specify a message and number of lines");
     }
     String msg = arg.substring(0, space);
-    int n = parseInt(arg.substring(space + 1), "unable to parse number of lines");
+    int n = parseNumberOfLines(arg.substring(space + 1));
 
     if (n < 0) {
       throw new Pop3CmdException("please specify a non-negative value for number of lines");
