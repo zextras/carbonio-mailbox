@@ -52,15 +52,13 @@ public class Acl extends ResourceProperty {
         String owner = rs.getOwner();
         ACL acl = folder.getEffectiveACL();
         props.add(getSupportedPrivilegeSet());
-        if (folder != null) {
-            // calendar feeds are read-only.
-            if (folder.getDefaultView() != MailItem.Type.APPOINTMENT || folder.getUrl() == null || folder.getUrl().equals("")) {
-                props.add(getCurrentUserPrivilegeSet(acl, folder.getAccount()));
-            } else {
-                props.add(getCurrentUserPrivilegeSet(ACL.RIGHT_READ));
-            }
-            props.add(getPrincipalCollectionSet());
+        // calendar feeds are read-only.
+        if (folder.getDefaultView() != MailItem.Type.APPOINTMENT || folder.getUrl() == null || folder.getUrl().equals("")) {
+            props.add(getCurrentUserPrivilegeSet(acl, folder.getAccount()));
+        } else {
+            props.add(getCurrentUserPrivilegeSet(ACL.RIGHT_READ));
         }
+        props.add(getPrincipalCollectionSet());
         props.add(getAcl(acl, owner));
         props.add(getAclRestrictions());
 

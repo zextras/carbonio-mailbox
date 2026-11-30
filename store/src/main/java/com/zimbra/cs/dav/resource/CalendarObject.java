@@ -508,11 +508,9 @@ public interface CalendarObject {
             LC.calendar_apple_ical_compatible_canceled_instances.booleanValue();
         ZComponent[] vcomps =
             Invite.toVComponents(fixedInvs, allowPrivateAccess, false, appleICalExdateHack);
-        if (vcomps != null) {
-          for (ZComponent vcomp : vcomps) {
-            if (filter == null || filter.match(vcomp)) {
-              components.add(vcomp);
-            }
+        for (ZComponent vcomp : vcomps) {
+          if (filter == null || filter.match(vcomp)) {
+            components.add(vcomp);
           }
         }
       }

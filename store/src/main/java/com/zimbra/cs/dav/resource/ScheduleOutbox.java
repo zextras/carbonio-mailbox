@@ -504,9 +504,6 @@ public class ScheduleOutbox extends CalendarCollection {
             return;
         }
         Invite[] invites = matchingCalendarEntry.getInvites();
-        if (invites == null) {
-            return;
-        }
         for (Invite inv : invites) {
             ZOrganizer org = inv.getOrganizer();
             if (org != null) {

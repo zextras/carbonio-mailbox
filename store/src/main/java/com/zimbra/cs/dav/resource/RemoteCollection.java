@@ -82,9 +82,7 @@ public class RemoteCollection extends Collection {
     zoptions.setTargetAccount(ownerId);
     zoptions.setTargetAccountBy(Key.AccountBy.id);
     ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
-    if (zmbx != null) {
-      zmbx.setName(target.getName()); /* need this when logging in using another user's auth */
-    }
+    zmbx.setName(target.getName()); /* need this when logging in using another user's auth */
     return zmbx;
   }
 
