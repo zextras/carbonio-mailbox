@@ -13,6 +13,7 @@ import com.zimbra.common.util.ArrayUtil;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -44,7 +45,7 @@ public final class AddressBookTestTest extends MailboxTestSuite {
     new ParsedMessage("From: test1@zimbra.com".getBytes(), false), 0, account.getName(),
     new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
   assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
  }
 

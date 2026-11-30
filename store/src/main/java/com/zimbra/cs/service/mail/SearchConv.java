@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -74,13 +75,13 @@ public final class SearchConv extends Search {
                 SortBy sort = results.getSortBy();
                 response.addAttribute(MailConstants.A_SORTBY, sort.toString());
 
-                List<Message> msgs = mbox.getMessagesByConversation(octxt, cid.getId(), sort, -1);
+                List<Message> msgs = new MailboxMail(mbox).getMessagesByConversation(octxt, cid.getId(), sort, -1);
                 if (msgs.isEmpty() && zsc.isDelegatedRequest()) {
                     throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
                 }
 
                 // filter out IMAP \Deleted messages from the message lists
-                Conversation conv = mbox.getConversationById(octxt, cid.getId());
+                Conversation conv = new MailboxMail(mbox).getConversationById(octxt, cid.getId());
                 if (conv.isTagged(Flag.FlagInfo.DELETED)) {
                     List<Message> raw = msgs;
                     msgs = new ArrayList<>();

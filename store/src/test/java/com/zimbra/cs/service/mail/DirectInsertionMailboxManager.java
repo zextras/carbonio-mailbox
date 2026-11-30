@@ -12,6 +12,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.MailboxData;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mime.ParsedMessage;
 import java.util.ArrayList;
@@ -52,7 +53,7 @@ public class DirectInsertionMailboxManager extends MailboxManager {
                     .getAccountByName(((InternetAddress) addr).getAddress());
                 if (acct != null) {
                   Mailbox target = MailboxManager.getInstance().getMailboxByAccount(acct);
-                  target.addMessage(null, new ParsedMessage(mm, false), dopt, null);
+                  new MailboxMail(target).addMessage(null, new ParsedMessage(mm, false), dopt, null);
                   successes.add(addr);
                 }
               } catch (Exception e) {

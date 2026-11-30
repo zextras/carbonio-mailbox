@@ -20,6 +20,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -52,14 +53,14 @@ public class AccountAction extends Account {
 		final var parsedMessage = new ParsedMessage((MimeMessage) message, false);
 		final var deliveryOptions =
 				new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		return mailboxManager
-				.getMailboxByAccount(account)
+		return new MailboxMail(mailboxManager
+				.getMailboxByAccount(account))
 				.addMessage(null, parsedMessage, deliveryOptions, null);
 	}
 
 	public Message saveDraft(ParsedMessage message) throws ServiceException, IOException {
-		return mailboxManager
-				.getMailboxByAccount(account)
+		return new MailboxMail(mailboxManager
+				.getMailboxByAccount(account))
 				.saveDraft(new OperationContext(account), message, Mailbox.ID_AUTO_INCREMENT);
 	}
 

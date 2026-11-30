@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -34,7 +35,7 @@ public final class ExistingMessageHandlerTest extends MailboxTestSuite {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
     OperationContext octx = new OperationContext(mbox);
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             octx,
             new ParsedMessage(
                 "From: sender@zimbra.com\nTo: test@zimbra.com\nSubject: test".getBytes(), false),
@@ -49,7 +50,7 @@ public final class ExistingMessageHandlerTest extends MailboxTestSuite {
     ExistingMessageHandler handler =
         new ExistingMessageHandler(octx, mbox, msg.getId(), (int) msg.getSize());
     ItemId newMsgItemId = handler.fileInto("test", new ArrayList<ActionFlag>(), new String[0]);
-    Message newMsg = mbox.getMessageById(octx, newMsgItemId.getId());
+    Message newMsg = new MailboxMail(mbox).getMessageById(octx, newMsgItemId.getId());
     assertEquals(
         msg.getFolderId(),
         Integer.parseInt(newMsg.getUnderlyingData().getPrevFolders().split(":")[1]));

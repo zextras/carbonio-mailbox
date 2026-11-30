@@ -28,6 +28,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.Message;
@@ -129,7 +130,7 @@ public class SendMsgTest extends MailboxTestSuite {
     MimeMessage mm = new MimeMessage(JMSession.getSmtpSession(sender));
     mm.setText("foo");
     ParsedMessage pm = new ParsedMessage(mm, false);
-    int draftId = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT).getId();
+    int draftId = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT).getId();
 
     // then send a message referencing the draft
     Element request = new Element.JSONElement(MailConstants.SEND_MSG_REQUEST);
@@ -149,9 +150,9 @@ public class SendMsgTest extends MailboxTestSuite {
     // make sure sent message exists
     int sentId =
         (int) response.getElement(MailConstants.E_MSG).getAttributeLong(MailConstants.A_ID);
-    Message sent = mbox.getMessageById(null, sentId);
+    Message sent = new MailboxMail(mbox).getMessageById(null, sentId);
     assertEquals(receiver.getName(), sent.getRecipients());
-    Assertions.assertThrows(NoSuchItemException.class, () -> mbox.getMessageById(null, draftId));
+    Assertions.assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, draftId));
   }
 
   @Test
@@ -164,7 +165,7 @@ public class SendMsgTest extends MailboxTestSuite {
     mm.setRecipients(RecipientType.TO, receiver.getName());
     mm.saveChanges();
     ParsedMessage pm = new ParsedMessage(mm, false);
-    int draftId = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT).getId();
+    int draftId = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT).getId();
 
     // then send a message referencing the draft
     Element request = new Element.JSONElement(MailConstants.SEND_MSG_REQUEST);
@@ -177,10 +178,10 @@ public class SendMsgTest extends MailboxTestSuite {
     // make sure sent message exists
     int sentId =
         (int) response.getElement(MailConstants.E_MSG).getAttributeLong(MailConstants.A_ID);
-    Message sent = mbox.getMessageById(null, sentId);
+    Message sent = new MailboxMail(mbox).getMessageById(null, sentId);
     assertEquals(pm.getRecipients(), sent.getRecipients());
 
-    Assertions.assertThrows(NoSuchItemException.class, () -> mbox.getMessageById(null, draftId));
+    Assertions.assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, draftId));
   }
 
   @Test
@@ -194,7 +195,7 @@ public class SendMsgTest extends MailboxTestSuite {
 
     InputStream is = this.getClass().getResourceAsStream("bug-69862-invite.txt");
     ParsedMessage pm = new ParsedMessage(ByteUtil.getContent(is, -1), false);
-    mbox.addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+    new MailboxMail(mbox).addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
 
     is = this.getClass().getResourceAsStream("bug-69862-reply.txt");
     FileUploadServlet.Upload up =

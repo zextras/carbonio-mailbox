@@ -613,7 +613,7 @@ public class MailSender {
       // slot the message in the parent's conversation if subjects match
       int convId = Mailbox.ID_AUTO_INCREMENT;
       if (mOriginalMessageId != null && !isDelegatedRequest && mOriginalMessageId.belongsTo(mbox)) {
-        convId = mbox.getConversationIdFromReferent(mm, mOriginalMessageId.getId());
+        convId = new MailboxMail(mbox).getConversationIdFromReferent(mm, mOriginalMessageId.getId());
       }
 
       // set the From, Sender, Date, Reply-To, etc. headers
@@ -728,7 +728,7 @@ public class MailSender {
                     .setNoICal(true)
                     .setFlags(flags)
                     .setConversationId(convId);
-            Message msg = mboxSave.addMessage(octxt, pm, dopt, null);
+            Message msg = new MailboxMail(mboxSave).addMessage(octxt, pm, dopt, null);
             RollbackData rollback = new RollbackData(msg);
             rollbacks.add(rollback);
             returnItemId = rollback.msgId;
@@ -783,7 +783,7 @@ public class MailSender {
                   .setNoICal(true)
                   .setFlags(flags)
                   .setConversationId(convId);
-          Message msg = mbox.addMessage(octxt, pm, dopt, null);
+          Message msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, null);
           rollbacks.add(new RollbackData(msg));
         } else {
           List<ItemId> addedItemIds =
@@ -1291,7 +1291,7 @@ public class MailSender {
       if (mOriginalMessageId.isLocal()) {
         Mailbox mbox =
             MailboxManager.getInstance().getMailboxByAccountId(mOriginalMessageId.getAccountId());
-        Message msg = mbox.getMessageById(octxt, mOriginalMessageId.getId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, mOriginalMessageId.getId());
         InputStream is = msg.getContentStream();
         try {
           hblock = new JavaMailInternetHeaders(is);

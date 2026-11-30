@@ -14,6 +14,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -46,11 +47,11 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void notClause() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
 				null);
-		Message msg2 = mbox.addMessage(null,
+		Message msg2 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt, null);
-		Message msg3 = mbox.addMessage(null,
+		Message msg3 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 
@@ -81,11 +82,11 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void notClauses() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
 				null);
-		Message msg2 = mbox.addMessage(null,
+		Message msg2 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt, null);
-		Message msg3 = mbox.addMessage(null,
+		Message msg3 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 
@@ -116,11 +117,11 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void andClauses() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg1 = mbox.addMessage(null,
+		Message msg1 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(null, new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt,
 				null);
-		mbox.addMessage(null, new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt,
 				null);
 		MailboxTestUtil.index(mbox);
 
@@ -141,7 +142,7 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void subjectQuery() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null,
+		Message msg = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("Subject: one two three".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 
@@ -172,9 +173,9 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void subjectQueryPhrase() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg1 = mbox.addMessage(null,
+		Message msg1 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("Subject: one two three".getBytes(), false), dopt, null);
-		Message msg2 = mbox.addMessage(null,
+		Message msg2 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("Subject: one three two".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 
@@ -197,9 +198,9 @@ public final class LuceneQueryOperationTest extends MailboxTestSuite {
 	void subjectQueryPhraseMultiMatches() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg1 = mbox.addMessage(null,
+		Message msg1 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("Subject: one two three".getBytes(), false), dopt, null);
-		Message msg2 = mbox.addMessage(null,
+		Message msg2 = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("Subject: one two three".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 

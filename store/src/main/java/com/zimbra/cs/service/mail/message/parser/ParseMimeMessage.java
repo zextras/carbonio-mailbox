@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -687,7 +688,7 @@ public final class ParseMimeMessage {
     }
 
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(iid.getAccountId());
-    Message msg = mbox.getMessageById(ctxt.getOctxt(), iid.getId());
+    Message msg = new MailboxMail(mbox).getMessageById(ctxt.getOctxt(), iid.getId());
     ctxt.incrementSize("attached message", msg.getSize());
 
     MimeBodyPart mbp = new ZMimeBodyPart();
@@ -745,7 +746,7 @@ public final class ParseMimeMessage {
     if (iid.hasSubpart()) {
       mm = new MailboxCalendar(mbox).getCalendarItemById(ctxt.getOctxt(), iid.getId()).getSubpartMessage(iid.getSubpartId());
     } else {
-      mm = mbox.getMessageById(ctxt.getOctxt(), iid.getId()).getMimeMessage();
+      mm = new MailboxMail(mbox).getMessageById(ctxt.getOctxt(), iid.getId()).getMimeMessage();
     }
     MimePart mp = Mime.getMimePart(mm, part);
     if (mp == null) {

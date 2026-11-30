@@ -17,6 +17,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -358,7 +359,7 @@ final class EscapeSequencesTest extends MailboxTestSuite {
 					new ParsedMessage(triggeringMsg.getBytes(), false),
 					0, account.getName(), env, new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(1, msg.getTags().length);
 			assertEquals("list", msg.getTags()[0]);
 		} catch (Exception e) {
@@ -388,7 +389,7 @@ final class EscapeSequencesTest extends MailboxTestSuite {
 
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			// Subject header in the notification message
 			assertEquals(expectedString, notifyMsg.getSubject());
@@ -443,7 +444,7 @@ final class EscapeSequencesTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message message = mbox.getMessageById(null, itemId);
+			Message message = new MailboxMail(mbox).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
 					enumeration.hasMoreElements(); ) {
 				Header header = enumeration.nextElement();

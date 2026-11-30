@@ -26,6 +26,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -133,7 +134,7 @@ public class SaveDraft extends MailDocumentHandler {
             String origid = iidOrigid == null ? null
                     : iidOrigid.toString(account == null ? mbox.getAccountId() : account);
 
-            msg = mbox.saveDraft(octxt, pm, id, origid, replyType, identity, account, autoSendTime);
+            msg = new MailboxMail(mbox).saveDraft(octxt, pm, id, origid, replyType, identity, account, autoSendTime);
         } catch (IOException e) {
             throw ServiceException.FAILURE("IOException while saving draft", e);
         } finally {
@@ -155,7 +156,7 @@ public class SaveDraft extends MailDocumentHandler {
                 ItemActionHelper.UPDATE(octxt, mbox, zsc.getResponseProtocol(), Arrays.asList(msg.getId()),
                         MailItem.Type.MESSAGE, null, null, iidFolder, flags, tags, color);
                 // and make sure the Message object reflects post-update reality
-                msg = mbox.getMessageById(octxt, msg.getId());
+                msg = new MailboxMail(mbox).getMessageById(octxt, msg.getId());
             } catch (ServiceException e) {
                 ZimbraLog.soap.warn("error setting metadata for draft " + msg.getId() + "; skipping that operation", e);
             }

@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -114,7 +115,7 @@ final class ParseMimeMessageTest extends MailboxTestSuite {
             .build();
     var deliveryOptions = new DeliveryOptions();
     deliveryOptions.setFolderId(Mailbox.ID_FOLDER_INBOX);
-    var msg = mbox.addMessage(octxt, message, deliveryOptions, new DeliveryContext());
+    var msg = new MailboxMail(mbox).addMessage(octxt, message, deliveryOptions, new DeliveryContext());
 
     Element rootEl = new Element.JSONElement(MailConstants.E_SEND_MSG_REQUEST);
     Element el = new Element.JSONElement(MailConstants.E_MSG);

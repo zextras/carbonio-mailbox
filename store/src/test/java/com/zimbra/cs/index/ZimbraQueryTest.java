@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -280,7 +281,7 @@ public final class ZimbraQueryTest extends MailboxTestSuite {
 				MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 		Message msg =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null, new ParsedMessage("Subject: all hands meeting".getBytes(), false), dopt, null);
 		MailboxTestUtil.index(mbox);
 

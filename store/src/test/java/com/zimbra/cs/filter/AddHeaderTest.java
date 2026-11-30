@@ -14,6 +14,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -92,7 +93,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			int index = 0;
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				index++;
@@ -132,7 +133,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			int index = 0;
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				index++;
@@ -170,7 +171,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					.get(0);
 			int index = 0;
 			String value = "";
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				index++;
@@ -214,7 +215,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message message = mbox1.getMessageById(null, itemId);
+			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String[] headers = message.getMimeMessage().getHeader("my-new-header");
 			assertNotNull(headers);
 			assertNotSame(0, headers.length);
@@ -253,7 +254,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					.get(0);
 			boolean match = false;
 			String value = "";
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				if ("X-New-Header".equals(temp.getName())) {
@@ -295,7 +296,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					.get(0);
 			int index = 0;
 			String newHeader = "";
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				index++;
@@ -345,7 +346,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					.get(0);
 			int index = 0;
 			String newHeader = "";
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				index++;
@@ -388,7 +389,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					new ParsedMessage(triggeringMsg.toString().getBytes(), false), 0,
 					acct1.getName(), null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			Enumeration e = msg.getMimeMessage().getAllHeaderLines();
 			assertTrue(e.hasMoreElements());
 
@@ -430,7 +431,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				assertNotEquals(temp.getValue(), "my-new-header-value");
@@ -461,7 +462,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				assertNotEquals(temp.getValue(), "my-new-header-value");
@@ -492,7 +493,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				assertNotEquals(temp.getValue(), "my-new-header-value");
@@ -523,7 +524,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				assertNotEquals(temp.getName(), "X-My-Test");
@@ -556,7 +557,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
 				assertNotEquals(temp.getName(), "X-My-Test");
@@ -603,7 +604,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean isAdded = false;
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
 				Header temp = e.nextElement();
@@ -657,7 +658,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message message = mbox1.getMessageById(null, itemId);
+			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			assertNull(message.getMimeMessage().getHeader("Content-Type"));
 			assertNull(message.getMimeMessage().getHeader("Content-Disposition"));
 			assertNull(message.getMimeMessage().getHeader("Content-Transfer-Encoding"));
@@ -707,7 +708,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message message = mbox1.getMessageById(null, itemId);
+			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			assertNull(message.getMimeMessage().getHeader("Content-Type"));
 			assertNull(message.getMimeMessage().getHeader("Content-Disposition"));
 			assertNull(message.getMimeMessage().getHeader("Content-Transfer-Encoding"));
@@ -741,7 +742,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e
 					.hasMoreElements(); ) {
@@ -775,7 +776,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e
 					.hasMoreElements(); ) {
@@ -808,7 +809,7 @@ public class AddHeaderTest extends MailboxTestSuite {
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message mdnMsg = mbox1.getMessageById(null, itemId);
+			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
 			for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e
 					.hasMoreElements(); ) {

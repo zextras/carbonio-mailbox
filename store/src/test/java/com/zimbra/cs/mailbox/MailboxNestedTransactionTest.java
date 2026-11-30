@@ -71,7 +71,7 @@ public class MailboxNestedTransactionTest extends MailboxTestSuite {
 			OperationContext octx = new OperationContext(acct);
 			mbox.beginTransaction("outer", octx);
 			mbox.beginTransaction("inner1", octx);
-			mbox.addMessage(octx, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
+			new MailboxMail(mbox).addMessage(octx, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
 					dopt, null);
 
 			//nothing committed yet
@@ -82,7 +82,7 @@ public class MailboxNestedTransactionTest extends MailboxTestSuite {
 			assertEquals(0, countInboxMessages(mbox));
 
 			mbox.beginTransaction("inner2", null);
-			mbox.addMessage(null, new ParsedMessage("From: test1-2@sub1.zimbra.com".getBytes(), false),
+			new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1-2@sub1.zimbra.com".getBytes(), false),
 					dopt, null);
 
 			//nothing committed yet

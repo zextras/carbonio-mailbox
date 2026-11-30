@@ -86,6 +86,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -1371,7 +1372,7 @@ public final class ToXML {
       SearchParams params)
       throws ServiceException {
     Mailbox mbox = conv.getMailbox();
-    List<Message> msgs = mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
+    List<Message> msgs = new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
     return encodeConversation(parent, ifmt, octxt, conv, msgs, params);
   }
 
@@ -1522,7 +1523,7 @@ public final class ToXML {
                   octxt.getAuthenticatedUser(), conv.getAccount(), octxt.isUsingAdminPrivileges());
     }
     if (isDelegatedNonAccessible || conv.isTagged(Flag.FlagInfo.DELETED)) {
-      msgs = mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
+      msgs = new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
     }
     return encodeConversationSummary(
         parent, ifmt, octxt, conv, msgs, msgHit, output, fields, alwaysSerialize);
@@ -1574,10 +1575,10 @@ public final class ToXML {
        * we need to encode fragment of the first message in the conv instead of the first hit
        */
       if (msgHit.inTrash() || msgHit.inSpam()) {
-        msgsByConv = mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, 1);
+        msgsByConv = new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, 1);
       } else {
         msgsByConv =
-            mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, -1, true);
+            new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, -1, true);
       }
       c.addAttribute(
           MailConstants.E_FRAG,
@@ -1599,7 +1600,7 @@ public final class ToXML {
             }
           }
         } else {
-          sl = mbox.getConversationSenderList(conv.getId());
+          sl = new MailboxMail(mbox).getConversationSenderList(conv.getId());
         }
       } catch (SenderList.RefreshException slre) {
         ZimbraLog.soap.warn("out-of-order messages returned for conversation " + conv.getId());
@@ -1625,7 +1626,7 @@ public final class ToXML {
       } else {
         if (msgsByConv == null) {
           msgsByConv =
-              mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, -1, true);
+              new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_DESC, -1, true);
         }
         if (msgsByConv != null) {
           for (Message msg : msgsByConv) {
@@ -1837,7 +1838,7 @@ public final class ToXML {
         //   (this case generally means that the blob backing the MimeMessage disappeared halfway
         // through)
         try {
-          msg = mbox.getMessageById(octxt, msg.getId());
+          msg = new MailboxMail(mbox).getMessageById(octxt, msg.getId());
           if (msg.getSavedSequence() != changeId) {
             // if a draft was re-saved and we failed because the old blob was deleted
             //   out from under us, just fetch the new MimeMessage and try again

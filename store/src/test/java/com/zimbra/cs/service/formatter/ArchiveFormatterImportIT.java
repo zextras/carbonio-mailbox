@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.service.AuthProvider;
@@ -155,7 +156,7 @@ class ArchiveFormatterImportIT extends MailboxTestSuite {
   private void addMessages(String folderPath, int count) throws Exception {
     final int folderId = mailbox.getFolderByPath(null, folderPath).getId();
     for (int i = 0; i < count; i++) {
-      mailbox.addMessage(
+      new MailboxMail(mailbox).addMessage(
           null,
           MailboxTestUtil.generateMessage(folderPath + " message " + i),
           new DeliveryOptions().setFolderId(folderId),

@@ -194,7 +194,7 @@ public class TagTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 		checkInboxCounts("added message", mbox, 1, 1, 0, 0);
 		checkItemTags(mbox, msgId, Flag.BITMASK_UNREAD);
 
@@ -266,7 +266,7 @@ public class TagTest extends MailboxTestSuite {
 		// implicitly create two tags by including them in an addMessage() call
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag1, tag2});
-		int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 		checkItemTags(mbox, msgId, Flag.BITMASK_UNREAD, tag1, tag2);
 
 		// implicitly create a third tag via alterTag()
@@ -337,11 +337,11 @@ public class TagTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag1, tag2});
-		int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 		checkThreeTagCounts("add an unread message", mbox, 1, 1, 1, 1, 0, 0);
 
 		dopt.setFlags(0).setTags(new String[]{tag1, tag3});
-		int msgId2 = mbox.addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
+		int msgId2 = new MailboxMail(mbox).addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
 				dopt, null).getId();
 		checkItemTags(mbox, msgId2, 0, tag1, tag3);
 		checkThreeTagCounts("add a read message", mbox, 2, 1, 1, 1, 1, 0);
@@ -353,12 +353,12 @@ public class TagTest extends MailboxTestSuite {
 		checkThreeTagCounts("delete the read message by emptying its folder", mbox, 0, 0, 0, 0, 0, 0);
 
 		dopt.setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_DELETED).setTags(new String[]{tag1, tag2});
-		int msgId3 = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		int msgId3 = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 		checkItemTags(mbox, msgId3, Flag.BITMASK_UNREAD | Flag.BITMASK_DELETED, tag1, tag2);
 		checkThreeTagCounts("add an unread \\Deleted message", mbox, 0, 0, 0, 0, 0, 0);
 
 		dopt.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag1, tag3});
-		int msgId4 = mbox.addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
+		int msgId4 = new MailboxMail(mbox).addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
 				dopt, null).getId();
 		checkItemTags(mbox, msgId4, Flag.BITMASK_UNREAD, tag1, tag3);
 		checkThreeTagCounts("add an unread non-\\Deleted message", mbox, 1, 1, 0, 0, 1, 1);
@@ -374,11 +374,11 @@ public class TagTest extends MailboxTestSuite {
 		checkThreeTagCounts("delete that remaining message by emptying its folder", mbox, 0, 0, 0, 0, 0,
 				0);
 
-		Message msg5 = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null);
+		Message msg5 = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null);
 		checkThreeTagCounts("add the conversation root", mbox, 1, 1, 0, 0, 1, 1);
 
 		dopt.setConversationId(msg5.getConversationId()).setFlags(0);
-		Message msg6 = mbox.addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
+		Message msg6 = new MailboxMail(mbox).addMessage(null, new ParsedMessage(ThreaderTest.getSecondMessage(), false),
 				dopt, null);
 		checkThreeTagCounts("add the conversation reply", mbox, 2, 1, 0, 0, 2, 1);
 
@@ -413,7 +413,7 @@ public class TagTest extends MailboxTestSuite {
 	}
 
 	private void checkItemTags(Mailbox mbox, int itemId, String[] expectedTags) throws Exception {
-		String[] tags = mbox.getMessageById(null, itemId).getTags();
+		String[] tags = new MailboxMail(mbox).getMessageById(null, itemId).getTags();
 		assertEquals(expectedTags.length, tags.length, "number of tags on item");
 		for (int i = 0; i < expectedTags.length; i++) {
 			assertEquals(expectedTags[i], tags[i], "item tag #" + i);
@@ -421,7 +421,7 @@ public class TagTest extends MailboxTestSuite {
 
 		mbox.purge(MailItem.Type.MESSAGE);
 
-		tags = mbox.getMessageById(null, itemId).getTags();
+		tags = new MailboxMail(mbox).getMessageById(null, itemId).getTags();
 		assertEquals(expectedTags.length, tags.length, "number of tags on item");
 		for (int i = 0; i < expectedTags.length; i++) {
 			assertEquals(expectedTags[i], tags[i], "item tag #" + i);
@@ -434,7 +434,7 @@ public class TagTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag1});
-		int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 		checkThreeTagCounts("add an unread message", mbox, 1, 1, 0, 0, 0, 0);
 
 		mbox.alterTag(null, msgId, MailItem.Type.MESSAGE, tag2, true, null);
@@ -501,7 +501,7 @@ public class TagTest extends MailboxTestSuite {
 		try {
 			DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 					.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag2});
-			msgid = mbox.addMessage(octxt2, ThreaderTest.getRootMessage(), dopt, null).getId();
+			msgid = new MailboxMail(mbox).addMessage(octxt2, ThreaderTest.getRootMessage(), dopt, null).getId();
 		} catch (ServiceException e) {
 			fail("unable to insert message with implicit tag");
 		}
@@ -556,7 +556,7 @@ public class TagTest extends MailboxTestSuite {
 		// create two more tags implicitly
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag2, tag3});
-		mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+		new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 
 		// make sure only the explicitly-created tag is listed
 		List<Tag> tags = mbox.getTagList(null);
@@ -600,7 +600,7 @@ public class TagTest extends MailboxTestSuite {
 			// new implicit tags should not be included in notifications
 			DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 					.setFlags(Flag.BITMASK_UNREAD).setTags(new String[]{tag2});
-			mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null);
+			new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null);
 			for (BaseItemInfo item : ml.pms.created.values()) {
 				assertFalse(item instanceof Tag, "implicit tags should not be notified");
 			}
@@ -614,7 +614,7 @@ public class TagTest extends MailboxTestSuite {
 
 			ml.clear();
 			// changes to implicit tags should not be included in notifications
-			int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+			int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
 			for (Change chg : ml.pms.modified.values()) {
 				assertFalse(chg.what instanceof Tag, "implicit tag changes should not be notified");
 			}

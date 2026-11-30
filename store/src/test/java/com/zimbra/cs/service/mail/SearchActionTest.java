@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -55,8 +56,8 @@ public class SearchActionTest extends MailboxTestSuite {
         new DeliveryOptions()
             .setFolderId(Mailbox.ID_FOLDER_INBOX)
             .setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_MUTED);
-    mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
-    mbox.addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
+    new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+    new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
     TypedIdList ids = mbox.getItemIds(null, 2);
     assertEquals(2, ids.size());
     SearchRequest sRequest = new SearchRequest();
@@ -96,9 +97,9 @@ public class SearchActionTest extends MailboxTestSuite {
             .setFolderId(Mailbox.ID_FOLDER_INBOX)
             .setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_MUTED);
     Message message1 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     Message message2 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
     TypedIdList ids = mbox.getItemIds(null, 2);
     assertEquals(2, ids.size());
     assertEquals(true, message1.isUnread());

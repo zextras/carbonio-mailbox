@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.ContactMemberOfMap;
 import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.Flag;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.mail.CalendarItemInstanceEncoder.EncodeCalendarItemResult;
@@ -215,7 +216,7 @@ final class SearchResponse {
         }
       } else {
         for (Message msg :
-            conv.getMailbox()
+            new MailboxMail(conv.getMailbox())
                 .getMessagesByConversation(
                     octxt,
                     conv.getId(),

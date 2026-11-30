@@ -46,6 +46,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -142,12 +143,12 @@ public class TestUtil {
         String message = getTestMessage(subject, null, null, new Date(timestamp));
         ParsedMessage pm = new ParsedMessage(message.getBytes(), timestamp, false);
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId).setFlags(Flag.BITMASK_UNREAD);
-        return mbox.addMessage(null, pm, dopt, null);
+        return new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     }
 
     public static Message addMessage(Mailbox mbox, ParsedMessage pm) throws Exception {
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
-        return mbox.addMessage(null, pm, dopt, null);
+        return new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     }
 
     public static Message addMessage(Mailbox mbox, String recipient, String sender, String subject, String body,

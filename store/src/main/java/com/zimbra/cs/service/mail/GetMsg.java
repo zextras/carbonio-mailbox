@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -137,7 +138,7 @@ public class GetMsg extends MailDocumentHandler {
 
     public static Message getMsg(OperationContext octxt, Mailbox mbox, ItemId iid, boolean read) throws ServiceException {
         assert(!iid.hasSubpart());
-        Message msg = mbox.getMessageById(octxt, iid.getId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, iid.getId());
         if (read && msg.isUnread() && !RedoLogProvider.getInstance().isSlave()) {
             try {
                 mbox.alterTag(octxt, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);

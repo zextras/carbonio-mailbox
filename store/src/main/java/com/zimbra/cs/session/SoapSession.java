@@ -36,6 +36,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -389,7 +390,7 @@ public class SoapSession extends Session {
             (MailItem) existing.what, existing.why | changeMask, (MailItem) existing.preModifyObj);
       } else {
         try {
-          filtered.recordModified(mbox.getConversationById(null, convId), changeMask);
+          filtered.recordModified(new MailboxMail(mbox).getConversationById(null, convId), changeMask);
         } catch (ServiceException e) {
           ZimbraLog.session.warn("exception during forceConversationModification", e);
         }

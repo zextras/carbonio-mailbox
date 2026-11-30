@@ -17,6 +17,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Flag.FlagInfo;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -175,7 +176,7 @@ public class HeaderTest extends MailboxTestSuite {
 							Mailbox.ID_FOLDER_INBOX,
 							true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(expectedResult, ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -211,7 +212,7 @@ public class HeaderTest extends MailboxTestSuite {
 						Mailbox.ID_FOLDER_INBOX,
 						true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertTrue(msg.isTagged(FlagInfo.PRIORITY));
 	}
 
@@ -236,7 +237,7 @@ public class HeaderTest extends MailboxTestSuite {
 						Mailbox.ID_FOLDER_INBOX,
 						true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertFalse(msg.isTagged(FlagInfo.PRIORITY));
 	}
 
@@ -261,7 +262,7 @@ public class HeaderTest extends MailboxTestSuite {
 						Mailbox.ID_FOLDER_INBOX,
 						true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertFalse(msg.isTagged(FlagInfo.PRIORITY));
 	}
 
@@ -330,7 +331,7 @@ public class HeaderTest extends MailboxTestSuite {
 							true);
 			assertEquals(1, ids.size());
 
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(20, msg.getTags().length);
 			assertEquals("01", msg.getTags()[0]);
 			assertEquals("02", msg.getTags()[1]);
@@ -403,7 +404,7 @@ public class HeaderTest extends MailboxTestSuite {
 							true);
 			assertEquals(1, ids.size());
 
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(4, msg.getTags().length);
 			assertEquals("01", msg.getTags()[0]);
 			assertEquals("02", msg.getTags()[1]);
@@ -450,7 +451,7 @@ public class HeaderTest extends MailboxTestSuite {
 							true);
 			assertEquals(1, ids.size());
 
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -483,7 +484,7 @@ public class HeaderTest extends MailboxTestSuite {
 							true);
 			assertEquals(1, ids.size());
 
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(1, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -526,7 +527,7 @@ public class HeaderTest extends MailboxTestSuite {
 							Mailbox.ID_FOLDER_INBOX,
 							true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);

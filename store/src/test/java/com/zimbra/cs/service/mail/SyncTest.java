@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -313,7 +314,7 @@ public class SyncTest extends MailboxTestSuite {
 
     // message and reply in inbox
     int msgId =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -322,7 +323,7 @@ public class SyncTest extends MailboxTestSuite {
     DeliveryOptions dopt =
         new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setConversationId(-msgId);
     Message msg =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
     int convId = msg.getConversationId();
     Set<Integer> expectedDeletes = Sets.newHashSet(convId, msgId, msg.getId());
 
@@ -362,7 +363,7 @@ public class SyncTest extends MailboxTestSuite {
 
     // new conv
     msgId =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject 2"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -370,7 +371,7 @@ public class SyncTest extends MailboxTestSuite {
             .getId();
     dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setConversationId(-msgId);
     convId =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject 2"), dopt, null)
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject 2"), dopt, null)
             .getConversationId();
 
     // delta sync
@@ -415,14 +416,14 @@ public class SyncTest extends MailboxTestSuite {
     SyncResponse syncRes = JaxbUtil.elementToJaxb(response);
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -437,19 +438,19 @@ public class SyncTest extends MailboxTestSuite {
 
     // delta set setMaximumChangeCount=2 Add 3 message and delete 2 message.
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -490,7 +491,7 @@ public class SyncTest extends MailboxTestSuite {
     long before45min = currTime - (45 * Constants.SECONDS_PER_MINUTE);
     TestUtil.addMessage(mbox, Mailbox.ID_FOLDER_INBOX, "test1 x", before60min * 1000);
     TestUtil.addMessage(mbox, Mailbox.ID_FOLDER_INBOX, "test2 x", before45min * 1000);
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
         null,
         MailboxTestUtil.generateMessage("test3 x"),
         MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -549,14 +550,14 @@ public class SyncTest extends MailboxTestSuite {
     SyncResponse syncRes = JaxbUtil.elementToJaxb(response);
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -572,19 +573,19 @@ public class SyncTest extends MailboxTestSuite {
 
     // delta set setMaximumChangeCount=2 Add 3 message and delete 2 message.
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -654,42 +655,42 @@ public class SyncTest extends MailboxTestSuite {
 
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId4 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId5 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId6 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -791,21 +792,21 @@ public class SyncTest extends MailboxTestSuite {
     // Test3: previous interrupted sync. modified and delete paged.(del cutoff modseq > modified
     // cutoff mod Seq)
     int msgId7 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId8 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId9 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -846,21 +847,21 @@ public class SyncTest extends MailboxTestSuite {
 
     // Test4: previous interrupted sync. Modified paged and All Deletes.
     int msgId10 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId11 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId12 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -903,7 +904,7 @@ public class SyncTest extends MailboxTestSuite {
 
     // Test5: All deletes and all Modified.
     int msgId13 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,

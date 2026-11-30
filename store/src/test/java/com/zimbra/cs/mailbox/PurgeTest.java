@@ -90,8 +90,8 @@ class PurgeTest extends MailboxTestSuite {
     // Run purge and make sure one of the messages was deleted.
     mbox.purgeMessages(null);
     assertEquals(1, folder.getSize());
-    mbox.getMessageById(null, newer.getId());
-    assertThrows(NoSuchItemException.class, () -> mbox.getMessageById(null, older.getId()));
+    new MailboxMail(mbox).getMessageById(null, newer.getId());
+    assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, older.getId()));
 
     // Remove purge policy and verify that the folder state was properly updated.
     mbox.setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, null);
@@ -149,10 +149,10 @@ class PurgeTest extends MailboxTestSuite {
     mbox.purgeMessages(null);
     inbox = mbox.getFolderById(null, inbox.getId());
     assertEquals(2, inbox.getSize());
-    mbox.getMessageById(null, newer.getId());
-    mbox.getMessageById(null, notTagged.getId());
+    new MailboxMail(mbox).getMessageById(null, newer.getId());
+    new MailboxMail(mbox).getMessageById(null, notTagged.getId());
 
-    assertThrows(NoSuchItemException.class, () -> mbox.getMessageById(null, older.getId()));
+    assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, older.getId()));
 
     // Remove purge policy and verify that the folder state was properly updated.
     mbox.setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, null);
@@ -542,7 +542,7 @@ class PurgeTest extends MailboxTestSuite {
     mbox.purgeMessages(null);
 
     // Make sure both the message and folder were deleted.
-   assertThrows(NoSuchItemException.class, ()-> mbox.getMessageById(null, msg.getId()));
+   assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, msg.getId()));
    assertThrows(NoSuchItemException.class, ()-> mbox.getFolderById(null, f.getId()));
   }
 
@@ -808,9 +808,9 @@ class PurgeTest extends MailboxTestSuite {
     mbox.purgeMessages(null);
     folder = mbox.getFolderById(folder.getId());
     assertEquals(1, folder.getSize());
-    mbox.getMessageById(null, newer.getId());
+    new MailboxMail(mbox).getMessageById(null, newer.getId());
 
-    assertThrows(NoSuchItemException.class, ()-> mbox.getMessageById(null, older.getId()));
+    assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, older.getId()));
 
     // Update system policy, rerun purge, and make sure the older message was deleted.
     RetentionPolicyManager.getInstance()
@@ -819,19 +819,19 @@ class PurgeTest extends MailboxTestSuite {
     folder = mbox.getFolderById(folder.getId());
     assertEquals(0, folder.getSize());
 
-    assertThrows(NoSuchItemException.class, ()-> mbox.getMessageById(null, newer.getId()));
+    assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, newer.getId()));
   }
 
   private Message alterUnread(Message msg, boolean unread) throws Exception {
     Mailbox mbox = getMailbox();
     mbox.alterTag(null, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, unread, null);
-    return mbox.getMessageById(null, msg.getId());
+    return new MailboxMail(mbox).getMessageById(null, msg.getId());
   }
 
   private boolean messageExists(int id) throws Exception {
     Mailbox mbox = getMailbox();
     try {
-      mbox.getMessageById(null, id);
+      new MailboxMail(mbox).getMessageById(null, id);
     } catch (ServiceException e) {
       assertTrue(e instanceof NoSuchItemException, "Unexpected exception type: " + e);
       return false;

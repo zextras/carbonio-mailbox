@@ -14,6 +14,7 @@ import com.zimbra.cs.filter.RuleManager.AdminFilterType;
 import com.zimbra.cs.filter.RuleManager.FilterType;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -81,7 +82,7 @@ public class RequireTest extends MailboxTestSuite {
 			List<ItemId> ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
 					new ParsedMessage(raw.getBytes(), false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
 			// 'require' control is optional
@@ -89,7 +90,7 @@ public class RequireTest extends MailboxTestSuite {
 			ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
 					new ParsedMessage(raw.getBytes(), false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			msg = mbox.getMessageById(null, ids.get(0).getId());
+			msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("hello", ArrayUtil.getFirstElement(msg.getTags()));
 
 		} catch (Exception e) {

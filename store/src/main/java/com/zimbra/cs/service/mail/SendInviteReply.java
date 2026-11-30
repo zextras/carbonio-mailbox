@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -127,7 +128,7 @@ public class SendInviteReply extends CalendarRequest {
     } else {
       // accepting the message: go find the calendar item and then the invite
       inviteMsgId = iid.getId();
-      Message msg = mbox.getMessageById(octxt, inviteMsgId);
+      Message msg = new MailboxMail(mbox).getMessageById(octxt, inviteMsgId);
       Message.CalendarItemInfo info = msg.getCalendarItemInfo(compNum);
       if (info == null)
         throw MailServiceException.NO_SUCH_CALITEM(iid.toString(), "Could not find calendar item");

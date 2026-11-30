@@ -13,7 +13,6 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import com.google.common.io.Closeables;
 import com.google.common.primitives.Ints;
 import com.googlecode.concurrentlinkedhashmap.ConcurrentLinkedHashMap;
 import com.zextras.mailbox.calendar.AppointmentRepository;
@@ -21,8 +20,6 @@ import com.zextras.mailbox.mail.ConversationRepository;
 import com.zextras.mailbox.mail.TombstoneRepository;
 import com.zextras.mailbox.quota.QuotaCheckSingleton;
 import com.zimbra.common.account.Key.AccountBy;
-import com.zimbra.common.calendar.ZCalendar.ICalTok;
-import com.zimbra.common.calendar.ZCalendar.ZVCalendar;
 import com.zimbra.common.localconfig.DebugConfig;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.BaseItemInfo;
@@ -38,14 +35,10 @@ import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.mailbox.ZimbraQueryHitResults;
 import com.zimbra.common.mailbox.ZimbraSearchParams;
 import com.zimbra.common.mime.InternetAddress;
-import com.zimbra.common.mime.MimeConstants;
-import com.zimbra.common.mime.Rfc822ValidationInputStream;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.SoapProtocol;
-import com.zimbra.common.util.BufferStream;
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.common.util.Constants;
-import com.zimbra.common.util.CopyInputStream;
 import com.zimbra.common.util.DateUtil;
 import com.zimbra.common.util.Pair;
 import com.zimbra.common.util.SetUtil;
@@ -63,7 +56,6 @@ import com.zimbra.cs.account.Server;
 import com.zimbra.cs.datasource.DataSourceManager;
 import com.zimbra.cs.db.DbAppointment;
 import com.zimbra.cs.db.DbConversation;
-import com.zimbra.cs.db.DbDataSource;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbMailItem.QueryParams;
 import com.zimbra.cs.db.DbMailbox;
@@ -72,8 +64,6 @@ import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.db.DbTombstone;
 import com.zimbra.cs.db.DbVolumeBlobs;
-import com.zimbra.cs.html.BrowserDefang;
-import com.zimbra.cs.html.DefangFactory;
 import com.zimbra.cs.imap.ImapMessage;
 import com.zimbra.cs.index.BrowseTerm;
 import com.zimbra.cs.index.DomainBrowseTerm;
@@ -97,14 +87,9 @@ import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
-import com.zimbra.cs.mime.MPartInfo;
-import com.zimbra.cs.mime.Mime;
 import com.zimbra.cs.mime.ParsedAddress;
 import com.zimbra.cs.mime.ParsedContact;
 import com.zimbra.cs.mime.ParsedMessage;
-import com.zimbra.cs.mime.ParsedMessage.CalendarPartInfo;
-import com.zimbra.cs.mime.ParsedMessageDataSource;
-import com.zimbra.cs.mime.ParsedMessageOptions;
 import com.zimbra.cs.pop3.Pop3Message;
 import com.zimbra.cs.redolog.op.AlterItemTag;
 import com.zimbra.cs.redolog.op.ColorItem;
@@ -137,7 +122,6 @@ import com.zimbra.cs.redolog.op.RenameItem;
 import com.zimbra.cs.redolog.op.RenameItemPath;
 import com.zimbra.cs.redolog.op.RenameMailbox;
 import com.zimbra.cs.redolog.op.RevokeAccess;
-import com.zimbra.cs.redolog.op.SaveDraft;
 import com.zimbra.cs.redolog.op.SetActiveSyncDisabled;
 import com.zimbra.cs.redolog.op.SetConfig;
 import com.zimbra.cs.redolog.op.SetCustomData;
@@ -149,7 +133,6 @@ import com.zimbra.cs.redolog.op.SetPermissions;
 import com.zimbra.cs.redolog.op.SetRetentionPolicy;
 import com.zimbra.cs.redolog.op.SetSubscriptionData;
 import com.zimbra.cs.redolog.op.SetWebOfflineSyncDays;
-import com.zimbra.cs.redolog.op.StoreIncomingBlob;
 import com.zimbra.cs.redolog.op.TrackImap;
 import com.zimbra.cs.redolog.op.TrackSync;
 import com.zimbra.cs.redolog.op.UnlockItem;
@@ -157,8 +140,6 @@ import com.zimbra.cs.service.AuthProvider;
 import com.zimbra.cs.service.FeedManager;
 import com.zimbra.cs.service.mail.CopyActionResult;
 import com.zimbra.cs.service.mail.ItemActionHelper;
-import com.zimbra.cs.service.mail.SendDeliveryReport;
-import com.zimbra.cs.service.util.ItemData;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.SpamHandler;
 import com.zimbra.cs.service.util.SpamHandler.SpamReport;
@@ -174,7 +155,6 @@ import com.zimbra.cs.store.MailboxBlob;
 import com.zimbra.cs.store.StagedBlob;
 import com.zimbra.cs.store.StoreManager;
 import com.zimbra.cs.store.StoreManager.StoreFeature;
-import com.zimbra.cs.util.AccountUtil;
 import com.zimbra.cs.util.SpoolingCache;
 import com.zimbra.cs.util.Zimbra;
 import com.zimbra.soap.admin.type.DataSourceType;
@@ -182,9 +162,6 @@ import com.zimbra.soap.mail.type.Policy;
 import com.zimbra.soap.mail.type.RetentionPolicy;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Reader;
-import java.io.StringWriter;
-import java.io.Writer;
 import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -209,9 +186,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import javax.mail.Address;
-import javax.mail.MessagingException;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimePart;
 
 /**
  * @since Jun 13, 2004
@@ -658,7 +632,7 @@ public class Mailbox implements MailboxStore {
       new ConcurrentLinkedHashMap.Builder<String, Integer>()
           .maximumWeightedCapacity(MAX_MSGID_CACHE)
           .build();
-  private final Map<String, Integer> mSentMessageIDs =
+  final Map<String, Integer> mSentMessageIDs =
       new ConcurrentLinkedHashMap.Builder<String, Integer>()
           .maximumWeightedCapacity(MAX_MSGID_CACHE)
           .build();
@@ -4556,15 +4530,6 @@ public class Mailbox implements MailboxStore {
     return contacts;
   }
 
-  /**
-   * Returns the <tt>Message</tt> with the specified id.
-   *
-   * @throws NoSuchItemException if the item does not exist
-   */
-  public Message getMessageById(OperationContext octxt, int id) throws ServiceException {
-    return (Message) getItemById(octxt, id, MailItem.Type.MESSAGE);
-  }
-
   Message getMessageById(int id) throws ServiceException {
     return (Message) getItemById(id, MailItem.Type.MESSAGE);
   }
@@ -4577,47 +4542,6 @@ public class Mailbox implements MailboxStore {
     return (Message) getCachedItem(id, MailItem.Type.MESSAGE);
   }
 
-  public List<Message> getMessagesByConversation(OperationContext octxt, int convId)
-      throws ServiceException {
-    return getMessagesByConversation(octxt, convId, SortBy.DATE_ASC, -1);
-  }
-
-  public List<Message> getMessagesByConversation(
-      OperationContext octxt, int convId, SortBy sort, int limit) throws ServiceException {
-    return getMessagesByConversation(octxt, convId, sort, limit, false);
-  }
-
-  public List<Message> getMessagesByConversation(
-      OperationContext octxt, int convId, SortBy sort, int limit, boolean excludeSpamAndTrash)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginReadTransaction("getMessagesByConversation", octxt);
-      List<Message> msgs = getConversationById(convId).getMessages(sort, limit);
-
-      boolean hasMailboxAccess = hasFullAccess();
-      List<Message> filteredMsgs = new ArrayList<>(msgs.size());
-      for (Message msg : msgs) {
-        if (!hasMailboxAccess && !msg.canAccess(ACL.RIGHT_READ)) {
-          continue;
-        }
-        if (excludeSpamAndTrash && (msg.inTrash() || msg.inSpam())) {
-          continue;
-        }
-        filteredMsgs.add(msg);
-      }
-      msgs = filteredMsgs;
-      success = true;
-      return msgs;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public Conversation getConversationById(OperationContext octxt, int id) throws ServiceException {
-    return (Conversation) getItemById(octxt, id, MailItem.Type.CONVERSATION);
-  }
-
   Conversation getConversationById(int id) throws ServiceException {
     return (Conversation) getItemById(id, MailItem.Type.CONVERSATION);
   }
@@ -4628,19 +4552,6 @@ public class Mailbox implements MailboxStore {
 
   Conversation getCachedConversation(Integer id) throws ServiceException {
     return (Conversation) getCachedItem(id, MailItem.Type.CONVERSATION);
-  }
-
-  public Conversation getConversationByHash(OperationContext octxt, String hash)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginReadTransaction("getConversationByHash", octxt);
-      Conversation conv = checkAccess(getConversationByHash(hash));
-      success = true;
-      return conv;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   Conversation getConversationByHash(String hash) throws ServiceException {
@@ -4660,19 +4571,6 @@ public class Mailbox implements MailboxStore {
       return getConversation(data);
     }
     return (Conversation) getMessage(data).getParent();
-  }
-
-  public SenderList getConversationSenderList(int convId) throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("getSenderList", null);
-      Conversation conv = getConversationById(convId);
-      SenderList sl = conv.getSenderList();
-      success = true;
-      return sl;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   /**
@@ -4808,122 +4706,6 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  /**
-   * Returns the html message. Message parts are checked for text/html, once the part is found its
-   * read and returned as the html description. If not found the null value is returned.
-   *
-   * @return null if text/html is not found
-   * @throws ServiceException
-   */
-  public String getMsgHtmlDesc(ParsedMessage pm) throws ServiceException {
-    String htmlDesc = null;
-    if (pm == null) {
-      return htmlDesc;
-    }
-
-    Account acct = getAccount();
-    MimeMessage mm = pm.getMimeMessage();
-    List<MPartInfo> parts = null;
-    InputStream stream = null;
-    Reader reader = null;
-    try {
-      parts =
-          Mime.getParts(
-              mm,
-              acct == null
-                  ? null
-                  : acct.getAttr(Provisioning.A_zimbraPrefMailDefaultCharset, null));
-      if (parts != null && !parts.isEmpty()) {
-        String defaultCharset = null;
-        MPartInfo mpi = null;
-        for (MPartInfo part : parts) {
-          if (part != null && part.getContentType().equals(MimeConstants.CT_TEXT_HTML)) {
-            mpi = part;
-            break;
-          }
-        }
-        if (mpi == null) {
-          ZimbraLog.mailbox.debug(
-              "Mime part for text/html not found of message '%s' for mailbox '%d'",
-              pm.getMessageID(), this.getId());
-          return htmlDesc;
-        }
-        MimePart mp = mpi.getMimePart();
-        StringWriter sw = new StringWriter();
-        Writer out = sw;
-        stream = mp.getInputStream();
-        reader = Mime.getTextReader(stream, mp.getContentType(), defaultCharset);
-        BrowserDefang defanger = DefangFactory.getDefanger(mp.getContentType());
-        defanger.defang(reader, false, out);
-        htmlDesc = sw.toString();
-      }
-    } catch (IOException | MessagingException e) {
-      ZimbraLog.mailbox.error(
-          String.format(
-              "Exception while reading text/html from MIME of message '%s' for mailbox '%d'",
-              pm.getMessageID(), this.getId()),
-          e);
-    } finally {
-      ByteUtil.closeStream(stream);
-      Closeables.closeQuietly(reader);
-    }
-    return htmlDesc;
-  }
-
-  public boolean dedupeForSelfMsg(ParsedMessage pm) throws ServiceException {
-    if (pm == null) {
-      return false;
-    }
-    CalendarPartInfo cpi = pm.getCalendarPartInfo();
-    String msgidHeader = pm.getMessageID();
-    boolean dedupe = false;
-
-    if (msgidHeader == null) {
-      return false;
-    }
-
-    // if the deduping rules say to drop this duplicated incoming message,
-    // .... but only dedupe messages not carrying a calendar part
-    if (mSentMessageIDs.containsKey(msgidHeader)
-        && (cpi == null || !Appointment.isAcceptableInvite(getAccount(), cpi))) {
-      Account acct = getAccount();
-      switch (acct.getPrefDedupeMessagesSentToSelf()) {
-        case dedupeAll:
-          {
-            dedupe = true;
-            break;
-          }
-        case secondCopyifOnToOrCC:
-          try {
-            dedupe = !AccountUtil.isDirectRecipient(acct, pm.getMimeMessage());
-          } catch (Exception e) {
-            ZimbraLog.mailbox.info(e.getMessage());
-          }
-          break;
-        case dedupeNone:
-        default:
-      }
-    }
-    return dedupe;
-  }
-
-  public int getConversationIdFromReferent(MimeMessage newMsg, int parentID) {
-    try {
-      // file into same conversation as parent message as long as subject hasn't really changed
-      Message parentMsg = getMessageById(null, parentID);
-      if (parentMsg
-          .getNormalizedSubject()
-          .equals(ParsedMessage.normalize(Mime.getSubject(newMsg)))) {
-        return parentMsg.getConversationId();
-      }
-    } catch (Exception e) {
-      if (!(e instanceof MailServiceException.NoSuchItemException)) {
-        ZimbraLog.mailbox.warn("ignoring error while checking conversation: %d", parentID, e);
-      }
-    }
-    return ID_AUTO_INCREMENT;
-  }
-
   AuthToken getAuthToken(OperationContext octxt) throws ServiceException {
     AuthToken authToken = octxt == null ? null : octxt.getAuthToken();
 
@@ -4933,614 +4715,6 @@ public class Mailbox implements MailboxStore {
       authToken = AuthProvider.getAuthToken(authuser, isAdminRequest);
     }
     return authToken;
-  }
-
-  public Message addMessage(
-      OperationContext octxt,
-      InputStream in,
-      long sizeHint,
-      Long receivedDate,
-      DeliveryOptions dopt,
-      DeliveryContext dctxt,
-      ItemData id)
-      throws IOException, ServiceException {
-    int bufLen = Provisioning.getInstance().getLocalServer().getMailDiskStreamingThreshold();
-    CopyInputStream cs = new CopyInputStream(in, sizeHint, bufLen, bufLen);
-    in = cs;
-    Blob blob = null;
-
-    try {
-      BufferStream bs = cs.getBufferStream();
-      ParsedMessage pm = null;
-
-      Rfc822ValidationInputStream validator = null;
-      if (LC.zimbra_lmtp_validate_messages.booleanValue()) {
-        validator = new Rfc822ValidationInputStream(cs, LC.zimbra_lmtp_max_line_length.longValue());
-        in = validator;
-      }
-
-      blob = StoreManager.getInstance().storeIncoming(in);
-
-      if (id != null
-          && id.ud != null
-          && id.ud.getBlobDigest() != null
-          && !id.ud.getBlobDigest().isEmpty()) {
-        blob.setDigest(id.ud.getBlobDigest());
-      }
-
-      if (validator != null && !validator.isValid()) {
-        StoreManager.getInstance().delete(blob);
-        throw ServiceException.INVALID_REQUEST("Message content is invalid.", null);
-      }
-
-      pm =
-          new ParsedMessage(
-              new ParsedMessageOptions(
-                  blob,
-                  bs.isPartial() ? null : bs.getBuffer(),
-                  receivedDate,
-                  attachmentsIndexingEnabled()));
-      cs.release();
-      if (dctxt == null) {
-        dctxt = new DeliveryContext();
-      }
-      dctxt.setIncomingBlob(blob);
-      return addMessage(octxt, pm, dopt, dctxt);
-    } finally {
-      cs.release();
-      StoreManager.getInstance().quietDelete(blob);
-    }
-  }
-
-  public Message addMessage(
-      OperationContext octxt,
-      InputStream in,
-      long sizeHint,
-      Long receivedDate,
-      DeliveryOptions dopt,
-      DeliveryContext dctxt)
-      throws IOException, ServiceException {
-    return addMessage(octxt, in, sizeHint, receivedDate, dopt, dctxt, null);
-  }
-
-  public Message addMessage(
-      OperationContext octxt, ParsedMessage pm, DeliveryOptions dopt, DeliveryContext dctxt)
-      throws IOException, ServiceException {
-    return addMessage(octxt, pm, dopt, dctxt, null);
-  }
-
-  public Message addMessage(
-      OperationContext octxt,
-      ParsedMessage pm,
-      DeliveryOptions dopt,
-      DeliveryContext dctxt,
-      Message.DraftInfo dinfo)
-      throws IOException, ServiceException {
-    return addMessage(
-        octxt,
-        pm,
-        dopt.getFolderId(),
-        dopt.getNoICal(),
-        dopt.getFlags(),
-        dopt.getTags(),
-        dopt.getConversationId(),
-        dopt.getRecipientEmail(),
-        dinfo,
-        dopt.getCustomMetadata(),
-        dctxt);
-  }
-
-  private Message addMessage(
-      OperationContext octxt,
-      ParsedMessage pm,
-      int folderId,
-      boolean noICal,
-      int flags,
-      String[] tags,
-      int conversationId,
-      String rcptEmail,
-      Message.DraftInfo dinfo,
-      CustomMetadata customData,
-      DeliveryContext dctxt)
-      throws IOException, ServiceException {
-    // and then actually add the message
-    long start = ZimbraPerf.STOPWATCH_MBOX_ADD_MSG.start();
-
-    // We process calendar replies here, where no transaction has yet
-    // been started on the current mailbox.  This is because some replies
-    // may require starting a transaction on another mailbox.  We thus avoid
-    // starting a nested transaction, which doesn't work.
-    //
-    // In addition, the current mailbox is not locked/synchronized at this
-    // point.  If we were synchronized and a reply processing enters a
-    // synchronized method on another mailbox, we're locking two mailboxes
-    // and that can easily lead to deadlocks.
-    //
-    // TODO: Generalize this technique for all calendar operations, not
-    // just REPLY's.
-    //
-    if (!noICal) {
-      try {
-        CalendarPartInfo cpi = pm.getCalendarPartInfo();
-        if (cpi != null && Appointment.isAcceptableInvite(getAccount(), cpi)) {
-          if (ICalTok.REPLY.equals(cpi.method)) {
-            new MailboxCalendar(this).processICalReplies(octxt, cpi.cal, null);
-          } else if (ICalTok.COUNTER.equals(cpi.method)) {
-            new MailboxCalendar(this).processICalReplies(octxt, cpi.cal, pm.getSender());
-          }
-        }
-      } catch (Exception e) {
-        ZimbraLog.calendar.warn(
-            "Error during calendar processing.  Continuing with message add", e);
-      }
-    }
-
-    // Store the incoming blob if necessary.
-    if (dctxt == null) {
-      dctxt = new DeliveryContext();
-    }
-
-    boolean deleteMailboxSpecificBlob = false;
-    StoreManager sm = StoreManager.getInstance();
-    Blob blob = dctxt.getMailBoxSpecificBlob(mId);
-    if (blob == null) {
-      blob = dctxt.getIncomingBlob();
-      ZimbraLog.filter.debug("MailBoxSpecificBlob is null for mailbox %d", mId);
-    } else {
-      deleteMailboxSpecificBlob = true;
-      ZimbraLog.filter.debug("got MailBoxSpecificBlob for mailbox %d", mId);
-    }
-    boolean deleteIncoming = false;
-
-    if (blob == null) {
-      InputStream in = null;
-      try {
-        in = pm.getRawInputStream();
-        blob = sm.storeIncoming(in);
-      } finally {
-        ByteUtil.closeStream(in);
-      }
-      dctxt.setIncomingBlob(blob);
-      deleteIncoming = true;
-    }
-
-    StagedBlob staged = sm.stage(blob, this);
-
-    Account account = this.getAccount();
-    boolean localMsgMarkedRead = false;
-    if (account.getPrefMailForwardingAddress() != null
-        && account.isFeatureMailForwardingEnabled()
-        && account.isFeatureMarkMailForwardedAsRead()) {
-      ZimbraLog.mailbox.debug("Marking forwarded message as read.");
-      flags = flags & ~Flag.BITMASK_UNREAD;
-      localMsgMarkedRead = true;
-    }
-
-    lock.lock();
-    try {
-      try {
-        Message message =
-            addMessageInternal(
-                octxt,
-                pm,
-                folderId,
-                noICal,
-                flags,
-                tags,
-                conversationId,
-                rcptEmail,
-                dinfo,
-                customData,
-                dctxt,
-                staged);
-        if (localMsgMarkedRead && account.getPrefMailSendReadReceipts().isAlways()) {
-          SendDeliveryReport.sendReport(account, message, true, null, null);
-        }
-        return message;
-      } finally {
-        if (deleteIncoming) {
-          sm.quietDelete(dctxt.getIncomingBlob());
-        }
-        if (deleteMailboxSpecificBlob) {
-          sm.quietDelete(dctxt.getMailBoxSpecificBlob(mId));
-          dctxt.clearMailBoxSpecificBlob(mId);
-        }
-        sm.quietDelete(staged);
-      }
-    } finally {
-      lock.release();
-      ZimbraPerf.STOPWATCH_MBOX_ADD_MSG.stop(start);
-    }
-  }
-
-  private Message addMessageInternal(
-      OperationContext octxt,
-      ParsedMessage pm,
-      int folderId,
-      boolean noICal,
-      int flags,
-      String[] tags,
-      int conversationId,
-      String rcptEmail,
-      Message.DraftInfo dinfo,
-      CustomMetadata customData,
-      DeliveryContext dctxt,
-      StagedBlob staged)
-      throws IOException, ServiceException {
-    assert lock.isWriteLockedByCurrentThread();
-    if (pm == null) {
-      throw ServiceException.INVALID_REQUEST(
-          "null ParsedMessage when adding message to mailbox " + mId, null);
-    }
-
-    if (Math.abs(conversationId) <= HIGHEST_SYSTEM_ID) {
-      conversationId = ID_AUTO_INCREMENT;
-    }
-
-    CreateMessage redoPlayer = (octxt == null ? null : (CreateMessage) octxt.getPlayer());
-    boolean needRedo = needRedo(octxt, redoPlayer);
-    boolean isRedo = redoPlayer != null;
-
-    Blob blob = dctxt.getIncomingBlob();
-    if (blob == null) {
-      throw ServiceException.FAILURE("Incoming blob not found.", null);
-    }
-
-    // make sure we're parsing headers using the target account's charset
-    pm.setDefaultCharset(getAccount().getPrefMailDefaultCharset());
-
-    // quick check to make sure we don't deliver 5 copies of the same message
-    String msgidHeader = pm.getMessageID();
-    boolean isSent = ((flags & Flag.BITMASK_FROM_ME) != 0);
-    if (!isRedo && msgidHeader != null && !isSent && mSentMessageIDs.containsKey(msgidHeader)) {
-      Integer sentMsgID = mSentMessageIDs.get(msgidHeader);
-      if (conversationId == ID_AUTO_INCREMENT) {
-        conversationId = getConversationIdFromReferent(pm.getMimeMessage(), sentMsgID);
-        ZimbraLog.mailbox.debug(
-            "duplicate detected but not deduped (%s); will try to slot into conversation %d",
-            msgidHeader, conversationId);
-      }
-    }
-
-    // caller can't set system flags other than \Draft, \Sent and \Post
-    flags &= ~Flag.FLAGS_SYSTEM | Flag.BITMASK_DRAFT | Flag.BITMASK_FROM_ME | Flag.BITMASK_POST;
-    // caller can't specify non-message flags
-    flags &= Flag.FLAGS_GENERIC | Flag.FLAGS_MESSAGE;
-
-    String digest;
-    int msgSize;
-    try {
-      digest = blob.getDigest();
-      msgSize = (int) blob.getRawSize();
-    } catch (IOException e) {
-      throw ServiceException.FAILURE("Unable to get message properties.", e);
-    }
-
-    CreateMessage redoRecorder =
-        new CreateMessage(
-            mId,
-            rcptEmail,
-            pm.getReceivedDate(),
-            dctxt.getShared(),
-            digest,
-            msgSize,
-            folderId,
-            noICal,
-            flags,
-            tags,
-            customData);
-    StoreIncomingBlob storeRedoRecorder = null;
-
-    // strip out unread flag for internal storage (don't do this before redoRecorder initialization)
-    boolean unread = (flags & Flag.BITMASK_UNREAD) > 0;
-    flags &= ~Flag.BITMASK_UNREAD;
-
-    // "having attachments" is currently tracked via flags
-    if (pm.hasAttachments()) {
-      flags |= Flag.BITMASK_ATTACHED;
-    } else {
-      flags &= ~Flag.BITMASK_ATTACHED;
-    }
-
-    // priority is calculated from headers
-    flags &= ~(Flag.BITMASK_HIGH_PRIORITY | Flag.BITMASK_LOW_PRIORITY);
-    flags |= pm.getPriorityBitmask();
-
-    boolean isSpam = folderId == ID_FOLDER_SPAM;
-    boolean isDraft = (flags & Flag.BITMASK_DRAFT) != 0;
-
-    // draft replies get slotted in the same conversation as their parent, if possible
-    if (isDraft
-        && !isRedo
-        && conversationId == ID_AUTO_INCREMENT
-        && dinfo != null
-        && !Strings.isNullOrEmpty(dinfo.origId)) {
-      try {
-        ItemId iid = new ItemId(dinfo.origId, getAccountId());
-        if (iid.getId() > 0 && iid.belongsTo(this)) {
-          conversationId = getMessageById(octxt, iid.getId()).getConversationId();
-        }
-      } catch (ServiceException e) {
-      }
-    }
-
-    Message msg = null;
-    boolean success = false;
-
-    CustomMetadata.CustomMetadataList extended = MetadataCallback.preDelivery(pm);
-    if (customData != null) {
-      if (extended == null) {
-        extended = customData.asList();
-      } else {
-        extended.addSection(customData);
-      }
-    }
-
-    Threader threader = pm.getThreader(this);
-    String subject = pm.getNormalizedSubject();
-
-    try {
-      beginTransaction("addMessage", octxt, redoRecorder);
-      if (isRedo) {
-        rcptEmail = redoPlayer.getRcptEmail();
-      }
-
-      Tag.NormalizedTags ntags = new Tag.NormalizedTags(this, tags);
-
-      Folder folder = getFolderById(folderId);
-
-      // step 0: preemptively check for quota issues (actual update is done in Message.create)
-      if (!getAccount().isMailAllowReceiveButNotSendWhenOverQuota()) {
-        checkSizeChangeOnAddOperation(getSize() + staged.getSize());
-      }
-
-      // step 1: get an ID assigned for the new message
-      int messageId = getNextItemId(!isRedo ? ID_AUTO_INCREMENT : redoPlayer.getMessageId());
-
-      List<Conversation> mergeConvs = null;
-      if (isRedo) {
-        conversationId = redoPlayer.getConvId();
-
-        // fetch the conversations that were merged in as a result of the original delivery...
-        List<Integer> mergeConvIds = redoPlayer.getMergedConvIds();
-        mergeConvs = new ArrayList<>(mergeConvIds.size());
-        for (int mergeId : mergeConvIds) {
-          try {
-            mergeConvs.add(getConversationById(mergeId));
-          } catch (NoSuchItemException nsie) {
-            ZimbraLog.mailbox.debug("could not find merge conversation %d", mergeId);
-          }
-        }
-      }
-
-      // step 2: figure out where the message belongs
-      Conversation conv = null;
-      if (threader.isEnabled()) {
-        boolean isReply = pm.isReply();
-        if (conversationId != ID_AUTO_INCREMENT) {
-          try {
-            // fetch the requested conversation
-            //   (we'll ensure that it's receiving new mail after the new message is added to it)
-            conv = getConversationById(conversationId);
-            ZimbraLog.mailbox.debug("fetched explicitly-specified conversation %d", conv.getId());
-          } catch (NoSuchItemException nsie) {
-            if (!isRedo) {
-              ZimbraLog.mailbox.debug(
-                  "could not find explicitly-specified conversation %d", conversationId);
-              conversationId = ID_AUTO_INCREMENT;
-            }
-          }
-        } else if (!isRedo && !isSpam && (isReply || (!isSent && !subject.isEmpty()))) {
-          List<Conversation> matches = threader.lookupConversation();
-          if (matches != null && !matches.isEmpty()) {
-            // file the message into the largest conversation, then later merge any other matching
-            // convs
-            matches.sort(new MailItem.SortSizeDescending());
-            conv = matches.remove(0);
-            mergeConvs = matches;
-          }
-        }
-      }
-      if (conv != null && conv.isTagged(Flag.FlagInfo.MUTED)) {
-        // adding a message to a muted conversation marks it muted and read
-        unread = false;
-        flags |= Flag.BITMASK_MUTED;
-      }
-
-      // step 3: create the message and update the cache
-      //         and if the message is also an invite, deal with the calendar item
-      Conversation convTarget = conv instanceof VirtualConversation ? null : conv;
-      if (convTarget != null) {
-        ZimbraLog.mailbox.debug(
-            "  placing message in existing conversation %d", convTarget.getId());
-      }
-
-      CalendarPartInfo cpi = pm.getCalendarPartInfo();
-      ZVCalendar iCal = null;
-      if (cpi != null && Appointment.isAcceptableInvite(getAccount(), cpi)) {
-        iCal = cpi.cal;
-      }
-      msg =
-          Message.create(
-              messageId,
-              folder,
-              convTarget,
-              pm,
-              staged,
-              unread,
-              flags,
-              ntags,
-              dinfo,
-              noICal,
-              iCal,
-              extended);
-
-      redoRecorder.setMessageId(msg.getId());
-
-      // step 4: create a conversation for the message, if necessary
-      if (threader.isEnabled() && convTarget == null) {
-        if (conv == null && conversationId == ID_AUTO_INCREMENT) {
-          conv = VirtualConversation.create(this, msg);
-          ZimbraLog.mailbox.debug("placed message %d in vconv %d", msg.getId(), conv.getId());
-          redoRecorder.setConvFirstMsgId(-1);
-        } else {
-          Message[] contents = null;
-          VirtualConversation vconv = null;
-          if (!isRedo) {
-            vconv = (VirtualConversation) conv;
-            contents =
-                (vconv == null ? new Message[] {msg} : new Message[] {vconv.getMessage(), msg});
-          } else {
-            // Executing redo.
-            int convFirstMsgId = redoPlayer.getConvFirstMsgId();
-            Message convFirstMsg = null;
-            // If there was a virtual conversation, then...
-            if (convFirstMsgId > 0) {
-              try {
-                convFirstMsg = getMessageById(octxt, redoPlayer.getConvFirstMsgId());
-              } catch (MailServiceException e) {
-                if (!MailServiceException.NO_SUCH_MSG.equals(e.getCode())) {
-                  throw e;
-                }
-                // The first message of conversation may have been deleted
-                // by user between the time of original operation and redo.
-                // Handle the case by skipping the updating of its
-                // conversation ID.
-              }
-              // The message may have become part of a real conversation
-              // between the original operation and redo.  Leave it alone
-              // in that case, and only join it to this message's conversation
-              // if it is still a standalone message.
-              if (convFirstMsg != null && convFirstMsg.getConversationId() < 0) {
-                contents = new Message[] {convFirstMsg, msg};
-                vconv = new VirtualConversation(this, convFirstMsg);
-              }
-            }
-            if (contents == null) {
-              contents = new Message[] {msg};
-            }
-          }
-          redoRecorder.setConvFirstMsgId(vconv != null ? vconv.getMessageId() : -1);
-          conv = createConversation(conversationId, contents);
-          if (vconv != null) {
-            ZimbraLog.mailbox.debug("removed vconv %d", vconv.getId());
-            vconv.removeChild(vconv.getMessage());
-          }
-          // if we're threading by references and promoting a virtual conversation to a real one,
-          //   associate the first message's reference hashes with the new conversation
-          if (contents.length == 2) {
-            threader.changeThreadingTargets(contents[0], conv);
-          }
-        }
-      } else {
-        // conversation feature turned off
-        redoRecorder.setConvFirstMsgId(-1);
-      }
-      redoRecorder.setConvId(
-          conv != null && !(conv instanceof VirtualConversation) ? conv.getId() : -1);
-      // if we're threading by references, associate the new message's reference hashes with its
-      // conversation
-      if (!isSpam && !isDraft) {
-        threader.recordAddedMessage(conv);
-      }
-
-      if (conv != null && mergeConvs != null) {
-        redoRecorder.setMergedConversations(mergeConvs);
-        for (Conversation smaller : mergeConvs) {
-          ZimbraLog.mailbox.info(
-              "merging conversation %d for references threading", smaller.getId());
-          //                    try {
-          conv.merge(smaller);
-          //                    } catch (ServiceException e) {
-          //                        if (!e.getCode().equals(MailServiceException.NO_SUCH_MSG)) {
-          //                            throw e;
-          //                        }
-          //                    }
-        }
-      }
-
-      // conversations may have shifted, so the threader's cached state is now questionable
-      threader.reset();
-
-      // step 5: write the redolog entries
-      if (dctxt.getShared()) {
-        if (dctxt.isFirst() && needRedo) {
-          // Log entry in redolog for blob save.  Blob bytes are logged in the StoreIncoming entry.
-          // Subsequent CreateMessage ops will reference this blob.
-          storeRedoRecorder = new StoreIncomingBlob(digest, msgSize, dctxt.getMailboxIdList());
-          storeRedoRecorder.start(getOperationTimestampMillis());
-          storeRedoRecorder.setBlobBodyInfo(blob.getFile());
-          storeRedoRecorder.log();
-        }
-        // Link to the file created by StoreIncomingBlob.
-        redoRecorder.setMessageLinkInfo(blob.getPath());
-      } else {
-        // Store the blob data inside the CreateMessage op.
-        redoRecorder.setMessageBodyInfo(blob.getFile());
-      }
-
-      // step 6: link to existing blob
-      MailboxBlob mblob =
-          StoreManager.getInstance().link(staged, this, messageId, getOperationChangeID());
-      markOtherItemDirty(mblob);
-      // when we created the Message, we used the staged locator/size/digest;
-      //   make sure that data actually matches the final blob in the store
-      msg.updateBlobData(mblob);
-
-      if (dctxt.getMailboxBlob() == null) {
-        // Set mailbox blob for in case we want to add the message to the
-        // message cache after delivery.
-        dctxt.setMailboxBlob(mblob);
-      }
-
-      // step 7: queue new message for indexing
-      index.add(msg);
-      success = true;
-
-      // step 8: send lawful intercept message
-      try {
-        Notification.getInstance()
-            .interceptIfNecessary(this, pm.getMimeMessage(), "add message", folder);
-      } catch (ServiceException e) {
-        ZimbraLog.mailbox.error("unable to send legal intercept message", e);
-      }
-    } finally {
-      if (storeRedoRecorder != null) {
-        if (success) {
-          storeRedoRecorder.commit();
-        } else {
-          storeRedoRecorder.abort();
-        }
-      }
-
-      endTransaction(success);
-
-      if (success) {
-        // Everything worked.  Update the blob field in ParsedMessage
-        // so the next recipient in the multi-recipient case will link
-        // to this blob as opposed to saving its own copy.
-        dctxt.setFirst(false);
-      }
-    }
-
-    // step 8: remember the Message-ID header so that we can avoid receiving duplicates
-    if (isSent && !isRedo && msgidHeader != null) {
-      mSentMessageIDs.put(msgidHeader, msg.getId());
-    }
-
-    return msg;
-  }
-
-  public List<Conversation> lookupConversation(ParsedMessage pm) throws ServiceException {
-    boolean success = false;
-    beginTransaction("lookupConversation", null);
-    try {
-      List<Conversation> result = pm.getThreader(this).lookupConversation();
-      success = true;
-      return result;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   public static String getHash(String subject) {
@@ -5575,130 +4749,6 @@ public class Mailbox implements MailboxStore {
       ZimbraLog.mailbox.debug("  created conv " + conv.getId() + " holding msg(s): " + sb);
     }
     return conv;
-  }
-
-  public Message saveDraft(OperationContext octxt, ParsedMessage pm, int id)
-      throws IOException, ServiceException {
-    return saveDraft(octxt, pm, id, null, null, null, null, 0);
-  }
-
-  /**
-   * Saves draft.
-   *
-   * @param autoSendTime time at which the draft needs to be auto-sent. Note that this method does
-   *     not schedule the task for auto-sending the draft. It just persists this time for tracking
-   *     purposes.
-   * @see com.zimbra.cs.service.mail.SaveDraft#handle(com.zimbra.common.soap.Element, java.util.Map)
-   */
-  public Message saveDraft(
-      OperationContext octxt,
-      ParsedMessage pm,
-      int id,
-      String origId,
-      String replyType,
-      String identityId,
-      String accountId,
-      long autoSendTime)
-      throws IOException, ServiceException {
-    Message.DraftInfo dinfo = null;
-    if ((replyType != null && origId != null)
-        || identityId != null
-        || accountId != null
-        || autoSendTime != 0) {
-      dinfo = new Message.DraftInfo(replyType, origId, identityId, accountId, autoSendTime);
-    }
-
-    if (id == ID_AUTO_INCREMENT) {
-      // special-case saving a new draft
-      return addMessage(
-          octxt,
-          pm,
-          ID_FOLDER_DRAFTS,
-          true,
-          Flag.BITMASK_DRAFT | Flag.BITMASK_FROM_ME,
-          null,
-          ID_AUTO_INCREMENT,
-          ":API:",
-          dinfo,
-          null,
-          null);
-    }
-
-    // write the draft content directly to the mailbox's blob staging area
-    StoreManager sm = StoreManager.getInstance();
-    StagedBlob staged;
-    InputStream is = pm.getRawInputStream();
-    try {
-      staged = sm.stage(is, this);
-    } finally {
-      ByteUtil.closeStream(is);
-    }
-
-    String digest = staged.getDigest();
-    int size = (int) staged.getSize();
-
-    SaveDraft redoRecorder = new SaveDraft(mId, id, digest, size);
-    InputStream redoStream = null;
-
-    boolean success = false;
-    try {
-      beginTransaction("saveDraft", octxt, redoRecorder);
-      SaveDraft redoPlayer = (SaveDraft) currentChange().getRedoPlayer();
-
-      Message msg = getMessageById(id);
-      if (!msg.isTagged(Flag.FlagInfo.DRAFT)) {
-        throw MailServiceException.IMMUTABLE_OBJECT(id);
-      }
-      if (!checkItemChangeID(msg)) {
-        throw MailServiceException.MODIFY_CONFLICT();
-      }
-
-      // content changed, so we're obliged to change the IMAP uid
-      int imapID = getNextItemId(redoPlayer == null ? ID_AUTO_INCREMENT : redoPlayer.getImapId());
-      redoRecorder.setImapId(imapID);
-      redoRecorder.setMessageBodyInfo(new ParsedMessageDataSource(pm), size);
-
-      msg.setDraftAutoSendTime(autoSendTime);
-
-      if (dinfo != null) {
-        if (replyType != null) {
-          msg.setDraftReplyType(replyType);
-        }
-        if (origId != null) {
-          msg.setDraftOrigId(origId);
-        }
-        if (identityId != null) {
-          msg.setDraftIdentityId(identityId);
-        }
-        if (accountId != null) {
-          msg.setDraftAccountId(accountId);
-        }
-        if (autoSendTime != 0) {
-          msg.setDraftAutoSendTime(autoSendTime);
-        }
-      }
-
-      // update the content and increment the revision number
-      msg.setContent(staged, pm);
-
-      index.add(msg);
-
-      success = true;
-
-      try {
-        Notification.getInstance()
-            .interceptIfNecessary(this, pm.getMimeMessage(), "save draft", msg.getFolder());
-      } catch (ServiceException e) {
-        ZimbraLog.mailbox.error("Unable to send lawful intercept message.", e);
-      }
-
-      return msg;
-    } finally {
-      endTransaction(success);
-
-      ByteUtil.closeStream(redoStream);
-      sm.quietDelete(staged);
-    }
   }
 
   /**
@@ -7778,7 +6828,7 @@ public class Mailbox implements MailboxStore {
                   .setFolderId(folder)
                   .setNoICal(true)
                   .setFlags(Flag.BITMASK_UNREAD);
-          addMessage(octxtNoConflicts, (ParsedMessage) obj, dopt, null);
+          new MailboxMail(this).addMessage(octxtNoConflicts, (ParsedMessage) obj, dopt, null);
         }
       } catch (IOException e) {
         throw ServiceException.FAILURE("IOException", e);
@@ -9280,50 +8330,6 @@ public class Mailbox implements MailboxStore {
       ZimbraLog.purge.debug(
           "IMAP deleted message life time is not set, so bypassed purging messages with IMAP"
               + " \\Deleted flag");
-    }
-  }
-
-  public long getTotalDataSourceUsage() throws ServiceException {
-    long usage = 0L;
-    for (DataSource ds : getAccount().getAllDataSources()) {
-      usage += getDataSourceUsage(ds);
-    }
-    return usage;
-  }
-
-  public void purgeDataSourceMessage(OperationContext octxt, Message msg, String dataSourceId)
-      throws ServiceException {
-    beginTransaction("purgeMessage", octxt);
-    boolean success = false;
-    try {
-      DbDataSource.purgeMessage(this, msg, dataSourceId);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public boolean dataSourceMessageIsPurged(DataSource ds, String remoteId) throws ServiceException {
-    beginReadTransaction("checkUidPurged", null);
-    boolean success = false;
-    try {
-      boolean isPurged = DbDataSource.uidIsPurged(ds, remoteId);
-      success = true;
-      return isPurged;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public long getDataSourceUsage(DataSource dataSource) throws ServiceException {
-    beginReadTransaction("dataSourceUsage", null);
-    boolean success = false;
-    try {
-      long usage = DbDataSource.getDataSourceUsage(dataSource);
-      success = true;
-      return usage;
-    } finally {
-      endTransaction(success);
     }
   }
 

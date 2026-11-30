@@ -19,6 +19,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -166,7 +167,7 @@ public class RejectTest extends MailboxTestSuite {
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -225,7 +226,7 @@ public class RejectTest extends MailboxTestSuite {
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -268,7 +269,7 @@ public class RejectTest extends MailboxTestSuite {
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -317,7 +318,7 @@ public class RejectTest extends MailboxTestSuite {
     assertNotNull(recipientItems, "Message should be in recipient's inbox");
     assertEquals(1, recipientItems.size(), "Should have one message in inbox");
 
-    Message msg = mbox1.getMessageById(null, recipientItems.get(0));
+    Message msg = new MailboxMail(mbox1).getMessageById(null, recipientItems.get(0));
     assertEquals("example", msg.getSubject(), "Subject should match");
   }
 
@@ -357,7 +358,7 @@ public class RejectTest extends MailboxTestSuite {
     assertNotNull(items, "Message should be in inbox");
     assertEquals(1, items.size(), "Should have one message in inbox");
 
-    Message msg = mbox1.getMessageById(null, items.get(0));
+    Message msg = new MailboxMail(mbox1).getMessageById(null, items.get(0));
     assertEquals("example", msg.getSubject(), "Subject should match");
 
     // Verify no MDN was sent

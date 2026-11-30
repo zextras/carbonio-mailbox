@@ -92,7 +92,7 @@ class FolderTest extends MailboxTestSuite {
 
   // add a message to the folder
   DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId).setFlags(Flag.BITMASK_UNREAD);
-  int msgId = mbox.addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
+  int msgId = new MailboxMail(mbox).addMessage(null, ThreaderTest.getRootMessage(), dopt, null).getId();
   modseq = checkMODSEQ("message add", mbox, folderId, modseq);
 
   // mark message read
@@ -121,11 +121,11 @@ class FolderTest extends MailboxTestSuite {
 
   // add a draft reply to the message (don't care about modseq change)
   ParsedMessage pm = new ParsedMessage(ThreaderTest.getSecondMessage(), false);
-  mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT, Integer.toString(msgId), MailSender.MSGTYPE_REPLY, null, null, 0L);
+  new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT, Integer.toString(msgId), MailSender.MSGTYPE_REPLY, null, null, 0L);
   modseq = mbox.getFolderById(null, folderId).getImapMODSEQ();
 
   // move conversation out of folder
-  int convId = mbox.getMessageById(null, msgId).getConversationId();
+  int convId = new MailboxMail(mbox).getMessageById(null, msgId).getConversationId();
   mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
   modseq = checkMODSEQ("move conv out", mbox, folderId, modseq);
 
@@ -365,13 +365,13 @@ class FolderTest extends MailboxTestSuite {
   mbox.move(null, m2.getId(), m2.getType(), f.getId());
 
   // Verify conversation size
-  Conversation conv = mbox.getConversationById(null, m1.getConversationId());
+  Conversation conv = new MailboxMail(mbox).getConversationById(null, m1.getConversationId());
   int convId = conv.getId();
   assertEquals(3, conv.getSize(), "Conversation size before folder delete");
 
   // Delete the folder and confirm that the conversation size was decremented
   mbox.delete(null, f.getId(), f.getType());
-  conv = mbox.getConversationById(null, convId);
+  conv = new MailboxMail(mbox).getConversationById(null, convId);
   assertEquals(1, conv.getSize(), "Conversation size after folder delete");
  }
 
@@ -388,7 +388,7 @@ class FolderTest extends MailboxTestSuite {
                       "This is a test message.";
      ParsedMessage pm = new ParsedMessage(content.getBytes(), false);
      DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-     return mbox.addMessage(null, pm, dopt, null);
+     return new MailboxMail(mbox).addMessage(null, pm, dopt, null);
  }
 
  /**

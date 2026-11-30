@@ -882,7 +882,7 @@ public class MailboxCalendar {
     }
 
     if (inv.getXZimbraDescriptionHtml() == null) {
-      String htmlDesc = mbox.getMsgHtmlDesc(pm);
+      String htmlDesc = new MailboxMail(mbox).getMsgHtmlDesc(pm);
       if (!StringUtil.isNullOrEmpty(htmlDesc)) {
         inv.setXZimbraDescriptionHtml(htmlDesc);
       }

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -54,7 +55,7 @@ public class CreateMessageTest extends MailboxTestSuite {
 
 		// Look in the mailbox and see if the message is there.
 		Message msg =
-				testMailbox.getMessageById(op.getOperationContext(), testMailbox.getLastItemId());
+				new MailboxMail(testMailbox).getMessageById(op.getOperationContext(), testMailbox.getLastItemId());
 		assertEquals("test", msg.getSubject(), "subject != test");
 		assertEquals("Bob Evans <bob@example.com>", msg.getSender(), "sender != bob@example.com");
 		assertEquals(6, msg.getFolderId(), "folderId != 6");

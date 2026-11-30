@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.imap.Flags;
 import com.zimbra.cs.mailclient.imap.ListData;
@@ -110,7 +111,7 @@ final class LocalFolder {
 
     public Message getMessage(int id) throws ServiceException {
         try {
-            Message msg = mbox.getMessageById(null, id);
+            Message msg = new MailboxMail(mbox).getMessageById(null, id);
             if (msg.getFolderId() == getFolder().getId()) {
                 return msg;
             }

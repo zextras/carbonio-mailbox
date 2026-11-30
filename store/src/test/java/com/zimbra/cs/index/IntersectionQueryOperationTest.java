@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -31,11 +32,11 @@ public final class IntersectionQueryOperationTest extends MailboxTestSuite {
 		final Account account = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1@zimbra.com".getBytes(), false), dopt,
 				null);
-		mbox.addMessage(null, new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test2@zimbra.com".getBytes(), false), dopt,
 				null);
-		mbox.addMessage(null, new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt,
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test3@zimbra.com".getBytes(), false), dopt,
 				null);
 		MailboxTestUtil.index(mbox);
 

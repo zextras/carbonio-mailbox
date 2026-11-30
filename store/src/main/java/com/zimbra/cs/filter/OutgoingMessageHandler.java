@@ -19,6 +19,7 @@ import com.zimbra.cs.filter.jsieve.ActionFlag;
 import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -88,7 +89,7 @@ public final class OutgoingMessageHandler implements FilterHandler {
             dopt.setFlags(FilterUtil.getFlagBitmask(flagActions, defaultFlags));
             dopt.setTags(FilterUtil.getTagsUnion(tags, defaultTags));
             dopt.setNoICal(noICal);
-            return mailbox.addMessage(octxt, parsedMessage, dopt, null);
+            return new MailboxMail(mailbox).addMessage(octxt, parsedMessage, dopt, null);
         } catch (IOException e) {
             throw ServiceException.FAILURE("Unable to add sent message", e);
         }

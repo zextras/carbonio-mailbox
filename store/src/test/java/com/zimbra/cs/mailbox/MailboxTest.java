@@ -76,25 +76,25 @@ public final class MailboxTest extends MailboxTestSuite {
 				MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-2@sub1.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-3@sub1.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-4@sub1.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test2-1@sub2.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test2-2@sub2.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test2-3@sub2.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test3-1@sub3.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test3-2@sub3.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test4-1@sub4.zimbra.com".getBytes(), false), dopt, null);
 		mbox.index.indexDeferredItems();
 
@@ -121,7 +121,7 @@ public final class MailboxTest extends MailboxTestSuite {
 				mbox.getRecentMessageCount(),
 				"recent message count should be 0 before adding a message");
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false), dopt, null);
 		assertEquals(
 				1,
@@ -130,9 +130,9 @@ public final class MailboxTest extends MailboxTestSuite {
 		mbox.resetRecentMessageCount(new OperationContext(account1));
 		assertEquals(
 				0, mbox.getRecentMessageCount(), "recent message count should be 0 after reset");
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-2@sub1.zimbra.com".getBytes(), false), dopt, null);
-		mbox.addMessage(
+		new MailboxMail(mbox).addMessage(
 				null, new ParsedMessage("From: test1-3@sub1.zimbra.com".getBytes(), false), dopt, null);
 		assertEquals(
 				2,
@@ -152,12 +152,12 @@ public final class MailboxTest extends MailboxTestSuite {
 
 		// setup: add the root message
 		ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
-		int rootId = mbox.addMessage(null, pm, STANDARD_DELIVERY_OPTIONS, null).getId();
+		int rootId = new MailboxMail(mbox).addMessage(null, pm, STANDARD_DELIVERY_OPTIONS, null).getId();
 
 		// first draft explicitly references the parent by item ID (how ZWC does it)
 		pm = MailboxTestUtil.generateMessage("Re: test subject");
 		Message draft =
-				mbox.saveDraft(
+				new MailboxMail(mbox).saveDraft(
 						null,
 						pm,
 						Mailbox.ID_AUTO_INCREMENT,
@@ -166,22 +166,22 @@ public final class MailboxTest extends MailboxTestSuite {
 						null,
 						null,
 						0);
-		Message parent = mbox.getMessageById(null, rootId);
+		Message parent = new MailboxMail(mbox).getMessageById(null, rootId);
 		assertEquals(
 				parent.getConversationId(), draft.getConversationId(), "threaded explicitly");
 
 		// second draft implicitly references the parent by default threading rules
 		pm = MailboxTestUtil.generateMessage("Re: test subject");
-		draft = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
-		parent = mbox.getMessageById(null, rootId);
+		draft = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
+		parent = new MailboxMail(mbox).getMessageById(null, rootId);
 		assertEquals(
 				parent.getConversationId(), draft.getConversationId(), "threaded implicitly [saveDraft]");
 
 		// threading is set up at first save time, so modifying the second draft should *not* affect
 		// threading
 		pm = MailboxTestUtil.generateMessage("Re: changed the subject");
-		draft = mbox.saveDraft(null, pm, draft.getId());
-		parent = mbox.getMessageById(null, rootId);
+		draft = new MailboxMail(mbox).saveDraft(null, pm, draft.getId());
+		parent = new MailboxMail(mbox).getMessageById(null, rootId);
 		assertEquals(
 				parent.getConversationId(), draft.getConversationId(), "threaded implicitly [resaved]");
 
@@ -189,8 +189,8 @@ public final class MailboxTest extends MailboxTestSuite {
 		pm = MailboxTestUtil.generateMessage("Re: test subject");
 		DeliveryOptions dopt =
 				new DeliveryOptions().setFlags(Flag.BITMASK_DRAFT).setFolderId(Mailbox.ID_FOLDER_DRAFTS);
-		draft = mbox.addMessage(null, pm, dopt, null);
-		parent = mbox.getMessageById(null, rootId);
+		draft = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
+		parent = new MailboxMail(mbox).getMessageById(null, rootId);
 		assertEquals(
 				parent.getConversationId(), draft.getConversationId(), "threaded implicitly [addMessage]");
 
@@ -198,7 +198,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		// threaded using the default threader
 		pm = MailboxTestUtil.generateMessage("changed the subject");
 		draft =
-				mbox.saveDraft(
+				new MailboxMail(mbox).saveDraft(
 						null,
 						pm,
 						Mailbox.ID_AUTO_INCREMENT,
@@ -207,7 +207,7 @@ public final class MailboxTest extends MailboxTestSuite {
 						null,
 						null,
 						0);
-		parent = mbox.getMessageById(null, rootId);
+		parent = new MailboxMail(mbox).getMessageById(null, rootId);
 		assertEquals(
 				parent.getConversationId(),
 				draft.getConversationId(),
@@ -215,7 +215,7 @@ public final class MailboxTest extends MailboxTestSuite {
 
 		// fifth draft is not related to the parent and should not be threaded
 		pm = MailboxTestUtil.generateMessage("Re: unrelated subject");
-		draft = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
+		draft = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
 		assertEquals(-draft.getId(), draft.getConversationId(), "unrelated");
 	}
 
@@ -226,7 +226,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		// add a message
 		int changeId1 = mbox.getLastChangeID();
 		int msgId =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 								null, MailboxTestUtil.generateMessage("foo"), STANDARD_DELIVERY_OPTIONS, null)
 						.getId();
 
@@ -392,7 +392,7 @@ public final class MailboxTest extends MailboxTestSuite {
 
 			DeliveryOptions dopt = new DeliveryOptions().setFolderId(f.getId());
 			Message m =
-					mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+					new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
 			ModificationKey mkey = new ModificationKey(m);
 
 			ml.clear();
@@ -444,7 +444,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 
 		int msgId =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 								null, MailboxTestUtil.generateMessage("test"), STANDARD_DELIVERY_OPTIONS, null)
 						.getId();
 
@@ -497,7 +497,7 @@ public final class MailboxTest extends MailboxTestSuite {
 				MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 //		assertEquals(0, sm.sizeForMailbox(mbox), "start with no blobs in the store");
 		MailItem item =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null, MailboxTestUtil.generateMessage("test"), STANDARD_DELIVERY_OPTIONS, null);
 		assertEquals(1, sm.sizeOfIncomingMessagesForMailbox(mbox), "1 blob in the store");
 		// Index the mailbox so that mime message gets cached
@@ -515,7 +515,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		assertEquals(0, sm.sizeOfIncomingMessagesForMailbox(mbox), "start with no blobs in the store");
 
 		item =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null, MailboxTestUtil.generateMessage("test"), STANDARD_DELIVERY_OPTIONS, null);
 		assertEquals(1, sm.sizeOfIncomingMessagesForMailbox(mbox), "1 blob in the store");
 
@@ -534,7 +534,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 		assertEquals(0, sm.sizeOfIncomingMessagesForMailbox(mbox), "start with no blobs in the store");
 
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test"), STANDARD_DELIVERY_OPTIONS, null)
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test"), STANDARD_DELIVERY_OPTIONS, null)
 				.getId();
 		assertEquals(1, sm.sizeOfIncomingMessagesForMailbox(mbox), "1 blob in the store");
 
@@ -554,41 +554,41 @@ public final class MailboxTest extends MailboxTestSuite {
 		DeliveryOptions dopt =
 				new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
 		Message msg =
-				mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+				new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
 		assertTrue(msg.isUnread(), "root unread");
 		assertFalse(msg.isTagged(Flag.FlagInfo.MUTED), "root not muted");
 		assertTrue(msg.getConversationId() < 0, "root in virtual conv");
 
 		// mark root muted
 		mbox.alterTag(null, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.MUTED, true, null);
-		msg = mbox.getMessageById(null, msg.getId());
+		msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
 		assertTrue(msg.isUnread(), "root unread");
 		assertTrue(msg.isTagged(Flag.FlagInfo.MUTED), "root muted");
 		assertTrue(msg.getConversationId() < 0, "root in virtual conv");
 		assertTrue(
-				mbox.getConversationById(null, msg.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
+				new MailboxMail(mbox).getConversationById(null, msg.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
 				"virtual conv muted");
 
 		// add a reply to the muted virtual conversation
 		dopt.setConversationId(msg.getConversationId());
 		Message msg2 =
-				mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+				new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
 		assertFalse(msg2.isUnread(), "reply read");
 		assertTrue(msg2.isTagged(Flag.FlagInfo.MUTED), "reply muted");
 		assertFalse(msg2.getConversationId() < 0, "reply in real conv");
 		assertTrue(
-				mbox.getConversationById(null, msg2.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
+				new MailboxMail(mbox).getConversationById(null, msg2.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
 				"real conversation muted");
 
 		// add another reply to the now-real still-muted conversation
 		dopt.setConversationId(msg2.getConversationId());
 		Message msg3 =
-				mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+				new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
 		assertFalse(msg3.isUnread(), "second reply read");
 		assertTrue(msg3.isTagged(Flag.FlagInfo.MUTED), "second reply muted");
 		assertFalse(msg3.getConversationId() < 0, "second reply in real conv");
 		assertTrue(
-				mbox.getConversationById(null, msg3.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
+				new MailboxMail(mbox).getConversationById(null, msg3.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
 				"real conversation muted");
 
 		// unmute conversation
@@ -599,20 +599,20 @@ public final class MailboxTest extends MailboxTestSuite {
 				Flag.FlagInfo.MUTED,
 				false,
 				null);
-		msg3 = mbox.getMessageById(null, msg3.getId());
+		msg3 = new MailboxMail(mbox).getMessageById(null, msg3.getId());
 		assertFalse(msg3.isTagged(Flag.FlagInfo.MUTED), "second reply not muted");
 		assertFalse(
-				mbox.getConversationById(null, msg3.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
+				new MailboxMail(mbox).getConversationById(null, msg3.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
 				"real conversation not muted");
 
 		// add a last reply to the now-unmuted conversation
 		Message msg4 =
-				mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+				new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
 		assertTrue(msg4.isUnread(), "third reply unread");
 		assertFalse(msg4.isTagged(Flag.FlagInfo.MUTED), "third reply not muted");
 		assertFalse(msg4.getConversationId() < 0, "third reply in real conv");
 		assertFalse(
-				mbox.getConversationById(null, msg4.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
+				new MailboxMail(mbox).getConversationById(null, msg4.getConversationId()).isTagged(Flag.FlagInfo.MUTED),
 				"real conversation not muted");
 	}
 
@@ -690,7 +690,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 		dopt.setFlags(Flag.BITMASK_UNREAD);
 		Message message =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false), dopt, null);
 		assertEquals(false, message.isUnread());
 	}
@@ -708,7 +708,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 		dopt.setFlags(Flag.BITMASK_UNREAD);
 		Message message =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false), dopt, null);
 		assertEquals(true, message.isUnread());
 	}

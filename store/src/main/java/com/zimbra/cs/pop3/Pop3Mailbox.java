@@ -27,6 +27,7 @@ import com.zimbra.cs.ldap.LdapDateUtil;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -149,7 +150,7 @@ final class Pop3Mailbox {
     Message getMessage(String msg) throws Pop3CmdException, ServiceException {
         Pop3Message p3m = getPop3Msg(msg);
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(id);
-        return mbox.getMessageById(opContext, p3m.getId());
+        return new MailboxMail(mbox).getMessageById(opContext, p3m.getId());
     }
 
     /**
@@ -243,7 +244,7 @@ final class Pop3Mailbox {
     }
 
     private void updateFlags(Mailbox mbox, int msgId, boolean poped, boolean read) throws ServiceException {
-        Message message = mbox.getMessageById(opContext, msgId);
+        Message message = new MailboxMail(mbox).getMessageById(opContext, msgId);
         int flags = message.getFlagBitmask();
         if (poped) {
             flags |= Flag.BITMASK_POPPED; // set POPPED

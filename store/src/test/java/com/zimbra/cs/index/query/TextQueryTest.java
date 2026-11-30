@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -108,8 +109,8 @@ public final class TextQueryTest extends MailboxTestSuite {
 
         // setup: add a message
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
-        Message msg = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
-        Message msgWithAttach = mbox.addMessage(null,
+        Message msg = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        Message msgWithAttach = new MailboxMail(mbox).addMessage(null,
                 MailboxTestUtil.generateMessageWithAttachment("test subject has attach"), dopt, null);
 
         SearchResponse resp;
@@ -145,10 +146,10 @@ public final class TextQueryTest extends MailboxTestSuite {
 
         // setup: add a message
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
-        Message msg = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        Message msg = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
         dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(
                 Flag.BITMASK_UNREAD | Flag.BITMASK_FLAGGED);
-        Message msgWithFlag = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject flag"), dopt, null);
+        Message msgWithFlag = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject flag"), dopt, null);
 
         SearchResponse resp;
         List<SearchHit> hits;
@@ -183,10 +184,10 @@ public final class TextQueryTest extends MailboxTestSuite {
 
         // setup: add a message
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
-        Message msg = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
-        Message msgWithHighPri = mbox.addMessage(null,
+        Message msg = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        Message msgWithHighPri = new MailboxMail(mbox).addMessage(null,
             generateHighProrityMessage(), dopt, null);
-        Message msgWithLowPri = mbox.addMessage(null,
+        Message msgWithLowPri = new MailboxMail(mbox).addMessage(null,
             getGenerateLowPriorityMessage(), dopt, null);
 
         SearchResponse resp;

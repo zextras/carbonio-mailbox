@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -342,12 +343,12 @@ public class ItemAction extends MailDocumentHandler {
         dsId = getDataSourceOfItem(octxt, mbox, item);
       } else if (item instanceof VirtualConversation) {
         VirtualConversation vConv = (VirtualConversation) item;
-        Message msg = mbox.getMessageById(octxt, vConv.getMessageId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, vConv.getMessageId());
         dsId = getDataSourceOfItem(octxt, mbox, msg);
       } else if (item instanceof Conversation) {
         Set<String> dsIds = new HashSet<>();
         boolean hasLocal = false;
-        List<Message> messages = mbox.getMessagesByConversation(octxt, item.getId());
+        List<Message> messages = new MailboxMail(mbox).getMessagesByConversation(octxt, item.getId());
         for (Message msg : messages) {
           String msgDsId = getDataSourceOfItem(octxt, mbox, msg);
           if (msgDsId == null) {

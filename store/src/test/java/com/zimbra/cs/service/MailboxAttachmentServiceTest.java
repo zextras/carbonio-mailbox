@@ -75,7 +75,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(mimePart);
 
@@ -98,7 +98,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId)))
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE)))
           .thenThrow(new RuntimeException());
 
       Try<MimePart> result = mailboxAttachmentService.getAttachment(accountId, authToken, messageId, part);
@@ -121,7 +121,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(null);
 
@@ -144,7 +144,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(null);
 
       Try<MimePart> result = mailboxAttachmentService.getAttachment(accountId, authToken, messageId, part);
@@ -167,7 +167,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(mimePart);
 
@@ -189,7 +189,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(null);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(null);
 
       Try<MimePart> result = mailboxAttachmentService.getAttachmentByItemId(accountId, authToken, itemId, part);
 
@@ -211,7 +211,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(null);
 

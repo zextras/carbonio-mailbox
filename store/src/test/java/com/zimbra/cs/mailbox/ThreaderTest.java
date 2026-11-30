@@ -104,7 +104,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   @Test
   void unrelated() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-    mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+    new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
 
     // unrelated, not a reply
     MimeMessage mm = getSecondMessage();
@@ -161,7 +161,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void followup() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // References and In-Reply-To set
@@ -209,7 +209,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void missingHeaders() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // reply without any of the threading headers
@@ -238,7 +238,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void nonreply() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // not a reply, but matching Subject
@@ -277,7 +277,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void changedSubject() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // reply with different Subject
@@ -309,7 +309,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void crossedThread() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // reply with the same normalized subject, but not the same thread as the original message
@@ -346,7 +346,7 @@ public final class ThreaderTest extends MailboxTestSuite {
   void outlook() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Message msg =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 
     // reply from Outlook (no In-Reply-To or References header)
@@ -382,8 +382,8 @@ public final class ThreaderTest extends MailboxTestSuite {
 
   private void checkConversations(Mailbox mbox, int msgidA, int msgidB, boolean match)
       throws ServiceException {
-    Message msgA = mbox.getMessageById(null, msgidA);
-    Message msgB = mbox.getMessageById(null, msgidB);
+    Message msgA = new MailboxMail(mbox).getMessageById(null, msgidA);
+    Message msgB = new MailboxMail(mbox).getMessageById(null, msgidB);
     if (match) {
       assertEquals(msgA.getConversationId(), msgB.getConversationId(), "in same conversation");
     } else {
@@ -399,7 +399,7 @@ public final class ThreaderTest extends MailboxTestSuite {
 
     // add thread starter
     int msgid1 =
-        mbox.addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null)
+        new MailboxMail(mbox).addMessage(null, getRootMessage(), MailboxTest.STANDARD_DELIVERY_OPTIONS, null)
             .getId();
 
     // add second message, which should get slotted with the first message
@@ -407,7 +407,7 @@ public final class ThreaderTest extends MailboxTestSuite {
     mm.setHeader("Subject", "Re: " + ROOT_SUBJECT);
     mm.setHeader("In-Reply-To", ROOT_MESSAGE_ID);
     int msgid2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null, new ParsedMessage(mm, false), MailboxTest.STANDARD_DELIVERY_OPTIONS, null)
             .getId();
 
@@ -417,7 +417,7 @@ public final class ThreaderTest extends MailboxTestSuite {
     mm.setHeader("Message-ID", FOURTH_MESSAGE_ID);
     mm.setHeader("In-Reply-To", THIRD_MESSAGE_ID);
     int msgid4 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null, new ParsedMessage(mm, false), MailboxTest.STANDARD_DELIVERY_OPTIONS, null)
             .getId();
 
@@ -425,7 +425,7 @@ public final class ThreaderTest extends MailboxTestSuite {
     mm.setHeader("Message-ID", FIFTH_MESSAGE_ID);
     mm.setHeader("In-Reply-To", FOURTH_MESSAGE_ID);
     int msgid5 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null, new ParsedMessage(mm, false), MailboxTest.STANDARD_DELIVERY_OPTIONS, null)
             .getId();
 
@@ -436,13 +436,13 @@ public final class ThreaderTest extends MailboxTestSuite {
     mm.setHeader("Message-ID", THIRD_MESSAGE_ID);
     mm.setHeader("In-Reply-To", OTHER_MESSAGE_ID);
     ParsedMessage pm = new ParsedMessage(mm, false);
-    int msgid3 = mbox.addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null).getId();
+    int msgid3 = new MailboxMail(mbox).addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null).getId();
 
     checkConversations(mbox, msgid3, msgid5, true);
     checkConversations(mbox, msgid3, msgid1, true);
 
     // redeliver the same message to the mailbox (e.g. two different FILEINTO filters)
-    int msgid3A = mbox.addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null).getId();
+    int msgid3A = new MailboxMail(mbox).addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null).getId();
 
     checkConversations(mbox, msgid3A, msgid3, true);
   }
@@ -455,7 +455,7 @@ public final class ThreaderTest extends MailboxTestSuite {
     mm.setHeader("Thread-Index", Threader.IGNORE_THREAD_INDEX);
 
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null, new ParsedMessage(mm, false), MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
     List<Integer> match = Arrays.asList(msg.getConversationId());
 

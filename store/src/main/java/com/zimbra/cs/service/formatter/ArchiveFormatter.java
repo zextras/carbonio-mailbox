@@ -43,6 +43,7 @@ import com.zimbra.cs.mailbox.MailServiceException.ExportPeriodTooLongException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxMaintenance;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -1404,7 +1405,7 @@ public abstract class ArchiveFormatter extends Formatter {
 
           if (r != Resolve.Reset && r != Resolve.Skip) {
             try {
-              oldItem = mbox.getConversationByHash(octxt, Mailbox.getHash(cv.getSubject()));
+              oldItem = new MailboxMail(mbox).getConversationByHash(octxt, Mailbox.getHash(cv.getSubject()));
             } catch (Exception e) {
             }
           }
@@ -1509,7 +1510,7 @@ public abstract class ArchiveFormatter extends Formatter {
           fldr = createPath(context, fmap, path, Folder.Type.MESSAGE);
           if (root && r != Resolve.Reset) {
             try {
-              oldMsg = mbox.getMessageById(octxt, msg.getId());
+              oldMsg = new MailboxMail(mbox).getMessageById(octxt, msg.getId());
               if (!msg.getDigest().equals(oldMsg.getDigest())
                   || oldMsg.getFolderId() != fldr.getId()) {
                 oldMsg = null;
@@ -1520,7 +1521,7 @@ public abstract class ArchiveFormatter extends Formatter {
           if (oldMsg == null) {
             Integer digestId = digestInfo.getIdForDigest(fldr, mi.getDigest());
             if (digestId != null) {
-              oldMsg = mbox.getMessageById(octxt, digestId);
+              oldMsg = new MailboxMail(mbox).getMessageById(octxt, digestId);
               if (!msg.getDigest().equals(oldMsg.getDigest())) {
                 oldMsg = null;
               }
@@ -1548,7 +1549,7 @@ public abstract class ArchiveFormatter extends Formatter {
                     .setFlags(msg.getFlagBitmask())
                     .setTags(msg.getTags());
             newItem =
-                mbox.addMessage(
+                new MailboxMail(mbox).addMessage(
                     octxt, ais.getInputStream(), (int) aie.getSize(), msg.getDate(), opt, null, id);
           }
           break;
@@ -1820,7 +1821,7 @@ public abstract class ArchiveFormatter extends Formatter {
           DeliveryOptions opt =
               new DeliveryOptions().setFolderId(fldr.getId()).setNoICal(true).setFlags(flags);
 
-          mbox.addMessage(
+          new MailboxMail(mbox).addMessage(
               oc,
               ais.getInputStream(),
               (int) aie.getSize(),

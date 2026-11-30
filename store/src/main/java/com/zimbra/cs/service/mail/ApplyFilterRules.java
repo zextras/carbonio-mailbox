@@ -19,6 +19,7 @@ import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import org.apache.jsieve.parser.generated.Node;
@@ -135,7 +136,7 @@ public class ApplyFilterRules extends MailDocumentHandler {
 
             int id = messageIds.get(i);
             try {
-                mbox.getMessageById(octxt, id);
+                new MailboxMail(mbox).getMessageById(octxt, id);
                 if (RuleManager.applyRulesToExistingMessage(octxt, mbox, id, node)) {
                     affectedIds.add(id);
                 }

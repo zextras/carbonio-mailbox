@@ -12,6 +12,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.filter.jsieve.ListTest;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -42,7 +43,7 @@ public final class ListTestTest extends MailboxTestSuite {
 						false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("list", msg.getTags()[0]);
 
 		// List-Id header exists
@@ -51,7 +52,7 @@ public final class ListTestTest extends MailboxTestSuite {
 						"From: sender@zimbra.com\nList-Id: list.zimbra.com\nSubject: test".getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("list", msg.getTags()[0]);
 	}
 

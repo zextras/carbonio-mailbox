@@ -41,6 +41,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Threader;
 import com.zimbra.cs.mailclient.CommandFailedException;
@@ -1055,7 +1056,7 @@ class ImapFolderSync {
 
     private boolean purgedUid(long uid) throws ServiceException {
         String remoteId = String.format("%d_%d", localFolder.getId(), uid);
-        return mailbox.dataSourceMessageIsPurged(ds, remoteId);
+        return new MailboxMail(mailbox).dataSourceMessageIsPurged(ds, remoteId);
     }
 
     private void moveMessages() throws IOException, ServiceException {
@@ -1078,7 +1079,7 @@ class ImapFolderSync {
         if (!hasCopyUid())
             return false;
         try {
-            msg = mailbox.getMessageById(null, msgTracker.getItemId());
+            msg = new MailboxMail(mailbox).getMessageById(null, msgTracker.getItemId());
             folder = mailbox.getFolderById(null, msg.getFolderId());
         } catch (MailServiceException.NoSuchItemException e) {
             return false;

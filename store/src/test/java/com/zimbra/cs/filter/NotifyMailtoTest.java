@@ -18,6 +18,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -245,7 +246,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("新しいメールが届きました。 You've got a mail. Chao!", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -285,7 +286,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertTrue(header3);
 			assertTrue(header4);
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals("おしらせ", notifyMsg.getSubject());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -328,7 +329,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("Safe body&evil=evilbody", notifyMsg.getFragment());
 
@@ -377,7 +378,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -392,7 +393,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertNotNull(notifyMsg.getSender());
 			assertEquals("test1@zimbra.com", notifyMsg.getSender());
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals("おしらせ", notifyMsg.getSubject());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -434,7 +435,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("新しいメールが届きました。 You've got a mail. Chao!", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -449,7 +450,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertNotNull(notifyMsg.getSender());
 			assertEquals("test1@zimbra.com", notifyMsg.getSender());
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals("[acme-users] [fwd] version 1.0 is out", notifyMsg.getSubject());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -491,7 +492,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("新しいメールが届きました。 You've got a mail. Chao!", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -506,7 +507,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertNotNull(notifyMsg.getSender());
 			assertEquals("test1@zimbra.com", notifyMsg.getSender());
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals(
 					"じゅげむ　じゅげむ　ごこうのすりきれ　かいじゃりすいぎょの　すいぎょうまつ　うんらいまつ　ふうらいまつ　くうねるところにすむところ　やぶらこうじのぶらこうじ　ぱいぽ　ぱいぽ　ぱいぽのしゅーりんがん　しゅーりんがんのぐーりんだい　ぐーりんだいのぽんぽこぴーの　ぽんぽこなーの　ちょうきゅうめいのちょうすけ",
 					notifyMsg.getSubject());
@@ -551,7 +552,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("Safe body", notifyMsg.getFragment());
 
@@ -602,7 +603,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			// Since the message body was originally incorrectly percent-encoded,
 			// URLDecoder is failed to decode the message contents. Keep using the
@@ -655,7 +656,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -670,7 +671,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertNotNull(notifyMsg.getSender());
 			assertEquals("test1@zimbra.com", notifyMsg.getSender());
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals("おしらせ", notifyMsg.getSubject());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -733,7 +734,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("新しいメールが届きました。 You've got a mail. Chao!", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Auto-Submitted");
@@ -748,7 +749,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			assertNotNull(notifyMsg.getSender());
 			assertEquals("test1@zimbra.com", notifyMsg.getSender());
 
-			notifyMsg = mbox3.getMessageById(null, item);
+			notifyMsg = new MailboxMail(mbox3).getMessageById(null, item);
 			assertEquals("おしらせ", notifyMsg.getSubject());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -835,7 +836,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto and to= addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("notifybody", notifyMsg.getFragment());
 			String[] headers = notifyMsg.getMimeMessage().getHeader("Message-ID");
@@ -879,7 +880,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 					Mailbox.ID_FOLDER_INBOX, true);
 
 			assertEquals(1, ids.size());
-			Message msg = mbox1.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox1).getMessageById(null, ids.get(0).getId());
 			assertEquals("valid_notify_method", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -915,7 +916,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// ZCS implements the RFC 5436 so that it returns true when 'notify_method_capability'
 			// checkes whether the "Online" status is "maybe".
 			assertEquals(1, ids.size());
-			Message msg = mbox1.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox1).getMessageById(null, ids.get(0).getId());
 			assertEquals("notify_method_capability", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -952,7 +953,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// ZCS implements the RFC 5436 so that it returns true when 'notify_method_capability'
 			// checks whether the "Online" status is "maybe". Otherwise it returns false.
 			assertEquals(1, ids.size());
-			Message msg = mbox1.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox1).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -988,7 +989,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// ZCS implements the RFC 5436 so that it returns true when 'notify_method_capability'
 			// checkes whether the "Online" status is "maybe".
 			assertEquals(1, ids.size());
-			Message msg = mbox1.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox1).getMessageById(null, ids.get(0).getId());
 			assertEquals("notify_method_capability_eq_1", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -1068,7 +1069,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			// Verify the subject line of the notification message
 			assertEquals("Notification", notifyMsg.getSubject());
@@ -1127,7 +1128,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("sample me\\ssa\"ge4", notifyMsg.getSubject());
 			assertEquals("<\"tes\\\\t1\"@zimbra.com>", notifyMsg.getSender());
@@ -1172,7 +1173,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			assertEquals("sample me\\ssa\"ge4", notifyMsg.getSubject());
 			assertEquals("<\"tes\\\"t1\"@zimbra.com>", notifyMsg.getSender());
@@ -1290,7 +1291,7 @@ public class NotifyMailtoTest extends MailboxTestSuite {
 			// Notification message should be delivered to mailto addresses
 			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
 			// Verify the subject line of the notification message
 			assertEquals("Notification", notifyMsg.getSubject());

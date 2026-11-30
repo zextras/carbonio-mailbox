@@ -1237,7 +1237,7 @@ public final class Message extends MailItem {
     boolean success = false;
 
     if (cur.getXZimbraDescriptionHtml() == null) {
-      String htmlDesc = this.getMailbox().getMsgHtmlDesc(pm);
+      String htmlDesc = new MailboxMail(this.getMailbox()).getMsgHtmlDesc(pm);
       if (!StringUtil.isNullOrEmpty(htmlDesc)) {
         cur.setXZimbraDescriptionHtml(htmlDesc);
       }

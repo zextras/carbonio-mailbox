@@ -33,7 +33,7 @@ public class DumpsterTest extends MailboxTestSuite {
     DeliveryOptions opt = new DeliveryOptions();
     opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             new ParsedMessage("From: test@zimbra.com\r\nTo: test@zimbra.com".getBytes(), false),
             opt,
@@ -63,7 +63,7 @@ public class DumpsterTest extends MailboxTestSuite {
     DeliveryOptions opt = new DeliveryOptions();
     opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             new ParsedMessage("From: test@zimbra.com\r\nTo: test@zimbra.com".getBytes(), false),
             opt,
@@ -99,16 +99,16 @@ public class DumpsterTest extends MailboxTestSuite {
   void msgInConversationTest() throws Exception {
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
     Message msg1 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     int msgId = msg1.getId();
     Message msg2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("Re: test subject"),
             dopt.setConversationId(-msgId),
             null);
     Message msg3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("Fwd: test subject"),
             dopt.setConversationId(-msgId),
@@ -116,7 +116,7 @@ public class DumpsterTest extends MailboxTestSuite {
 
     // make sure they're all grouped in a single conversation
     int convId = msg3.getConversationId();
-    assertEquals(3, mbox.getConversationById(null, convId).getSize(), "3 messages in conv");
+    assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
     mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
     mbox.delete(null, convId, MailItem.Type.CONVERSATION);
     msg3 = (Message) mbox.getItemById(null, msg3.mId, MailItem.Type.MESSAGE, true);
@@ -138,15 +138,15 @@ public class DumpsterTest extends MailboxTestSuite {
   void conversationTest() throws Exception {
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
     Message msg1 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     int msgId = msg1.getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
         null,
         MailboxTestUtil.generateMessage("Re: test subject"),
         dopt.setConversationId(-msgId),
         null);
     Message msg3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("Fwd: test subject"),
             dopt.setConversationId(-msgId),
@@ -154,7 +154,7 @@ public class DumpsterTest extends MailboxTestSuite {
 
     // make sure they're all grouped in a single conversation
     int convId = msg3.getConversationId();
-    assertEquals(3, mbox.getConversationById(null, convId).getSize(), "3 messages in conv");
+    assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
     mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
     mbox.delete(null, convId, MailItem.Type.CONVERSATION);
     boolean noSuchObjException = false;
@@ -179,7 +179,7 @@ public class DumpsterTest extends MailboxTestSuite {
 
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(subFolder1.mId);
     Message msg =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     try {
       mbox.getFolderByPath(null, "/DumpsterTestSource");
       mbox.getFolderByPath(null, "/DumpsterTestSource/test1");

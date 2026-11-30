@@ -39,6 +39,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -267,7 +268,7 @@ public class ItemActionHelper {
 
     for (int convId : ids) {
       Integer rootFolderIdForConv = null;
-      for (Message msg : mbox.getMessagesByConversation(octxt, convId, SortBy.NONE, -1)) {
+      for (Message msg : new MailboxMail(mbox).getMessagesByConversation(octxt, convId, SortBy.NONE, -1)) {
         int rootFolderIdForThisMsg = AccountUtil.getRootFolderIdForItem(msg, mbox, dsRootFolderIds);
         if (rootFolderIdForConv == null) {
           rootFolderIdForConv = rootFolderIdForThisMsg;
@@ -795,7 +796,7 @@ public class ItemActionHelper {
       }
       List<Message> msgs = null;
       if (item instanceof Conversation) {
-        msgs = mMailbox.getMessagesByConversation(mOpCtxt, item.getId(), SortBy.DATE_ASC, -1);
+        msgs = new MailboxMail(mMailbox).getMessagesByConversation(mOpCtxt, item.getId(), SortBy.DATE_ASC, -1);
       }
       if (deleteOriginal) {
         if (msgs != null) {

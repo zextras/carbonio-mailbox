@@ -14,6 +14,7 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -71,8 +72,8 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt, null);
 
 		SearchResponse resp;
 		List<SearchHit> hits;
@@ -91,7 +92,7 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
 
 		SearchResponse resp;
 		List<SearchHit> hits;
@@ -110,10 +111,10 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
-		Message msg2 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+		Message msg2 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
 				null);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt, null);
 
 		SearchResponse resp;
 		List<SearchHit> hits;
@@ -134,10 +135,10 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		Message msg1 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
+		Message msg1 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
 				null);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt, null);
-		Message msg3 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt, null);
+		Message msg3 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
 				null);
 
 		SearchResponse resp;
@@ -162,13 +163,13 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		Message msg1 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
+		Message msg1 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
 				null);
-		Message msg2 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
+		Message msg2 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
 				null);
-		Message msg3 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
+		Message msg3 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
 				null);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject4"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject4"), dopt, null);
 
 		SearchResponse resp;
 		List<SearchHit> hits;
@@ -194,13 +195,13 @@ public class ItemQueryTest extends MailboxTestSuite {
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX)
 				.setFlags(Flag.BITMASK_UNREAD);
-		Message msg1 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
+		Message msg1 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt,
 				null);
-		Message msg2 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
+		Message msg2 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject2"), dopt,
 				null);
-		Message msg3 = mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
+		Message msg3 = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject3"), dopt,
 				null);
-		mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject4"), dopt, null);
+		new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject4"), dopt, null);
 
 		SearchRequest sr = new SearchRequest();
 		sr.setSearchTypes("message");

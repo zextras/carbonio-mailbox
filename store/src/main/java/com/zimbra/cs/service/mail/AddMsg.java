@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -118,10 +119,10 @@ public class AddMsg extends MailDocumentHandler {
                 List<ItemId> addedItemIds =
                         RuleManager.applyRulesToOutgoingMessage(
                             octxt, mbox, pm, folderId, noICal, flagsBitMask, tags, Mailbox.ID_AUTO_INCREMENT);
-                msg = addedItemIds.isEmpty() ? null : mbox.getMessageById(octxt, addedItemIds.get(0).getId());
+                msg = addedItemIds.isEmpty() ? null : new MailboxMail(mbox).getMessageById(octxt, addedItemIds.get(0).getId());
             } else {
                 DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId).setNoICal(noICal).setFlags(flagsBitMask).setTags(tags);
-                msg = mbox.addMessage(octxt, pm, dopt, null);
+                msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, null);
             }
         } catch(IOException ioe) {
             throw ServiceException.FAILURE("Error While Delivering Message", ioe);

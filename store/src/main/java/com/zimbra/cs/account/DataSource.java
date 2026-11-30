@@ -14,6 +14,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.datasource.DataSourceManager;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailclient.imap.Flags;
 import com.zimbra.soap.admin.type.DataSourceType;
 import com.zimbra.soap.type.DataSource.ConnectionType;
@@ -526,7 +527,7 @@ public class DataSource extends AccountProperty {
   }
 
   public long getUsage() throws ServiceException {
-    return getMailbox().getDataSourceUsage(this);
+    return new MailboxMail(getMailbox()).getDataSourceUsage(this);
   }
 
   public long getQuota(Account acct) throws ServiceException {

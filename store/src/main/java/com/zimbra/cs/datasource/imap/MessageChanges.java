@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 
 class MessageChanges {
@@ -135,7 +136,7 @@ class MessageChanges {
 
     private Message getMessage(int msgId) throws ServiceException {
         try {
-            return mbox.getMessageById(null, msgId);
+            return new MailboxMail(mbox).getMessageById(null, msgId);
         } catch (MailServiceException.NoSuchItemException e) {
             return null;
         }

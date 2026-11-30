@@ -185,7 +185,7 @@ public final class Appointment extends MailItem {
       Mailbox mbox = folder.getMailbox();
 
       if (firstInvite.getXZimbraDescriptionHtml() == null) {
-        String htmlDesc = mbox.getMsgHtmlDesc(pm);
+        String htmlDesc = new MailboxMail(mbox).getMsgHtmlDesc(pm);
         if (!StringUtil.isNullOrEmpty(htmlDesc)) {
           firstInvite.setXZimbraDescriptionHtml(htmlDesc);
         }

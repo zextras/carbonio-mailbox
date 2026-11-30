@@ -14,6 +14,7 @@ import java.util.zip.GZIPInputStream;
 
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -72,7 +73,7 @@ public class SaveDraft extends CreateMessage {
             blob = sm.storeIncoming(in);
             ParsedMessage pm = new ParsedMessage(blob.getFile(), getTimestamp(), mbox.attachmentsIndexingEnabled());
 
-            mbox.saveDraft(getOperationContext(), pm, getMessageId());
+            new MailboxMail(mbox).saveDraft(getOperationContext(), pm, getMessageId());
         } finally {
             ByteUtil.closeStream(in);
             sm.quietDelete(blob);

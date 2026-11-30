@@ -14,6 +14,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -60,7 +61,7 @@ public abstract class AbstractBlobConsistencyCheckTest extends MailboxTestSuite 
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
 				dopt, null);
 
 		BlobConsistencyChecker checker = getChecker();
@@ -79,7 +80,7 @@ public abstract class AbstractBlobConsistencyCheckTest extends MailboxTestSuite 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 		int msgs = 10;
 		for (int i = 0; i < msgs; i++) {
-			mbox.addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
+			new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
 					dopt, null);
 		}
 
@@ -117,7 +118,7 @@ public abstract class AbstractBlobConsistencyCheckTest extends MailboxTestSuite 
 		deleteAllBlobs();
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		mbox.addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
+		new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
 				dopt, null);
 
 		int msgs = 10;
@@ -141,7 +142,7 @@ public abstract class AbstractBlobConsistencyCheckTest extends MailboxTestSuite 
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null,
+		Message msg = new MailboxMail(mbox).addMessage(null,
 				new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false), dopt, null);
 
 		MailboxBlob blob = msg.getBlob();
@@ -169,7 +170,7 @@ public abstract class AbstractBlobConsistencyCheckTest extends MailboxTestSuite 
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 		int msgs = 10;
 		for (int i = 0; i < msgs; i++) {
-			mbox.addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
+			new MailboxMail(mbox).addMessage(null, new ParsedMessage("From: test1-1@sub1.zimbra.com".getBytes(), false),
 					dopt, null);
 		}
 

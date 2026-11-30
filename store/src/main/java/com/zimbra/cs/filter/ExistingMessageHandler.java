@@ -23,6 +23,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.DeliveryContext;
@@ -67,7 +68,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     @Override
     public Message getMessage() throws ServiceException {
         if (message == null) {
-            message = mailbox.getMessageById(octxt, messageId);
+            message = new MailboxMail(mailbox).getMessageById(octxt, messageId);
         }
         return message;
     }

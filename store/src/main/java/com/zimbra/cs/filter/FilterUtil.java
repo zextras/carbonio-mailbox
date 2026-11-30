@@ -59,6 +59,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -204,7 +205,7 @@ public final class FilterUtil {
             try {
                 DeliveryOptions dopt = new DeliveryOptions().setFolderId(folder).setNoICal(noICal);
                 dopt.setFlags(flags).setTags(tags).setConversationId(convId).setRecipientEmail(recipient);
-                Message msg = mbox.addMessage(octxt, pm, dopt, context);
+                Message msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, context);
                 if (msg == null) {
                     return null;
                 } else {

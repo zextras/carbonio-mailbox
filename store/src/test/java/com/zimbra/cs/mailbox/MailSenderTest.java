@@ -334,7 +334,7 @@ public final class MailSenderTest extends MailboxTestSuite {
 				new SharedByteArrayInputStream(parentContent.getBytes()));
 		sender.updateReferenceHeaders(parentMsg, null, account);
 		ParsedMessage pm = new ParsedMessage(parentMsg, false);
-		Message mboxMessage = mbox.addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
+		Message mboxMessage = new MailboxMail(mbox).addMessage(null, pm, MailboxTest.STANDARD_DELIVERY_OPTIONS, null);
 
 		sender = new MailSender();
 		sender.setOriginalMessageId(new ItemId(mboxMessage));

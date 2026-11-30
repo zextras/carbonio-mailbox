@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -61,7 +62,7 @@ public final class FlaggedTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    Message msg = mbox.getMessageById(null, ids.get(0).getId());
+    Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertTrue(msg.isTagged(Flag.FlagInfo.PRIORITY));
     assertEquals(Mailbox.ID_FOLDER_INBOX, msg.getFolderId());
   }
@@ -72,7 +73,7 @@ public final class FlaggedTestTest extends MailboxTestSuite {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
     OperationContext octx = new OperationContext(mbox);
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             octx,
             new ParsedMessage(
                 "From: sender@zimbra.com\nTo: test@zimbra.com\nSubject: test".getBytes(), false),
@@ -90,6 +91,6 @@ public final class FlaggedTestTest extends MailboxTestSuite {
                 "if flagged \"priority\" { stop; }\n"
                     + "if header :contains \"Subject\" \"test\" { fileinto \"test\"; }"));
     assertEquals(false, filtered);
-    assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(octx, msg.getId()).getFolderId());
+    assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(octx, msg.getId()).getFolderId());
   }
 }

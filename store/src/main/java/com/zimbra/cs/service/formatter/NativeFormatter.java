@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.MPartInfo;
 import com.zimbra.cs.mime.Mime;
@@ -403,7 +404,7 @@ public final class NativeFormatter extends Formatter {
             try {
                 ParsedMessage pm = new ParsedMessage(context.getPostBody(), mbox.attachmentsIndexingEnabled());
                 DeliveryOptions dopt = new DeliveryOptions().setFolderId(folder).setNoICal(true);
-                mbox.addMessage(context.opContext, pm, dopt, null);
+                new MailboxMail(mbox).addMessage(context.opContext, pm, dopt, null);
                 return;
             } catch (ServiceException e) {
                 throw new UserServletException(HttpServletResponse.SC_BAD_REQUEST, "error parsing message");

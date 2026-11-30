@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Threader;
@@ -63,11 +64,11 @@ public abstract class DataSourcePurge {
 
     private void purgeConversation(OperationContext octxt, PurgeableConv conv) throws ServiceException {
         if (conv.isMsg()) {
-            Message message = mbox.getMessageById(null, conv.getId());
+            Message message = new MailboxMail(mbox).getMessageById(null, conv.getId());
             ZimbraLog.datasource.info(String.format("purging message %d", conv.getId()));
             purgeMailItem(octxt, conv.getDataSourceId(), message, Type.MESSAGE);
         } else {
-            Conversation conversation = mbox.getConversationById(null, conv.getId());
+            Conversation conversation = new MailboxMail(mbox).getConversationById(null, conv.getId());
             ZimbraLog.datasource.info(String.format("purging conversation %d", conv.getId()));
             purgeMailItem(octxt, conv.getDataSourceId(), conversation, Type.CONVERSATION);
         }
@@ -75,12 +76,12 @@ public abstract class DataSourcePurge {
 
     private void partiallyPurgeConversation(OperationContext octxt, String dataSourceId, Conversation conversation, Set<Integer> ids) throws ServiceException {
         Integer convId = conversation.getId();
-        for (Message msg: mbox.getMessagesByConversation(null, conversation.getId())) {
+        for (Message msg: new MailboxMail(mbox).getMessagesByConversation(null, conversation.getId())) {
             if (ids.contains(msg.getId())) {
                 ParsedMessage pm = msg.getParsedMessage();
                 Threader threader = pm.getThreader(mbox);
                 threader.storePurgedConversationHashes(convId, dataSourceId);
-                mbox.purgeDataSourceMessage(octxt, msg, dataSourceId);
+                new MailboxMail(mbox).purgeDataSourceMessage(octxt, msg, dataSourceId);
                 mbox.delete(null, msg.getId(), MailItem.Type.MESSAGE);
             }
         }
@@ -88,7 +89,7 @@ public abstract class DataSourcePurge {
 
     private void purgeMailItem(OperationContext octxt, String dataSourceId, MailItem item, MailItem.Type type) throws ServiceException {
         if (type == Type.MESSAGE) {
-            mbox.purgeDataSourceMessage(octxt, (Message) item, dataSourceId);
+            new MailboxMail(mbox).purgeDataSourceMessage(octxt, (Message) item, dataSourceId);
         } else if (type == Type.CONVERSATION) {
             Conversation conv = (Conversation) item;
             Set<Integer> msgIdsInThisDataSource = DbDataSource.getConvMessageIdsInDataSource(mbox, conv.getId(), dataSourceId);
@@ -96,8 +97,8 @@ public abstract class DataSourcePurge {
                 partiallyPurgeConversation(octxt, dataSourceId, conv, msgIdsInThisDataSource);
                 return;
             } else {
-                for (Message msg: mbox.getMessagesByConversation(null, conv.getId())) {
-                    mbox.purgeDataSourceMessage(octxt, msg, dataSourceId);
+                for (Message msg: new MailboxMail(mbox).getMessagesByConversation(null, conv.getId())) {
+                    new MailboxMail(mbox).purgeDataSourceMessage(octxt, msg, dataSourceId);
                 }
             }
         } else {

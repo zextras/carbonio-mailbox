@@ -14,6 +14,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.filter.jsieve.BulkTest;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -46,7 +47,7 @@ public final class BulkTestTest extends MailboxTestSuite {
     new ParsedMessage("From: sender@zimbra.com\nPrecedence: bulk\nSubject: bulk".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals("bulk", ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -57,7 +58,7 @@ public final class BulkTestTest extends MailboxTestSuite {
     new ParsedMessage("From: sender@zimbra.com\nPrecedence: bulk\nAuto-Submitted: auto-replied (zimbra; vacation)\nSubject: bulk".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertNull(ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -67,7 +68,7 @@ public final class BulkTestTest extends MailboxTestSuite {
         new ParsedMessage(("From: sender@zimbra.com\nPrecedence: bulk\nAuto-Submitted:" + AUTO_REPLIED_ZIMBRA_READ_RECEIPT + "\nSubject: bulk").getBytes(), false),
         0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
     assertEquals(1, ids.size());
-    Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+    Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
     assertNull(ArrayUtil.getFirstElement(msg.getTags()));
   }
 
@@ -77,7 +78,7 @@ public final class BulkTestTest extends MailboxTestSuite {
     new ParsedMessage("From: sender@zimbra.com\nX-Report-Abuse: test\nSubject: bulk".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals("bulk", ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -87,7 +88,7 @@ public final class BulkTestTest extends MailboxTestSuite {
     new ParsedMessage("From: sender@zimbra.com\nX-CampaignId: test\nSubject: bulk".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals("bulk", ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -97,14 +98,14 @@ public final class BulkTestTest extends MailboxTestSuite {
     new ParsedMessage("To: list@zimbra.com\nList-Unsubscribe: test\nSubject: bulk".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals(0, msg.getTags().length);
 
   ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mailbox), mailbox,
     new ParsedMessage(("To: " + account.getName() + "\nList-Unsubscribe: test\nSubject: bulk").getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  msg = mailbox.getMessageById(null, ids.get(0).getId());
+  msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals("bulk", ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -117,7 +118,7 @@ public final class BulkTestTest extends MailboxTestSuite {
       "Subject: bulk").getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mailbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mailbox).getMessageById(null, ids.get(0).getId());
   assertEquals("bulk", ArrayUtil.getFirstElement(msg.getTags()));
  }
 }
