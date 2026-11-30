@@ -127,9 +127,6 @@ public class TrackCommandRequestService implements DocumentService {
           , AdminConstants.CREATE_DATA_SOURCE_REQUEST
           , AdminConstants.MODIFY_DATA_SOURCE_REQUEST
           , AdminConstants.DELETE_DATA_SOURCE_REQUEST
-          , AdminConstants.FIX_CALENDAR_TZ_REQUEST
-          , AdminConstants.FIX_CALENDAR_END_TIME_REQUEST
-          , AdminConstants.FIX_CALENDAR_PRIORITY_REQUEST
           , AdminConstants.ADD_ACCOUNT_LOGGER_REQUEST
           , AdminConstants.REMOVE_ACCOUNT_LOGGER_REQUEST
           , AdminConstants.GET_ACCOUNT_LOGGERS_REQUEST
