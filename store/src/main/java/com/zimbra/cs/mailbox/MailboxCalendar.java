@@ -25,7 +25,11 @@ import com.zimbra.cs.mailbox.calendar.Util;
 import com.zimbra.cs.mailbox.calendar.cache.CalSummaryCache.CalendarDataResult;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
+import com.zimbra.cs.redolog.op.DismissCalendarItemAlarm;
+import com.zimbra.cs.redolog.op.EnableSharedReminder;
+import com.zimbra.cs.redolog.op.SnoozeCalendarItemAlarm;
 import com.zimbra.cs.service.util.ItemId;
+import com.zimbra.cs.session.PendingModifications.Change;
 import com.zimbra.cs.util.AccountUtil;
 import java.io.IOException;
 import java.io.Writer;
@@ -299,6 +303,61 @@ public class MailboxCalendar {
             "Unexpected exception thrown when getting remote calendar item - ignoring", e);
       }
       return null;
+    }
+  }
+
+  public void dismissCalendarItemAlarm(OperationContext octxt, int calItemId, long dismissedAt)
+      throws ServiceException {
+    DismissCalendarItemAlarm redoRecorder =
+        new DismissCalendarItemAlarm(mbox.getId(), calItemId, dismissedAt);
+    boolean success = false;
+    try {
+      mbox.beginTransaction("dismissAlarm", octxt, redoRecorder);
+      Appointment calItem = mbox.getCalendarItemById(octxt, calItemId);
+      if (calItem == null) {
+        throw MailServiceException.NO_SUCH_CALITEM(calItemId);
+      }
+      mbox.markItemModified(calItem, Change.INVITE);
+      calItem.snapshotRevision();
+      calItem.updateNextAlarm(dismissedAt + 1, true);
+      success = true;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public void snoozeCalendarItemAlarm(OperationContext octxt, int calItemId, long snoozeUntil)
+      throws ServiceException {
+    SnoozeCalendarItemAlarm redoRecorder =
+        new SnoozeCalendarItemAlarm(mbox.getId(), calItemId, snoozeUntil);
+    boolean success = false;
+    try {
+      mbox.beginTransaction("snoozeAlarm", octxt, redoRecorder);
+      Appointment calItem = mbox.getCalendarItemById(octxt, calItemId);
+      if (calItem == null) {
+        throw MailServiceException.NO_SUCH_CALITEM(calItemId);
+      }
+      mbox.markItemModified(calItem, Change.INVITE);
+      calItem.snapshotRevision();
+      calItem.updateNextAlarm(snoozeUntil, false);
+      success = true;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public void enableSharedReminder(OperationContext octxt, int mountpointId, boolean enable)
+      throws ServiceException {
+    EnableSharedReminder redoRecorder = new EnableSharedReminder(mbox.getId(), mountpointId, enable);
+
+    boolean success = false;
+    try {
+      mbox.beginTransaction("enableSharedReminders", octxt, redoRecorder);
+      Mountpoint mpt = mbox.getMountpointById(octxt, mountpointId);
+      mpt.enableReminder(enable);
+      success = true;
+    } finally {
+      mbox.endTransaction(success);
     }
   }
 }

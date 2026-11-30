@@ -8,6 +8,7 @@ package com.zimbra.cs.redolog.op;
 import java.io.IOException;
 
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -50,6 +51,6 @@ public class EnableSharedReminder extends RedoableOp {
     
     @Override public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.enableSharedReminder(getOperationContext(), mountpointId, enabled);
+        new MailboxCalendar(mbox).enableSharedReminder(getOperationContext(), mountpointId, enabled);
     }
 }

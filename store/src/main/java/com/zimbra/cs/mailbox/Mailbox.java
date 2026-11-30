@@ -137,8 +137,6 @@ import com.zimbra.cs.redolog.op.DeleteConfig;
 import com.zimbra.cs.redolog.op.DeleteItem;
 import com.zimbra.cs.redolog.op.DeleteItemFromDumpster;
 import com.zimbra.cs.redolog.op.DeleteMailbox;
-import com.zimbra.cs.redolog.op.DismissCalendarItemAlarm;
-import com.zimbra.cs.redolog.op.EnableSharedReminder;
 import com.zimbra.cs.redolog.op.FixCalendarItemEndTime;
 import com.zimbra.cs.redolog.op.FixCalendarItemPriority;
 import com.zimbra.cs.redolog.op.FixCalendarItemTZ;
@@ -172,7 +170,6 @@ import com.zimbra.cs.redolog.op.SetPermissions;
 import com.zimbra.cs.redolog.op.SetRetentionPolicy;
 import com.zimbra.cs.redolog.op.SetSubscriptionData;
 import com.zimbra.cs.redolog.op.SetWebOfflineSyncDays;
-import com.zimbra.cs.redolog.op.SnoozeCalendarItemAlarm;
 import com.zimbra.cs.redolog.op.StoreIncomingBlob;
 import com.zimbra.cs.redolog.op.TrackImap;
 import com.zimbra.cs.redolog.op.TrackSync;
@@ -4967,46 +4964,6 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  public void dismissCalendarItemAlarm(OperationContext octxt, int calItemId, long dismissedAt)
-      throws ServiceException {
-    DismissCalendarItemAlarm redoRecorder =
-        new DismissCalendarItemAlarm(getId(), calItemId, dismissedAt);
-    boolean success = false;
-    try {
-      beginTransaction("dismissAlarm", octxt, redoRecorder);
-      Appointment calItem = getCalendarItemById(octxt, calItemId);
-      if (calItem == null) {
-        throw MailServiceException.NO_SUCH_CALITEM(calItemId);
-      }
-      markItemModified(calItem, Change.INVITE);
-      calItem.snapshotRevision();
-      calItem.updateNextAlarm(dismissedAt + 1, true);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public void snoozeCalendarItemAlarm(OperationContext octxt, int calItemId, long snoozeUntil)
-      throws ServiceException {
-    SnoozeCalendarItemAlarm redoRecorder =
-        new SnoozeCalendarItemAlarm(getId(), calItemId, snoozeUntil);
-    boolean success = false;
-    try {
-      beginTransaction("snoozeAlarm", octxt, redoRecorder);
-      Appointment calItem = getCalendarItemById(octxt, calItemId);
-      if (calItem == null) {
-        throw MailServiceException.NO_SUCH_CALITEM(calItemId);
-      }
-      markItemModified(calItem, Change.INVITE);
-      calItem.snapshotRevision();
-      calItem.updateNextAlarm(snoozeUntil, false);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   public static final class SetCalendarItemData {
     public Invite invite;
     public ParsedMessage message;
@@ -9247,21 +9204,6 @@ public class Mailbox implements MailboxStore {
     }
 
     return getMountpointById(octxt, mountpointId);
-  }
-
-  public void enableSharedReminder(OperationContext octxt, int mountpointId, boolean enable)
-      throws ServiceException {
-    EnableSharedReminder redoRecorder = new EnableSharedReminder(mId, mountpointId, enable);
-
-    boolean success = false;
-    try {
-      beginTransaction("enableSharedReminders", octxt, redoRecorder);
-      Mountpoint mpt = getMountpointById(octxt, mountpointId);
-      mpt.enableReminder(enable);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   /**

@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -55,7 +56,7 @@ public class SnoozeCalendarItemAlarm extends DocumentHandler {
         int calItemId = iid.getId();
         ItemIdFormatter ifmt = new ItemIdFormatter(authAcct.getId(), acctId, false);
         try {
-          ciMbox.snoozeCalendarItemAlarm(octxt, calItemId, snoozeUntil);
+          new MailboxCalendar(ciMbox).snoozeCalendarItemAlarm(octxt, calItemId, snoozeUntil);
 
           Appointment calItem = ciMbox.getCalendarItemById(octxt, calItemId);
           Element calItemRespElem = response.addElement(MailConstants.E_APPOINTMENT);

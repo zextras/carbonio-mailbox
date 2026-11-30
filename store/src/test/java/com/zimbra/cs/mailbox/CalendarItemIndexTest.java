@@ -66,7 +66,7 @@ class CalendarItemIndexTest extends MailboxTestSuite {
   void snoozedAlarmKeepsIndexStartAtEarliestAlarm() throws Exception {
     int id = addEvent("U1", 0, "20300110T100000Z", "20300110T110000Z", alarm("-PT15M"));
 
-    mbox.snoozeCalendarItemAlarm(null, id, Instant.parse("2030-01-10T09:55:00Z").toEpochMilli());
+    new MailboxCalendar(mbox).snoozeCalendarItemAlarm(null, id, Instant.parse("2030-01-10T09:55:00Z").toEpochMilli());
 
     assertEquals(
         List.of("U1|" + id + "|2030-01-10T09:45:00Z|2030-01-10T11:00:00Z"), indexRows());
@@ -76,7 +76,7 @@ class CalendarItemIndexTest extends MailboxTestSuite {
   void dismissedAlarmKeepsOneIndexRow() throws Exception {
     int id = addEvent("U1", 0, "20300110T100000Z", "20300110T110000Z", alarm("-PT15M"));
 
-    mbox.dismissCalendarItemAlarm(null, id, Instant.parse("2030-01-10T09:45:00Z").toEpochMilli());
+    new MailboxCalendar(mbox).dismissCalendarItemAlarm(null, id, Instant.parse("2030-01-10T09:45:00Z").toEpochMilli());
 
     assertEquals(1, indexRows().size());
   }
