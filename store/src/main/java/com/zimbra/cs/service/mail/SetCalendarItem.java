@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -109,7 +110,7 @@ public class SetCalendarItem extends CalendarRequest {
           parseSetAppointmentRequest(request, zsc, octxt, folder, getItemType());
 
       Appointment calItem =
-          mbox.setCalendarItem(
+          new MailboxCalendar(mbox).setCalendarItem(
               octxt,
               iidFolder.getId(),
               flags,

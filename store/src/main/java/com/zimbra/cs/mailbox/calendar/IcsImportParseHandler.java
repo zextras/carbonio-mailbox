@@ -23,6 +23,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.ldap.LdapUtil;
 import com.zimbra.cs.mailbox.Folder;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite.InviteVisitor;
 import java.util.ArrayList;
@@ -260,8 +261,7 @@ public class IcsImportParseHandler implements ZICalendarParseHandler {
       }
       // and add the invite to the calendar!
       try {
-        mFolder
-            .getMailbox()
+        new MailboxCalendar(mFolder.getMailbox())
             .addInvite(mCtxt, inv, mFolder.getId(), mPreserveExistingAlarms, addRevision);
         if (ZimbraLog.calendar.isDebugEnabled()) {
           if (inv.isEvent()) ZimbraLog.calendar.debug("Appointment imported: UID=" + inv.getUid());

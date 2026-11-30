@@ -1324,7 +1324,7 @@ public final class Message extends MailItem {
                 // mMailbox.incrementIndexDeferredCount(1);
                 int defaultFolder = Mailbox.ID_FOLDER_CALENDAR;
                 status.calItem =
-                    mMailbox.createCalendarItem(
+                    new MailboxCalendar(mMailbox).createCalendarItem(
                         defaultFolder, flags, null, cur.getUid(), pm, cur, null);
                 calItemIsNew = true;
                 status.calItemFolderId = status.calItem.getFolderId();

@@ -30,6 +30,7 @@ import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -637,7 +638,7 @@ public class CalDavDataImport extends MailItemImport {
         return null;
       }
       mi =
-          mbox.setCalendarItem(
+          new MailboxCalendar(mbox).setCalendarItem(
               octxt,
               where.getId(),
               0,

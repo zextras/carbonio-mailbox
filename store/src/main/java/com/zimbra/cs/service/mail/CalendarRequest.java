@@ -485,7 +485,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
       // send email,
       // because email send will delete uploaded attachments as a side-effect.
       if (updateOwnAppointment) {
-        aid = mbox.addInvite(octxt, csd.mInvite, apptFolderId, pm, updatePrevFolders);
+        aid = new MailboxCalendar(mbox).addInvite(octxt, csd.mInvite, apptFolderId, pm, updatePrevFolders);
       }
 
       // Next, notify any attendees.
@@ -774,7 +774,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
           // Save the modified invite, using the existing MimeMessage for the exception.
           MimeMessage mmInv = calItem.getSubpartMessage(modify.getMailItemId());
           ParsedMessage pm = mmInv != null ? new ParsedMessage(mmInv, false) : null;
-          mbox.addInvite(octxt, modify, calItem.getFolderId(), pm, true, false, first);
+          new MailboxCalendar(mbox).addInvite(octxt, modify, calItem.getFolderId(), pm, true, false, first);
           first = false;
 
           // Refresh calItem after update in mbox.addInvite.

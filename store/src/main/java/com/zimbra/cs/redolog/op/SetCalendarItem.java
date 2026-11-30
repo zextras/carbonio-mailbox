@@ -18,6 +18,7 @@ import com.zimbra.common.calendar.ICalTimeZone;
 import com.zimbra.common.calendar.TimeZoneMap;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.Metadata;
@@ -355,6 +356,6 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
             mTags = TagUtil.tagBitmaskToNames(mbox, octxt, mTagBitmask);
         }
 
-        mbox.setCalendarItem(octxt, mFolderId, mFlags, mTags,mDefaultInvite, mExceptions, mReplies, mNextAlarm);
+        new MailboxCalendar(mbox).setCalendarItem(octxt, mFolderId, mFlags, mTags,mDefaultInvite, mExceptions, mReplies, mNextAlarm);
     }
 }

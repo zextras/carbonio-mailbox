@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Appointment.ReplyInfo;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.FriendlyCalendaringDescription;
@@ -229,7 +230,7 @@ public abstract class AutoScheduler {
     if (null == scidDefault) {
       return null; // Presumably a DELETE
     }
-    return userMailbox.setCalendarItem(
+    return new MailboxCalendar(userMailbox).setCalendarItem(
         ctxt.getOperationContext(),
         calendarMailItemId,
         flags,

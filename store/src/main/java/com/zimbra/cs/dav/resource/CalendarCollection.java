@@ -649,7 +649,7 @@ public class CalendarCollection extends Collection {
               ctxt);
       if (autoScheduler == null) {
         newCalItem =
-            mbox.setCalendarItem(
+            new MailboxCalendar(mbox).setCalendarItem(
                 ctxt.getOperationContext(),
                 mId,
                 flags,

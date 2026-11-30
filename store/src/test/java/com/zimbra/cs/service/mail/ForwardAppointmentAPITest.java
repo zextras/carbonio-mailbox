@@ -164,7 +164,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 		final CreateAppointmentResponse appointmentResponse = createAppointment(organizer, invitation);
 		final Invite invite = getCalendarItemById(organizer, appointmentResponse).getInvite(0);
 		for(Account attendee: attendees) {
-			mailboxManager.getMailboxByAccount(attendee)
+			new MailboxCalendar(mailboxManager.getMailboxByAccount(attendee))
 					.addInvite(null, invite, getFirstCalendar(attendee).getFolderId());
 		}
 		return appointmentResponse;

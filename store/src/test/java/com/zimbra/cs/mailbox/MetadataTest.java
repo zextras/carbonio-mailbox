@@ -88,7 +88,7 @@ public class MetadataTest extends MailboxTestSuite {
     invite.setDtEnd(ParsedDateTime.fromUTCTime(cal.getTimeInMillis()));
     defaultInv.invite = invite;
     Appointment calItem =
-        mbox.setCalendarItem(
+        new MailboxCalendar(mbox).setCalendarItem(
             null,
             Mailbox.ID_FOLDER_CALENDAR,
             0,

@@ -206,7 +206,7 @@ public class SendInviteReply extends CalendarRequest {
               folder = calItem.getFolderId();
             }
             ParsedMessage pm = new ParsedMessage(msg.getMimeMessage(false), false);
-            AddInviteData aid = mbox.addInvite(octxt, inv, folder, pm, false, untrashing, true);
+            AddInviteData aid = new MailboxCalendar(mbox).addInvite(octxt, inv, folder, pm, false, untrashing, true);
             if (aid == null)
               throw ServiceException.FAILURE("Could not create/update calendar item", null);
             calItemId = aid.calItemId;
@@ -322,7 +322,7 @@ public class SendInviteReply extends CalendarRequest {
         } else {
           folder = calItem.getFolderId();
         }
-        mbox.addInvite(octxt, localException, folder, pm, true, untrashing, true);
+        new MailboxCalendar(mbox).addInvite(octxt, localException, folder, pm, true, untrashing, true);
 
         // Refetch the updated calendar item and set oldInv to refetched local exception instance.
         calItem = safeGetCalendarItemById(mbox, octxt, calItemId);
@@ -486,7 +486,7 @@ public class SendInviteReply extends CalendarRequest {
       }
 
       if (calItem != null)
-        mbox.modifyPartStat(
+        new MailboxCalendar(mbox).modifyPartStat(
             octxt,
             calItemId,
             recurId,

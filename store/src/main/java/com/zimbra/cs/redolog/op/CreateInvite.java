@@ -10,6 +10,7 @@ import java.io.IOException;
 import com.zimbra.common.calendar.ICalTimeZone;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.Metadata;
@@ -155,7 +156,7 @@ public class CreateInvite extends RedoableOp implements CreateCalendarItemRecord
         ParsedMessage pm = null;
         if (mData != null && mData.length > 0)
             pm = new ParsedMessage(mData, getTimestamp(), mbox.attachmentsIndexingEnabled());
-        mbox.addInvite(getOperationContext(), mInvite, mFolderId, pm,
+        new MailboxCalendar(mbox).addInvite(getOperationContext(), mInvite, mFolderId, pm,
                        mPreserveExistingAlarms, mDiscardExistingInvites, mAddRevision);
     }
 }

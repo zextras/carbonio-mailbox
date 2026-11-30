@@ -26,6 +26,7 @@ import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
 import com.zimbra.cs.mailbox.Mailbox.MailboxData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.ZOrganizer;
@@ -127,7 +128,7 @@ public class GetMsgTest extends MailboxTestSuite {
     invite.setItemType(MailItem.Type.APPOINTMENT);
     invite.setUid(UUID.randomUUID().toString());
 
-    AddInviteData inviteData = mbox1.addInvite(null, invite, calendarFolder.getId());
+    AddInviteData inviteData = new MailboxCalendar(mbox1).addInvite(null, invite, calendarFolder.getId());
     calendarFolder = new CalendarFolders(mbox1).getCalendarFolders(null, SortBy.NONE).get(0);
 
     MsgSpec msgSpec =

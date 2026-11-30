@@ -16,6 +16,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.common.soap.SoapFaultException;
@@ -45,7 +46,7 @@ public class ICalReply extends MailDocumentHandler {
             }
         }
         for (Invite inv : invites) {
-            mbox.processICalReply(octxt, inv, sender);
+            new MailboxCalendar(mbox).processICalReply(octxt, inv, sender);
         }
 
         Element response = getResponseElement(zsc);

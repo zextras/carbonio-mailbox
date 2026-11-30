@@ -9,33 +9,57 @@ import com.zimbra.client.ZMailbox.Options;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.calendar.ICalTimeZone;
+import com.zimbra.common.calendar.ParsedDateTime;
 import com.zimbra.common.calendar.TimeZoneMap;
 import com.zimbra.common.calendar.ZCalendar.ICalTok;
 import com.zimbra.common.calendar.ZCalendar.ZComponent;
 import com.zimbra.common.calendar.ZCalendar.ZProperty;
+import com.zimbra.common.calendar.ZCalendar.ZVCalendar;
 import com.zimbra.common.calendar.ZCalendar;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.service.ServiceException;
+import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.AccountServiceException;
 import com.zimbra.cs.account.AuthToken;
+import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.fb.FreeBusy;
 import com.zimbra.cs.fb.FreeBusyQuery;
 import com.zimbra.cs.fb.LocalFreeBusyProvider;
+import com.zimbra.cs.mailbox.Appointment.AlarmData;
 import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
+import com.zimbra.cs.mailbox.Appointment.ReplyInfo;
+import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
+import com.zimbra.cs.mailbox.MailItem.Type;
+import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
+import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.Tag.NormalizedTags;
+import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
+import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
+import com.zimbra.cs.mailbox.calendar.RecurId;
 import com.zimbra.cs.mailbox.calendar.Util;
+import com.zimbra.cs.mailbox.calendar.ZOrganizer;
 import com.zimbra.cs.mailbox.calendar.cache.CalSummaryCache.CalendarDataResult;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
+import com.zimbra.cs.mime.ParsedMessage;
+import com.zimbra.cs.redolog.op.CreateCalendarItemPlayer;
+import com.zimbra.cs.redolog.op.CreateCalendarItemRecorder;
+import com.zimbra.cs.redolog.op.CreateInvite;
 import com.zimbra.cs.redolog.op.DismissCalendarItemAlarm;
 import com.zimbra.cs.redolog.op.EnableSharedReminder;
+import com.zimbra.cs.redolog.op.ICalReply;
+import com.zimbra.cs.redolog.op.ModifyInvitePartStat;
+import com.zimbra.cs.redolog.op.SetCalendarItem;
 import com.zimbra.cs.redolog.op.SnoozeCalendarItemAlarm;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.session.PendingModifications.Change;
+import com.zimbra.cs.util.AccountUtil.AccountAddressMatcher;
 import com.zimbra.cs.util.AccountUtil;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -43,6 +67,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import javax.mail.internet.MimeMessage;
 
 public class MailboxCalendar {
 
@@ -567,5 +592,589 @@ public class MailboxCalendar {
     } finally {
       mbox.endTransaction(success);
     }
+  }
+
+  /**
+   * @param exceptions can be NULL
+   * @return calendar item ID
+   */
+  public Appointment setCalendarItem(
+      OperationContext octxt,
+      int folderId,
+      int flags,
+      String[] tags,
+      SetCalendarItemData defaultInv,
+      SetCalendarItemData[] exceptions,
+      List<ReplyInfo> replies,
+      long nextAlarm)
+      throws ServiceException {
+    flags = (flags & ~Flag.FLAGS_SYSTEM);
+    SetCalendarItem redoRecorder =
+        new SetCalendarItem(mbox.getId(), mbox.attachmentsIndexingEnabled(), flags, tags);
+
+    boolean success = false;
+    try {
+      mbox.beginTransaction("setCalendarItem", octxt, redoRecorder);
+      Tag.NormalizedTags ntags = new Tag.NormalizedTags(mbox, tags);
+
+      // Make a single list containing default and exceptions.
+      int scidLen = (defaultInv != null ? 1 : 0) + (exceptions != null ? exceptions.length : 0);
+      List<SetCalendarItemData> scidList = new ArrayList<>(scidLen);
+      if (defaultInv != null) {
+        defaultInv.invite.setLastFullSeqNo(defaultInv.invite.getSeqNo());
+        scidList.add(defaultInv);
+      }
+      if (exceptions != null) {
+        for (SetCalendarItemData scid : exceptions) {
+          scid.invite.setLastFullSeqNo(scid.invite.getSeqNo());
+          scidList.add(scid);
+        }
+      }
+
+      Appointment calItem = null;
+
+      // bug 19868: Preserve invId of existing Invites.  We have to do this before making any
+      // calls to processNewInvite() because it'll delete all existing Invites and we'll lose
+      // old invId information.
+      if (!scidList.isEmpty()) {
+        calItem = getCalendarItemByUid(octxt, scidList.get(0).invite.getUid());
+        for (SetCalendarItemData scid : scidList) {
+          int idBeingSet = scid.invite.getMailItemId();
+          if (idBeingSet <= 0) {
+            if (calItem != null) {
+              Invite currInv = calItem.getInvite(scid.invite.getRecurId());
+              if (currInv != null) {
+                scid.invite.setInviteId(currInv.getMailItemId());
+                // Carry over local-only setting.
+                boolean currLO = currInv.isLocalOnly();
+                boolean newLO = scid.invite.isLocalOnly();
+                scid.invite.setLocalOnly(currLO && newLO);
+              } else {
+                scid.invite.setInviteId(mbox.getNextItemId(Mailbox.ID_AUTO_INCREMENT));
+              }
+            } else {
+              scid.invite.setInviteId(mbox.getNextItemId(Mailbox.ID_AUTO_INCREMENT));
+            }
+          }
+        }
+
+        // If modifying an existing calendar item, inherit intended f/b from old version
+        // if new version doesn't specify it.  (bug 41002)
+        if (calItem != null && calItem.getFolderId() != Mailbox.ID_FOLDER_TRASH) {
+          Invite currSeries = calItem.getDefaultInviteOrNull();
+          for (SetCalendarItemData scid : scidList) {
+            if (!scid.invite.hasFreeBusy()) {
+              Invite currInv = calItem.getInvite(scid.invite.getRecurId());
+              if (currInv == null) { // Inherit from series as fallback.
+                currInv = currSeries;
+              }
+              if (currInv != null && currInv.hasFreeBusy()) {
+                if (scid.invite.isTransparent()) {
+                  // New invite is transparent.  New intended f/b must be free.
+                  scid.invite.setFreeBusy(IcalXmlStrMap.FBTYPE_FREE);
+                } else {
+                  // New invite is opaque.
+                  if (IcalXmlStrMap.FBTYPE_FREE.equals(currInv.getFreeBusy())) {
+                    // An opaque invite cannot have intended f/b value of free.  Make it busy.
+                    scid.invite.setFreeBusy(IcalXmlStrMap.FBTYPE_BUSY);
+                  } else {
+                    // Current intended f/b has a non-free value, so keep it.  It's better
+                    // to preserve tentative or OOO value than to unconditionally change to busy.
+                    scid.invite.setFreeBusy(currInv.getFreeBusy());
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // trace logging
+      if (!scidList.isEmpty()) {
+        Invite invLog = scidList.get(0).invite;
+        String idStr = calItem != null ? Integer.toString(calItem.getId()) : "(new)";
+        ZimbraLog.calendar.info(
+            "setCalendarItem: id=%s, folderId=%d, subject=\"%s\", UID=%s",
+            idStr,
+            folderId,
+            (invLog != null && invLog.isPublic() ? invLog.getName() : "(private)"),
+            invLog.getUid());
+      }
+
+      redoRecorder.setData(defaultInv, exceptions, replies, nextAlarm);
+
+      AlarmData oldAlarmData = null;
+      for (SetCalendarItemData scid : scidList) {
+        if (scid.message == null) {
+          scid.invite.setDontIndexMimeMessage(
+              true); // the MimeMessage is fake, so we don't need to index it
+          String desc = scid.invite.getDescription();
+          if (desc != null && desc.length() > Invite.getMaxDescInMeta()) {
+            MimeMessage mm = CalendarMailSender.createCalendarMessage(scid.invite);
+            scid.message =
+                new ParsedMessage(
+                    mm, octxt == null ? System.currentTimeMillis() : octxt.getTimestamp(), true);
+          }
+        }
+      }
+
+      if (scidList.size() > 0) {
+        SetCalendarItemData scid = scidList.get(0);
+        if (calItem == null) {
+          // ONLY create an calendar item if this is a REQUEST method...otherwise don't.
+          String method = scid.invite.getMethod();
+          if ("REQUEST".equals(method) || "PUBLISH".equals(method)) {
+            try {
+              calItem =
+                  createCalendarItem(
+                      folderId,
+                      flags,
+                      ntags,
+                      scid.invite.getUid(),
+                      scid.message,
+                      scid.invite,
+                      null);
+            } catch (MailServiceException e) {
+              if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
+                // bug 49106 - did not find the appointment above in getCalendarItemByUid(), but the
+                // mail_item exists
+                ZimbraLog.calendar.error(
+                    "failed to create calendar item; already exists. cause: "
+                        + (scidList.isEmpty()
+                            ? "no items in uid list."
+                            : "uid not found in appointment: "
+                                + scidList.get(0).invite.getUid()
+                                + " or bad mail_item type"));
+              }
+              throw e;
+            }
+          } else {
+            return null; // for now, just ignore this Invitation
+          }
+        } else {
+          calItem.snapshotRevision();
+
+          // Preserve alarm time before any modification is made to the item.
+          if (calItem.getAlarmData() != null) {
+            oldAlarmData = (AlarmData) calItem.getAlarmData().clone();
+          }
+
+          calItem.setTags(flags, ntags);
+          calItem.processNewInvite(
+              scid.message,
+              scid.invite,
+              folderId,
+              nextAlarm,
+              false /* preserveAlarms */,
+              true /* replaceExistingInvites */,
+              false /* updatePrevFolders */);
+        }
+        redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());
+      }
+      if (scidList.size() > 1) {
+        // remove the first one. it is already processed
+        scidList.remove(0);
+        // exceptions
+        calItem.processNewInviteExceptions(scidList, folderId, nextAlarm);
+      }
+
+      // Recompute alarm time after processing all Invites.
+      if (nextAlarm == Appointment.NEXT_ALARM_KEEP_CURRENT) {
+        nextAlarm =
+            oldAlarmData != null ? oldAlarmData.getNextAt() : Appointment.NEXT_ALARM_FROM_NOW;
+      }
+      calItem.updateNextAlarm(nextAlarm, oldAlarmData, false);
+
+      // Override replies list if one is provided.
+      // Null list means keep existing replies.  Empty list means to clear existing replies.
+      // List with one or more replies means replacing existing replies.
+      if (replies != null) {
+        calItem.setReplies(replies);
+      }
+      mbox.index.add(calItem);
+
+      success = true;
+      return calItem;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public AddInviteData addInvite(OperationContext octxt, Invite inv, int folderId)
+      throws ServiceException {
+    boolean addRevision = true; // Always rev the calendar item.
+    return addInvite(octxt, inv, folderId, null, false, false, addRevision, false);
+  }
+
+  public AddInviteData addInvite(
+      OperationContext octxt, Invite inv, int folderId, ParsedMessage pm, boolean updatePrevFolders)
+      throws ServiceException {
+    boolean addRevision = true; // Always rev the calendar item.
+    return addInvite(octxt, inv, folderId, pm, false, false, addRevision, updatePrevFolders);
+  }
+
+  public AddInviteData addInvite(
+      OperationContext octxt,
+      Invite inv,
+      int folderId,
+      boolean preserveExistingAlarms,
+      boolean addRevision)
+      throws ServiceException {
+    return addInvite(octxt, inv, folderId, null, preserveExistingAlarms, false, addRevision);
+  }
+
+  public AddInviteData addInvite(
+      OperationContext octxt,
+      Invite inv,
+      int folderId,
+      ParsedMessage pm,
+      boolean preserveExistingAlarms,
+      boolean discardExistingInvites,
+      boolean addRevision)
+      throws ServiceException {
+    return addInvite(
+        octxt,
+        inv,
+        folderId,
+        pm,
+        preserveExistingAlarms,
+        discardExistingInvites,
+        addRevision,
+        false);
+  }
+
+  /**
+   * Directly add an Invite into the system...this process also gets triggered when we add a Message
+   * that has a text/calendar Mime part: but this API is useful when you don't want to add a
+   * corresponding message.
+   *
+   * @param octxt
+   * @param inv
+   * @param folderId
+   * @param pm NULL is OK here
+   * @param preserveExistingAlarms
+   * @param discardExistingInvites
+   * @param addRevision if true and revisioning is enabled and calendar item exists already, add a
+   *     revision with current snapshot of the calendar item
+   * @param updatePrevFolders
+   * @return AddInviteData
+   * @throws ServiceException
+   */
+  public AddInviteData addInvite(
+      OperationContext octxt,
+      Invite inv,
+      int folderId,
+      ParsedMessage pm,
+      boolean preserveExistingAlarms,
+      boolean discardExistingInvites,
+      boolean addRevision,
+      boolean updatePrevFolders)
+      throws ServiceException {
+    if (pm == null) {
+      inv.setDontIndexMimeMessage(true); // the MimeMessage is fake, so we don't need to index it
+      String desc = inv.getDescription();
+      if (inv.hasAttachment() || (desc != null && (desc.length() > Invite.getMaxDescInMeta()))) {
+        MimeMessage mm = CalendarMailSender.createCalendarMessage(inv);
+        pm =
+            new ParsedMessage(
+                mm, octxt == null ? System.currentTimeMillis() : octxt.getTimestamp(), true);
+      }
+    }
+
+    if (inv.getXZimbraDescriptionHtml() == null) {
+      String htmlDesc = mbox.getMsgHtmlDesc(pm);
+      if (!StringUtil.isNullOrEmpty(htmlDesc)) {
+        inv.setXZimbraDescriptionHtml(htmlDesc);
+      }
+    }
+
+    byte[] data = null;
+    try {
+      if (pm != null) {
+        data = pm.getRawData();
+      }
+    } catch (IOException ioe) {
+      throw ServiceException.FAILURE("Caught IOException", ioe);
+    }
+
+    CreateInvite redoRecorder =
+        new CreateInvite(
+            mbox.getId(), inv, folderId, data, preserveExistingAlarms, discardExistingInvites, addRevision);
+
+    boolean success = false;
+    try {
+      mbox.beginTransaction("addInvite", octxt, redoRecorder);
+      CreateInvite redoPlayer = (octxt == null ? null : (CreateInvite) octxt.getPlayer());
+
+      if (redoPlayer == null || redoPlayer.getCalendarItemId() == 0) {
+        int currId = inv.getMailItemId();
+        if (currId <= 0) {
+          inv.setInviteId(mbox.getNextItemId(Mailbox.ID_AUTO_INCREMENT));
+        } else {
+          inv.setInviteId(currId);
+        }
+      }
+
+      Appointment calItem = getCalendarItemByUid(octxt, inv.getUid());
+      boolean processed = true;
+      if (calItem == null) {
+        // ONLY create an calendar item if this is a REQUEST method...otherwise don't.
+        if (inv.getMethod().equals("REQUEST") || inv.getMethod().equals("PUBLISH")) {
+          calItem = createCalendarItem(folderId, 0, null, inv.getUid(), pm, inv, null);
+        } else {
+          return null; // for now, just ignore this Invitation
+        }
+      } else {
+        if (!mbox.checkItemChangeID(calItem)) {
+          throw MailServiceException.MODIFY_CONFLICT();
+        }
+        if (inv.getMethod().equals("REQUEST") || inv.getMethod().equals("PUBLISH")) {
+          // Preserve invId.  (bug 19868)
+          Invite currInv = calItem.getInvite(inv.getRecurId());
+          if (currInv != null) {
+            inv.setInviteId(currInv.getMailItemId());
+          }
+        }
+        if (addRevision) {
+          calItem.snapshotRevision();
+        }
+        processed =
+            calItem.processNewInvite(
+                pm,
+                inv,
+                folderId,
+                Appointment.NEXT_ALARM_KEEP_CURRENT,
+                preserveExistingAlarms,
+                discardExistingInvites,
+                updatePrevFolders);
+      }
+
+      if (Invite.isOrganizerMethod(
+          inv.getMethod())) { // Don't update the index for replies. (bug 55317)
+        mbox.index.add(calItem);
+      }
+
+      redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());
+
+      success = true;
+      if (processed) {
+        return new AddInviteData(
+            calItem.getId(),
+            inv.getMailItemId(),
+            inv.getComponentNum(),
+            calItem.getModifiedSequence(),
+            calItem.getSavedSequence());
+      } else {
+        return null;
+      }
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  /**
+   * Process an iCalendar REPLY containing a single VEVENT or VTODO.
+   *
+   * @param inv REPLY iCalendar object
+   */
+  public void processICalReply(OperationContext octxt, Invite inv, String sender)
+      throws ServiceException {
+    ICalReply redoRecorder = new ICalReply(mbox.getId(), inv, sender);
+    boolean success = false;
+    try {
+      mbox.beginTransaction("iCalReply", octxt, redoRecorder);
+      String uid = inv.getUid();
+      Appointment calItem = getCalendarItemByUid(octxt, uid);
+      if (calItem == null) {
+        ZimbraLog.calendar.warn("Unknown calendar item UID %s", uid);
+        return;
+      }
+      calItem.snapshotRevision();
+      calItem.processNewInviteReply(
+          inv, sender, false /* don't update prev folders */, mbox.new NextItemIdGetter());
+      success = true;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  void processICalReplies(OperationContext octxt, ZVCalendar cal, String sender)
+      throws ServiceException {
+    // Reply from Outlook will usually have PRODID set to the following:
+    //
+    // Outlook2007+ZCO: PRODID:-//Microsoft Corporation//Outlook 12.0 MIMEDIR//EN
+    // Outlook2010+ZCO: PRODID:-//Microsoft Corporation//Outlook 14.0 MIMEDIR//EN
+    // Outlook20xx+Exchange: PRODID:Microsoft Exchange Server 2007
+    //   (if Exchange is Exchange 2007; Exchange 2010 probably works similarly)
+    //
+    // Lowest common denominator is "Microsoft" substring.
+    String prodId = cal.getPropVal(ICalTok.PRODID, null);
+    boolean fromOutlook = prodId != null && prodId.toLowerCase().contains("microsoft");
+
+    AccountAddressMatcher acctMatcher = new AccountAddressMatcher(mbox.getAccount());
+    List<Invite> components = Invite.createFromCalendar(mbox.getAccount(), null, cal, false);
+    for (Invite inv : components) {
+      String orgAddress;
+      if (inv.hasOrganizer()) {
+        ZOrganizer org = inv.getOrganizer();
+        orgAddress = org.getAddress();
+      } else {
+        ZimbraLog.calendar.warn("No ORGANIZER found in REPLY.  Assuming current mailbox.");
+        orgAddress = mbox.getAccount().getName();
+      }
+      if (acctMatcher.matches(orgAddress)) {
+        // bug 62042: Fixup bad RECURRENCE-ID sent by Outlook when replying to an orphan instance.
+        // Date is correct relative to the organizer's time zone, but time is set to 000000 and
+        // the time zone is set to the attendee's time zone.  Fix it up by taking the series DTSTART
+        // in the organizer's appointment and replacing the date part with the value from supplied
+        // RECURRENCE-ID.
+        if (fromOutlook && !inv.isAllDayEvent() && inv.hasRecurId()) {
+          RecurId rid = inv.getRecurId();
+          if (rid.getDt() != null && rid.getDt().hasZeroTime()) {
+            Appointment calItem = getCalendarItemByUid(octxt, inv.getUid());
+            if (calItem != null) {
+              Invite seriesInv = calItem.getDefaultInviteOrNull();
+              if (seriesInv != null) {
+                ParsedDateTime seriesDtStart = seriesInv.getStartTime();
+                if (seriesDtStart != null) {
+                  ParsedDateTime fixedDt = seriesDtStart.cloneWithNewDate(rid.getDt());
+                  RecurId fixedRid = new RecurId(fixedDt, rid.getRange());
+                  ZimbraLog.calendar.debug(
+                      "Fixed up invalid RECURRENCE-ID with zero time; before=[%s], after=[%s]",
+                      rid, fixedRid);
+                  inv.setRecurId(fixedRid);
+                }
+              }
+            }
+          }
+        }
+        processICalReply(octxt, inv, sender);
+      } else {
+        Account orgAccount = inv.getOrganizerAccount();
+        // Unknown organizer
+        if (orgAccount == null) {
+          ZimbraLog.calendar.warn("Unknown organizer " + orgAddress + " in REPLY");
+          continue;
+        }
+        if (Provisioning.getInstance().onLocalServer(orgAccount)) {
+          // Run in the context of organizer's mailbox.
+          Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(orgAccount);
+          OperationContext orgOctxt = new OperationContext(mbox);
+          new MailboxCalendar(mbox).processICalReply(orgOctxt, inv, sender);
+        } else {
+          // Organizer's mailbox is on a remote server.
+          String uri = AccountUtil.getSoapUri(orgAccount);
+          if (uri == null) {
+            ZimbraLog.calendar.warn("Unable to determine URI for organizer account %s", orgAddress);
+            continue;
+          }
+          try {
+            // TODO: Get the iCalendar data from the
+            // MIME part since we already have it.
+            String ical;
+            try (StringWriter sr = new StringWriter()) {
+              inv.setMethod(ICalTok.REPLY.toString());
+              inv.newToICalendar(true).toICalendar(sr);
+              ical = sr.toString();
+            }
+            Options options = new Options();
+            AuthToken authToken = AuthToken.getCsrfUnsecuredAuthToken(mbox.getAuthToken(octxt));
+            options.setAuthToken(authToken.toZAuthToken());
+            options.setTargetAccount(orgAccount.getName());
+            options.setTargetAccountBy(AccountBy.name);
+            options.setUri(uri);
+            options.setNoSession(true);
+            ZMailbox zmbox = ZMailbox.getMailbox(options);
+            zmbox.setAccountId(orgAccount.getId());
+            zmbox.iCalReply(ical, sender);
+          } catch (IOException e) {
+            throw ServiceException.FAILURE(
+                "Error while posting REPLY to organizer mailbox host", e);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Modify the Participant-Status of your LOCAL data part of an calendar item -- this is used when
+   * you Reply to an Invite so that you can track the fact that you've replied to it.
+   */
+  public void modifyPartStat(
+      OperationContext octxt,
+      int calItemId,
+      RecurId recurId,
+      String cnStr,
+      String addressStr,
+      String cutypeStr,
+      String roleStr,
+      String partStatStr,
+      Boolean rsvp,
+      int seqNo,
+      long dtStamp)
+      throws ServiceException {
+
+    ModifyInvitePartStat redoRecorder =
+        new ModifyInvitePartStat(
+            mbox.getId(),
+            calItemId,
+            recurId,
+            cnStr,
+            addressStr,
+            cutypeStr,
+            roleStr,
+            partStatStr,
+            rsvp,
+            seqNo,
+            dtStamp);
+
+    boolean success = false;
+    try {
+      mbox.beginTransaction("updateInvitePartStat", octxt, redoRecorder);
+      Appointment calItem = getCalendarItemById(calItemId);
+      Account acct = mbox.getAccount();
+      mbox.markItemModified(calItem, Change.INVITE);
+      calItem.modifyPartStat(
+          acct, recurId, cnStr, addressStr, cutypeStr, roleStr, partStatStr, rsvp, seqNo, dtStamp);
+      success = true;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  Appointment createCalendarItem(
+      int folderId,
+      int flags,
+      Tag.NormalizedTags ntags,
+      String uid,
+      ParsedMessage pm,
+      Invite invite,
+      CustomMetadata custom)
+      throws ServiceException {
+    // FIXME: assuming that we're in the middle of a AddInvite op
+    CreateCalendarItemPlayer redoPlayer =
+        (CreateCalendarItemPlayer) mbox.currentChange().getRedoPlayer();
+    CreateCalendarItemRecorder redoRecorder =
+        (CreateCalendarItemRecorder) mbox.currentChange().getRedoRecorder();
+
+    int newCalItemId =
+        redoPlayer == null ? Mailbox.ID_AUTO_INCREMENT : redoPlayer.getCalendarItemId();
+    int createId = mbox.getNextItemId(newCalItemId);
+
+    Appointment calItem =
+        Appointment.create(
+            createId,
+            mbox.getFolderById(folderId),
+            flags,
+            ntags,
+            uid,
+            pm,
+            invite,
+            custom);
+
+    if (redoRecorder != null) {
+      redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());
+    }
+    return calItem;
   }
 }

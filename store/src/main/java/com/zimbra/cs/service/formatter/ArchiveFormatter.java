@@ -1387,7 +1387,7 @@ public abstract class ArchiveFormatter extends Formatter {
                 }
               }
               newItem =
-                  mbox.setCalendarItem(
+                  new MailboxCalendar(mbox).setCalendarItem(
                       octxt,
                       oldItem != null && r == Resolve.Modify ? oldItem.getFolderId() : fldr.getId(),
                       ci.getFlagBitmask(),

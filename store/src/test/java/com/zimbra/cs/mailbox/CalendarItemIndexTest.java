@@ -101,7 +101,7 @@ class CalendarItemIndexTest extends MailboxTestSuite {
             + "END:VCALENDAR\r\n";
     Invite invite =
         Invite.createFromCalendar(account, "", ZCalendarBuilder.build(ical), true).get(0);
-    return mbox.addInvite(null, invite, Mailbox.ID_FOLDER_CALENDAR).calItemId;
+    return new MailboxCalendar(mbox).addInvite(null, invite, Mailbox.ID_FOLDER_CALENDAR).calItemId;
   }
 
   private static String alarm(String trigger) {

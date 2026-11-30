@@ -139,7 +139,7 @@ public class AddCalendarItemInvite extends CalendarRequest {
       }
     }
 
-    AddInviteData aid = mbox.addInvite(octxt, inv, folderId, scid.message, false, false, true);
+    AddInviteData aid = new MailboxCalendar(mbox).addInvite(octxt, inv, folderId, scid.message, false, false, true);
     if (aid != null) {
       calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, aid.calItemId);
       if (calItem != null) {
