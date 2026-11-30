@@ -1779,8 +1779,7 @@ public final class Appointment extends MailItem {
       }
 
       // Do not allow organizer to be changed. (bug 74400)
-      boolean organizerChanged = organizerChangeCheck(newInvite);
-      ZOrganizer newOrganizer = newInvite.getOrganizer();
+      organizerChangeCheck(newInvite);
 
       // If we got a cancel request, check if this cancel will result in canceling the entire
       // appointment.
@@ -2148,12 +2147,6 @@ public final class Appointment extends MailItem {
           modifiedCalItem = true;
 
           boolean addToUpdateList = false;
-          if (organizerChanged) {
-            // If organizer is changing on any invite, change it on all invites.
-            cur.setOrganizer(newOrganizer);
-            addToUpdateList = true;
-          }
-
           if (needRecurrenceIdUpdate) {
             // Adjust RECURRENCE-ID by the delta in series DTSTART, if recurrence id value has the
             // same time of day as old DTSTART.
@@ -2471,10 +2464,9 @@ public final class Appointment extends MailItem {
      * Check to make sure the new invite doesn't change the organizer in a disallowed way.
      *
      * @param newInvite
-     * @return true if organizer change was detected, false if no change
      * @throws ServiceException
      */
-    private boolean organizerChangeCheck(Invite newInvite)
+    private void organizerChangeCheck(Invite newInvite)
         throws ServiceException {
       Invite originalInvite = null;
       if (!newInvite.hasRecurId()) {
@@ -2502,7 +2494,7 @@ public final class Appointment extends MailItem {
         if (originalInvite == null) {
           // Still no invite.  Something is seriously wrong.  Return without any further
           // checks in this method.
-          return false;
+          return;
         }
       }
       boolean updatingSameComponent = true;
@@ -2586,7 +2578,6 @@ public final class Appointment extends MailItem {
           }
         }
       }
-      return false;
     }
 
     private MailboxBlob storeUpdatedBlob(MimeMessage mm) throws ServiceException, IOException {
