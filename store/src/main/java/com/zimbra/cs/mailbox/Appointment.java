@@ -1609,12 +1609,10 @@ public final class Appointment extends MailItem {
     public boolean isPublic() {
       boolean result = true;
       Invite[] invs = getInvites();
-      if (invs != null) {
-        for (Invite i : invs) {
-          if (!i.isPublic()) {
-            result = false;
-            break;
-          }
+      for (Invite i : invs) {
+        if (!i.isPublic()) {
+          result = false;
+          break;
         }
       }
       return result;
@@ -2388,12 +2386,10 @@ public final class Appointment extends MailItem {
             // Did the appointment have a blob before the change?
             boolean hadBlobPart = false;
             Invite[] oldInvs = getInvites();
-            if (oldInvs != null) {
-              for (Invite oldInv : oldInvs) {
-                if (oldInv.hasBlobPart()) {
-                  hadBlobPart = true;
-                  break;
-                }
+            for (Invite oldInv : oldInvs) {
+              if (oldInv.hasBlobPart()) {
+                hadBlobPart = true;
+                break;
               }
             }
             // Update blob if adding a new ParsedMessage or if there is already a blob, in which
@@ -2518,53 +2514,39 @@ public final class Appointment extends MailItem {
         }
       }
 
-      boolean changed = false;
       ZOrganizer originalOrganizer = originalInvite.getOrganizer();
       if (!originalInvite.isOrganizer()) {
         // This account WAS NOT the organizer.  Prevent organizer change.
         if (newInvite.hasOrganizer()) {
           String newOrgAddr = newInvite.getOrganizer().getAddress();
           if (originalOrganizer == null) {
-            if (true) {
-              newInvite.isTodo();
-              if (updatingSameComponent) {
-                throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(newOrgAddr, calDesc(newInvite));
-              } else {
-                throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
-                    newOrgAddr, calDesc(newInvite));
-              }
+            if (updatingSameComponent) {
+              throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(newOrgAddr, calDesc(newInvite));
             } else {
-              changed = true;
+              throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
+                  newOrgAddr, calDesc(newInvite));
             }
           } else {
             // Both old and new organizers are set.  They must be the same address.
             String origOrgAddr = originalOrganizer.getAddress();
             if (newOrgAddr == null || !CalendarUtils.belongToSameAccount(origOrgAddr, newOrgAddr)) {
-              if (true) {
-                if (updatingSameComponent) {
-                  throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
-                      origOrgAddr, newOrgAddr, calDesc(newInvite));
-                } else {
-                  throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
-                      origOrgAddr, newOrgAddr, calDesc(newInvite));
-                }
+              if (updatingSameComponent) {
+                throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
+                    origOrgAddr, newOrgAddr, calDesc(newInvite));
               } else {
-                changed = true;
+                throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
+                    origOrgAddr, newOrgAddr, calDesc(newInvite));
               }
             }
           }
         } else if (originalOrganizer != null) {
           // No organizer for new newInvite but there is one in the original
           String origOrgAddr = originalOrganizer.getAddress();
-          if (true) {
-            if (updatingSameComponent) {
-              throw BadOrganizerException.DEL_ORGANIZER_NOT_ALLOWED(origOrgAddr, calDesc(newInvite));
-            } else {
-              throw BadOrganizerException.MISSING_ORGANIZER_IN_SINGLE_INSTANCE(
-                  origOrgAddr, calDesc(newInvite));
-            }
+          if (updatingSameComponent) {
+            throw BadOrganizerException.DEL_ORGANIZER_NOT_ALLOWED(origOrgAddr, calDesc(newInvite));
           } else {
-            changed = true;
+            throw BadOrganizerException.MISSING_ORGANIZER_IN_SINGLE_INSTANCE(
+                origOrgAddr, calDesc(newInvite));
           }
         }
       } else {
@@ -2583,52 +2565,28 @@ public final class Appointment extends MailItem {
               newInvite.setIsOrganizer(true);
             }
             if (!newInvite.isOrganizer()) {
-              if (true) {
-                if (originalOrganizer != null) {
-                  if (updatingSameComponent) {
-                    throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
-                        origOrgAddr, newOrgAddr, calDesc(newInvite));
-                  } else {
-                    throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
-                        origOrgAddr, newOrgAddr, calDesc(newInvite));
-                  }
+              if (originalOrganizer != null) {
+                if (updatingSameComponent) {
+                  throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
+                      origOrgAddr, newOrgAddr, calDesc(newInvite));
                 } else {
-                  if (updatingSameComponent) {
-                    throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(
-                        newOrgAddr, calDesc(newInvite));
-                  } else {
-                    throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
-                        newOrgAddr, calDesc(newInvite));
-                  }
+                  throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
+                      origOrgAddr, newOrgAddr, calDesc(newInvite));
                 }
               } else {
-                changed = true;
+                if (updatingSameComponent) {
+                  throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(
+                      newOrgAddr, calDesc(newInvite));
+                } else {
+                  throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
+                      newOrgAddr, calDesc(newInvite));
+                }
               }
             }
           }
         }
       }
-      if (changed) {
-        String origOrg = originalOrganizer != null ? originalOrganizer.getAddress() : null;
-        ZOrganizer newOrganizer = newInvite.getOrganizer();
-        String newOrg = newOrganizer != null ? newOrganizer.getAddress() : null;
-        boolean wasOrganizer = originalInvite.isOrganizer();
-        boolean isOrganizer = newInvite.isOrganizer();
-        ZimbraLog.calendar.info(
-            "Changed organizer: old="
-                + origOrg
-                + ", new="
-                + newOrg
-                + ", wasOrg="
-                + wasOrganizer
-                + ", isOrg="
-                + isOrganizer
-                + ", UID=\""
-                + newInvite.getUid()
-                + "\", invId="
-                + newInvite.getMailItemId());
-      }
-      return changed;
+      return false;
     }
 
     private MailboxBlob storeUpdatedBlob(MimeMessage mm) throws ServiceException, IOException {
@@ -2799,9 +2757,7 @@ public final class Appointment extends MailItem {
                   matchedIdx = i;
                   break;
                 }
-                if (hdrs != null
-                    && hdrs.length > 0
-                    && (Integer.parseInt(hdrs[0]) == inv.getMailItemId())) {
+                if (Integer.parseInt(hdrs[0]) == inv.getMailItemId()) {
                   matchedIdx = i;
                   break;
                 }
@@ -3197,7 +3153,7 @@ public final class Appointment extends MailItem {
         // found
         List<Instance> instances =
             Recurrence.expandInstances(replyRecurrence, getId(), utcTime - 2000L, utcTime + 2000L);
-        if (instances == null || (instances.size() != 1)) {
+        if (instances.size() != 1) {
           continue;
         }
         cur.updateMatchingAttendeesFromReply(reply);

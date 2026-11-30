@@ -559,9 +559,7 @@ public class Notification implements LmtpCallback {
             charset = getCharset(account, body);
             out.setText(body, charset);
         }
-        if (out != null) {
-                out.setHeader("Auto-Submitted", "auto-replied (notification; " + rcpt + ")");
-        }
+        out.setHeader("Auto-Submitted", "auto-replied (notification; " + rcpt + ")");
         return out;
 	}
 

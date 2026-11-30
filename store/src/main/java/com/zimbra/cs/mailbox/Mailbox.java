@@ -625,24 +625,14 @@ public class Mailbox implements MailboxStore {
     }
 
     public MailItem remove(int id) {
-      if (false) {
-        MailItem removed = null;
-        try {
-          removed = MemcachedItemCache.getInstance().remove(mbox, id);
-        } catch (ServiceException e) {
-          ZimbraLog.mailbox.error("error while removing item from cache", e);
+      MailItem removed = mapById.remove(id);
+      if (removed != null) {
+        String uuid = removed.getUuid();
+        if (uuid != null) {
+          uuid2id.remove(uuid);
         }
-        return removed;
-      } else {
-        MailItem removed = mapById.remove(id);
-        if (removed != null) {
-          String uuid = removed.getUuid();
-          if (uuid != null) {
-            uuid2id.remove(uuid);
-          }
-        }
-        return removed;
       }
+      return removed;
     }
 
     public boolean contains(MailItem item) {
@@ -2575,25 +2565,23 @@ public class Mailbox implements MailboxStore {
           endTransaction(success);
         }
 
-        if (success) {
-          // remove all traces of the mailbox from the Mailbox cache
-          //   (so anyone asking for the Mailbox gets NO_SUCH_MBOX or creates a fresh new empty one
-          // with a different id)
-          MailboxManager.getInstance().markMailboxDeleted(this);
+        // remove all traces of the mailbox from the Mailbox cache
+        //   (so anyone asking for the Mailbox gets NO_SUCH_MBOX or creates a fresh new empty one
+        // with a different id)
+        MailboxManager.getInstance().markMailboxDeleted(this);
 
-          // attempt to nuke the store and index
+        // attempt to nuke the store and index
+        try {
+          index.deleteIndex();
+        } catch (IOException iox) {
+          ZimbraLog.store.warn("Unable to delete index data", iox);
+        }
+
+        if (deleteStore) {
           try {
-            index.deleteIndex();
+            sm.deleteStore(this, blobs);
           } catch (IOException iox) {
-            ZimbraLog.store.warn("Unable to delete index data", iox);
-          }
-
-          if (deleteStore) {
-            try {
-              sm.deleteStore(this, blobs);
-            } catch (IOException iox) {
-              ZimbraLog.store.warn("Unable to delete message data", iox);
-            }
+            ZimbraLog.store.warn("Unable to delete message data", iox);
           }
         }
       } finally {
@@ -3414,7 +3402,7 @@ public class Mailbox implements MailboxStore {
   /** retrieve an item from the Mailbox's caches; return null if no item found */
   MailItem getCachedItemByUuid(String uuid) throws ServiceException {
     MailItem item = null;
-    if (item == null && mFolderCache != null) {
+    if (mFolderCache != null) {
       item = mFolderCache.get(uuid);
     }
     if (item == null) {
@@ -3784,9 +3772,6 @@ public class Mailbox implements MailboxStore {
       endTransaction(success);
     }
 
-    if (digestToID == null) {
-      digestToID = Maps.newHashMap();
-    }
     return digestToID;
   }
 
@@ -4107,9 +4092,6 @@ public class Mailbox implements MailboxStore {
         Pair<List<Integer>, TypedIdList> dataList =
             DbMailItem.getModifiedItems(
                 this, type, lastSync, sinceDate, folderIds, lastDeleteSync, limit);
-        if (dataList == null) {
-          return null;
-        }
         success = true;
         return dataList;
       } finally {
@@ -5056,7 +5038,7 @@ public class Mailbox implements MailboxStore {
           iter.remove(); // help keep memory consumption low
         }
         Invite[] invites = calItem.getInvites();
-        if (invites != null && invites.length > 0) {
+        if (invites.length > 0) {
           boolean appleICalExdateHack =
               LC.calendar_apple_ical_compatible_canceled_instances.booleanValue();
           ZComponent[] comps = null;
@@ -5751,17 +5733,15 @@ public class Mailbox implements MailboxStore {
       int flags =
           calItem.mData.getFlags() & ~(Flag.BITMASK_HIGH_PRIORITY | Flag.BITMASK_LOW_PRIORITY);
       Invite[] invs = calItem.getInvites();
-      if (invs != null) {
-        for (Invite cur : invs) {
-          String method = cur.getMethod();
-          if (method.equals(ICalTok.REQUEST.toString())
-              || method.equals(ICalTok.PUBLISH.toString())) {
-            if (cur.isHighPriority()) {
-              flags |= Flag.BITMASK_HIGH_PRIORITY;
-            }
-            if (cur.isLowPriority()) {
-              flags |= Flag.BITMASK_LOW_PRIORITY;
-            }
+      for (Invite cur : invs) {
+        String method = cur.getMethod();
+        if (method.equals(ICalTok.REQUEST.toString())
+            || method.equals(ICalTok.PUBLISH.toString())) {
+          if (cur.isHighPriority()) {
+            flags |= Flag.BITMASK_HIGH_PRIORITY;
+          }
+          if (cur.isLowPriority()) {
+            flags |= Flag.BITMASK_LOW_PRIORITY;
           }
         }
       }
@@ -5978,7 +5958,7 @@ public class Mailbox implements MailboxStore {
               acct == null
                   ? null
                   : acct.getAttr(Provisioning.A_zimbraPrefMailDefaultCharset, null));
-      if (parts != null && !parts.isEmpty()) {
+      if (!parts.isEmpty()) {
         String defaultCharset = null;
         MPartInfo mpi = null;
         for (MPartInfo part : parts) {
@@ -9134,7 +9114,7 @@ public class Mailbox implements MailboxStore {
                 importIt = true;
               } else {
                 Invite[] oldInvites = calItem.getInvites();
-                if ((oldInvites == null) || (oldInvites.length == 0)) {
+                if (oldInvites.length == 0) {
                   // Something is seriously wrong with the existing calendar item.  Delete it so
                   // new invite will import cleanly
                   delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
@@ -10684,7 +10664,7 @@ public class Mailbox implements MailboxStore {
       List<Integer> itemIdsWithDeletedFlag = null;
       do {
         itemIdsWithDeletedFlag = DbMailItem.getIMAPDeletedItems(this, cutOff, purgeBatchSize);
-        if (itemIdsWithDeletedFlag != null && itemIdsWithDeletedFlag.size() > 0) {
+        if (itemIdsWithDeletedFlag.size() > 0) {
           batch++;
           ZimbraLog.purge.debug(
               "Batch %d - Found %d items with \\Deleted flags",
