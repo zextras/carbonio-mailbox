@@ -233,15 +233,6 @@ public class AdminService implements DocumentService {
     dispatcher.registerHandler(AdminConstants.MODIFY_DATA_SOURCE_REQUEST, new ModifyDataSource());
     dispatcher.registerHandler(AdminConstants.DELETE_DATA_SOURCE_REQUEST, new DeleteDataSource());
 
-    // calendar time zone fixup
-    dispatcher.registerHandler(AdminConstants.FIX_CALENDAR_TZ_REQUEST, new FixCalendarTZ());
-    // calendar item end time fixup
-    dispatcher.registerHandler(
-        AdminConstants.FIX_CALENDAR_END_TIME_REQUEST, new FixCalendarEndTime());
-    // calendar item priority fixup
-    dispatcher.registerHandler(
-        AdminConstants.FIX_CALENDAR_PRIORITY_REQUEST, new FixCalendarPriority());
-
     // admin saved searches
 
     dispatcher.registerHandler(

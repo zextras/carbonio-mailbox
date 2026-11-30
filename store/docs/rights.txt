@@ -638,33 +638,6 @@ ExportAndDeleteItemsRequest
 
 
 ------------------------------
-FixCalendarEndTimeRequest
-
-    Related rights:
-
-    Notes:
-        Only system admins are allowed.
-
-
-------------------------------
-FixCalendarPriorityRequest
-
-    Related rights:
-
-    Notes:
-        Only system admins are allowed.
-
-
-------------------------------
-FixCalendarTZRequest
-
-    Related rights:
-
-    Notes:
-        Only system admins are allowed.
-
-
-------------------------------
 FlushCacheRequest
 
     Related rights:
