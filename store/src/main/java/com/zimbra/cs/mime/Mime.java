@@ -198,7 +198,7 @@ public class Mime {
         for (MPartInfo mpi : parts) {
             mpi.mIsFilterableAttachment = isFilterableAttachment(mpi, bodies);
             if (mpi.mIsFilterableAttachment)
-                mpi.mIsToplevelAttachment = bodies == null || !bodies.contains(mpi) || !INLINEABLE_TYPES.contains(mpi.mContentType);
+                mpi.mIsToplevelAttachment = !bodies.contains(mpi) || !INLINEABLE_TYPES.contains(mpi.mContentType);
         }
         return parts;
     }
