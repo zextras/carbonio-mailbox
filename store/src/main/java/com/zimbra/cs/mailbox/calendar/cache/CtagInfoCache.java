@@ -19,6 +19,7 @@ import com.zimbra.common.util.memcached.ZimbraMemcachedClient;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
@@ -203,7 +204,7 @@ public class CtagInfoCache {
 
   void purgeMailbox(Mailbox mbox) throws ServiceException {
     String accountId = mbox.getAccountId();
-    List<Folder> folders = mbox.getCalendarFolders(null, SortBy.NONE);
+    List<Folder> folders = new CalendarFolders(mbox).getCalendarFolders(null, SortBy.NONE);
     List<CalendarKey> keys = new ArrayList<>(folders.size());
     for (Folder folder : folders) {
       CalendarKey key = new CalendarKey(accountId, folder.getId());

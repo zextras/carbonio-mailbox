@@ -11,6 +11,7 @@ import com.zimbra.common.util.memcached.BigByteArrayMemcachedMap;
 import com.zimbra.common.util.memcached.ByteArraySerializer;
 import com.zimbra.common.util.memcached.ZimbraMemcachedClient;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -74,7 +75,7 @@ public class CalSummaryMemcachedCache {
 
   void purgeMailbox(Mailbox mbox) throws ServiceException {
     String accountId = mbox.getAccountId();
-    List<Folder> folders = mbox.getCalendarFolders(null, SortBy.NONE);
+    List<Folder> folders = new CalendarFolders(mbox).getCalendarFolders(null, SortBy.NONE);
     List<CalSummaryKey> keys = new ArrayList<>(folders.size());
     for (Folder folder : folders) {
       CalSummaryKey key = new CalSummaryKey(accountId, folder.getId());

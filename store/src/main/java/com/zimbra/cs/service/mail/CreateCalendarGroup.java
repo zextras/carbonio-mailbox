@@ -3,6 +3,7 @@ package com.zimbra.cs.service.mail;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -15,7 +16,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-import static com.zimbra.cs.mailbox.Mailbox.existsCalendarGroupByName;
 import static com.zimbra.cs.service.mail.CalendarGroupCodec.decodeCalendarIds;
 import static com.zimbra.cs.service.mail.CalendarGroupCodec.encodeCalendarIds;
 import static com.zimbra.cs.service.mail.CalendarGroupXMLHelper.addCalendarIdsToElement;
@@ -41,7 +41,7 @@ public class CreateCalendarGroup extends MailDocumentHandler {
 
     CreateCalendarGroupRequest req = zsc.elementToJaxb(request);
 
-    if (existsCalendarGroupByName(octxt, mbox, req.getName()))
+    if (new CalendarFolders(mbox).existsCalendarGroupByName(octxt, req.getName()))
       throw ServiceException.GROUP_NAME_ALREADY_EXIST(req.getName());
 
     var calendarIds = shouldAddCalendars(req)
@@ -88,7 +88,7 @@ public class CreateCalendarGroup extends MailDocumentHandler {
   private List<String> getValidatedUniqueCalendarIds(CreateCalendarGroupRequest req, Mailbox mbox, OperationContext octxt) throws ServiceException {
     // avoiding duplicates from request
     var calendarIds = new HashSet<>(req.getCalendarIds()).stream().toList();
-    mbox.validateCalendarIds(octxt, mbox, calendarIds.stream().map(Integer::parseInt).toList());
+    new CalendarFolders(mbox).validateCalendarIds(octxt, calendarIds.stream().map(Integer::parseInt).toList());
     return calendarIds;
   }
 }

@@ -6,6 +6,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.FolderActionEmptyOpTypes;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -50,7 +51,7 @@ public class EmptyCalendarTrash extends ItemAction {
     }
 
     private void removeCalendarsFromGroups(Mailbox mbox, OperationContext octxt, List<String> calendarIds) throws ServiceException {
-        groupsByDeletedCalendars(mbox.getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
+        groupsByDeletedCalendars(new CalendarFolders(mbox).getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
                 .forEach((group, calendarList) ->
                         tryUpdateCalendarList(mbox, octxt, group, calendarList)
                         .onFailure(e -> ZimbraLog.mailbox.error("Failed to update group with id: " + group.getId(), e))

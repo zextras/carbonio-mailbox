@@ -228,6 +228,14 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     return defaultView;
   }
 
+  public boolean isCalendar() {
+    return getDefaultView() == Type.APPOINTMENT;
+  }
+
+  public boolean isCalendarGroup() {
+    return getDefaultView() == Type.CALENDAR_GROUP;
+  }
+
   /**
    * Returns the folder's set of special attributes.
    *

@@ -11,6 +11,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
@@ -45,7 +46,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 
 	private static Folder getFirstCalendar(Account user) throws ServiceException {
     final Mailbox mailbox = mailboxManager.getMailboxByAccount(user);
-    final List<Folder> calendarFolders = mailbox.getCalendarFolders(null, SortBy.DATE_DESC);
+    final List<Folder> calendarFolders = new CalendarFolders(mailbox).getCalendarFolders(null, SortBy.DATE_DESC);
     return calendarFolders.get(0);
   }
 

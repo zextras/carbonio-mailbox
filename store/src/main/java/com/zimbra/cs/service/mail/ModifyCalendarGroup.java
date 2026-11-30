@@ -3,6 +3,7 @@ package com.zimbra.cs.service.mail;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -14,8 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-import static com.zimbra.cs.mailbox.Mailbox.getCalendarGroupById;
-import static com.zimbra.cs.mailbox.Mailbox.tryRenameCalendarGroup;
 import static com.zimbra.cs.service.mail.CalendarGroupCodec.decodeCalendarIds;
 import static com.zimbra.cs.service.mail.CalendarGroupCodec.encodeCalendarIds;
 import static com.zimbra.cs.service.mail.CalendarGroupXMLHelper.addCalendarIdsToElement;
@@ -39,12 +38,13 @@ public class ModifyCalendarGroup extends MailDocumentHandler {
     ModifyCalendarGroupRequest req = zsc.elementToJaxb(request);
 
     int id = Integer.parseInt(req.getId());
-    var group = getCalendarGroupById(octxt, mbox, id)
+    final var calendarFolders = new CalendarFolders(mbox);
+    var group = calendarFolders.getCalendarGroupById(octxt, id)
             .orElseThrow(() -> ServiceException.FAILURE("Calendar group with ID " + req.getId() + " does NOT exist"));
 
     String nameFromRequest = req.getName();
     if (shouldRename(nameFromRequest, group.getName()))
-      tryRenameCalendarGroup(octxt, mbox, group, nameFromRequest);
+      calendarFolders.tryRenameCalendarGroup(octxt, group, nameFromRequest);
 
     modifyCalendarIds(mbox, octxt, group, req.getCalendarIds());
 
@@ -58,7 +58,7 @@ public class ModifyCalendarGroup extends MailDocumentHandler {
       return;
     }
     if (haveDifferentIds(decodeCalendarIds(group), idsFromRequest)) {
-      mbox.validateCalendarIds(octxt, mbox, idsFromRequest.stream().map(Integer::parseInt).toList());
+      new CalendarFolders(mbox).validateCalendarIds(octxt, idsFromRequest.stream().map(Integer::parseInt).toList());
       modifyListCalendar(octxt, mbox, groupId, idsFromRequest);
     }
   }

@@ -697,7 +697,7 @@ public final class Message extends MailItem {
     }
     AccountAddressMatcher acctMatcher = new AccountAddressMatcher(ownerAcct);
     for (Mountpoint sharedCal :
-        getMailbox().getCalendarMountpoints(getMailbox().getOperationContext(), SortBy.NONE)) {
+        new CalendarFolders(getMailbox()).getCalendarMountpoints(getMailbox().getOperationContext(), SortBy.NONE)) {
       if (sharedCal.canAccess(ACL.RIGHT_ACTION)) {
         String calOwner;
         Account calOwnerAcct = Provisioning.getInstance().get(AccountBy.id, sharedCal.getOwnerId());

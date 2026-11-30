@@ -18,6 +18,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailboxManager;
@@ -95,7 +96,7 @@ class ModifyAppointmentTest extends SoapTestSuite {
 
   private static Folder getFirstCalendar(Account user) throws ServiceException {
     var mailbox = mailboxManager.getMailboxByAccount(user);
-    var calendarFolders = mailbox.getCalendarFolders(null, SortBy.DATE_DESC);
+    var calendarFolders = new CalendarFolders(mailbox).getCalendarFolders(null, SortBy.DATE_DESC);
     return calendarFolders.get(0);
   }
 

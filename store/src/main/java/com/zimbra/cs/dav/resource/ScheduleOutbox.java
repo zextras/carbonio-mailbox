@@ -49,6 +49,7 @@ import com.zimbra.cs.dav.caldav.CalDavUtils;
 import com.zimbra.cs.fb.FreeBusy;
 import com.zimbra.cs.fb.FreeBusyQuery;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
@@ -276,7 +277,7 @@ public class ScheduleOutbox extends CalendarCollection {
         String organizerEmail = CalDavUtils.stripMailto(organizer);
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(ctxt.getAuthAccount());
         List<com.zimbra.cs.mailbox.Mountpoint> sharedCalendars =
-                    mbox.getCalendarMountpoints(ctxt.getOperationContext(), SortBy.NONE);
+                    new CalendarFolders(mbox).getCalendarMountpoints(ctxt.getOperationContext(), SortBy.NONE);
         if (sharedCalendars != null) {
             for (com.zimbra.cs.mailbox.Mountpoint sharedCalendar : sharedCalendars) {
                 Account acct = Provisioning.getInstance().get(AccountBy.id, sharedCalendar.getOwnerId());
@@ -484,7 +485,7 @@ public class ScheduleOutbox extends CalendarCollection {
         Appointment matchingCalendarEntry = mbox.getCalendarItemByUid(ctxt.getOperationContext(), uid);
         if (matchingCalendarEntry == null) {
             List<com.zimbra.cs.mailbox.Mountpoint> sharedCalendars =
-                    mbox.getCalendarMountpoints(ctxt.getOperationContext(), SortBy.NONE);
+                    new CalendarFolders(mbox).getCalendarMountpoints(ctxt.getOperationContext(), SortBy.NONE);
             if (sharedCalendars == null) {
                 return;  // Can't work out anything useful
             }

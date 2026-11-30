@@ -232,7 +232,6 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -4555,95 +4554,6 @@ public class Mailbox implements MailboxStore {
     }
 
     return isVisible ? node : null;
-  }
-
-  public static boolean isCalendarFolder(Folder f) {
-    MailItem.Type view = f.getDefaultView();
-    return (view == MailItem.Type.APPOINTMENT);
-  }
-
-  public void validateCalendarIds(OperationContext octxt, Mailbox mbox, List<Integer> calendarIds) throws ServiceException {
-    for (int id : calendarIds) {
-      if (!isCalendarFolder(mbox.getFolderById(octxt, id))) {
-        throw ServiceException.FAILURE("Item with ID " + id + " is NOT a calendar");
-      }
-    }
-  }
-
-  public static boolean isCalendarGroupFolder(Folder f) {
-    MailItem.Type view = f.getDefaultView();
-    return (view == MailItem.Type.CALENDAR_GROUP);
-  }
-
-  public List<Mountpoint> getCalendarMountpoints(OperationContext octxt, SortBy sort)
-      throws ServiceException {
-    lock.lock();
-    try {
-      List<Mountpoint> calFolders = Lists.newArrayList();
-      for (MailItem item : getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
-        if (isCalendarFolder((Mountpoint) item)) {
-          calFolders.add((Mountpoint) item);
-        }
-      }
-      return calFolders;
-    } finally {
-      lock.release();
-    }
-  }
-
-  public List<Folder> getCalendarFolders(OperationContext octxt, SortBy sort)
-      throws ServiceException {
-    lock.lock(false);
-    try {
-      List<Folder> calFolders = Lists.newArrayList();
-      for (MailItem item : getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
-        if (isCalendarFolder((Folder) item)) {
-          calFolders.add((Folder) item);
-        }
-      }
-      for (MailItem item : getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
-        if (isCalendarFolder((Folder) item)) {
-          calFolders.add((Folder) item);
-        }
-      }
-      return calFolders;
-    } finally {
-      lock.release();
-    }
-  }
-
-  public List<Folder> getCalendarGroups(OperationContext octxt, SortBy sort)
-          throws ServiceException {
-    lock.lock(false);
-    try {
-      List<Folder> calFolders = new ArrayList<>();
-      for (MailItem item : getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
-        if (isCalendarGroupFolder((Folder) item)) {
-          calFolders.add((Folder) item);
-        }
-      }
-      return calFolders;
-    } finally {
-      lock.release();
-    }
-  }
-
-  public static boolean existsCalendarGroupByName(OperationContext octxt, Mailbox mbox, String groupName) throws ServiceException {
-    return mbox.getCalendarGroups(octxt, SortBy.NAME_ASC).stream()
-            .map(Folder::getName)
-            .toList()
-            .contains(groupName);
-  }
-
-  public static void tryRenameCalendarGroup(OperationContext octxt, Mailbox mbox, Folder group, String groupName) throws ServiceException {
-    if (existsCalendarGroupByName(octxt, mbox, groupName))
-      throw ServiceException.GROUP_NAME_ALREADY_EXIST(groupName);
-    mbox.renameFolder(octxt, group, groupName);
-  }
-
-  public static Optional<Folder> getCalendarGroupById(OperationContext octxt, Mailbox mbox, int id) throws ServiceException {
-    return mbox.getCalendarGroups(octxt, SortBy.NAME_ASC).stream()
-            .filter(group -> group.getId() == id).findFirst();
   }
 
   public SearchFolder getSearchFolderById(OperationContext octxt, int searchId)
@@ -9280,7 +9190,7 @@ public class Mailbox implements MailboxStore {
       return getTrashFolder(octxt)
               .getSubfolders(octxt)
               .stream()
-              .filter(Mailbox::isCalendarFolder)
+              .filter(Folder::isCalendar)
               .toList();
   }
 

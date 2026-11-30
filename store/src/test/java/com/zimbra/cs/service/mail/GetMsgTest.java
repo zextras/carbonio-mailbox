@@ -19,6 +19,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.ACL;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
@@ -100,7 +101,7 @@ public class GetMsgTest extends MailboxTestSuite {
 
     Mailbox mbox1 = MailboxManager.getInstance().getMailboxByAccount(acct1);
 
-    Folder calendarFolder = mbox1.getCalendarFolders(null, SortBy.NONE).get(0);
+    Folder calendarFolder = new CalendarFolders(mbox1).getCalendarFolders(null, SortBy.NONE).get(0);
     String fragment = "Some message";
     ZVCalendar calendar = new ZVCalendar();
     calendar.addDescription(desc, null);
@@ -127,7 +128,7 @@ public class GetMsgTest extends MailboxTestSuite {
     invite.setUid(UUID.randomUUID().toString());
 
     AddInviteData inviteData = mbox1.addInvite(null, invite, calendarFolder.getId());
-    calendarFolder = mbox1.getCalendarFolders(null, SortBy.NONE).get(0);
+    calendarFolder = new CalendarFolders(mbox1).getCalendarFolders(null, SortBy.NONE).get(0);
 
     MsgSpec msgSpec =
         new MsgSpec(acct1.getId() + ":" + inviteData.calItemId + "-" + inviteData.invId);
