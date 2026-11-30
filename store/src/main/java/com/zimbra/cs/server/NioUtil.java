@@ -7,14 +7,8 @@ package com.zimbra.cs.server;
 
 import java.nio.ByteBuffer;
 
-import org.apache.mina.core.buffer.IoBuffer;
-
 public final class NioUtil {
-    public static final byte CR = '\r';
-    public static final byte LF = '\n';
-    public static final byte DOT = '.';
-
-    public static final int INITIAL_CAPACITY = 32;
+    private static final int INITIAL_CAPACITY = 32;
 
     /**
      * Ensure that specified buffer has at least enough capacity to accommodate 'minSize' additional bytes, but not more
@@ -43,44 +37,5 @@ public final class NioUtil {
         ByteBuffer tmp = ByteBuffer.allocate(capacity);
         bb.flip();
         return tmp.put(bb);
-    }
-
-    public static ByteBuffer expand(ByteBuffer bb, int minSize) {
-        return expand(bb, minSize, -1);
-    }
-
-    public static String toAsciiString(ByteBuffer bb) {
-        int len = bb.remaining();
-        char[] cs = new char[len];
-        for (int i = 0; i < len; i++) {
-            cs[i] = (char) (bb.get(i) & 0xff);
-        }
-        return new String(cs);
-    }
-
-    public static ByteBuffer toAsciiBytes(String s) {
-        return put(ByteBuffer.allocate(s.length()), s);
-    }
-
-    public static ByteBuffer put(ByteBuffer bb, String s) {
-        bb = expand(bb, s.length());
-        for (int i = 0; i < s.length(); i++) {
-            bb.put(i, (byte) s.charAt(i));
-        }
-        return bb;
-    }
-
-    public static byte[] getBytes(ByteBuffer bb) {
-        if (bb.hasArray() && bb.arrayOffset() == 0 && bb.position() == 0) {
-            byte[] b = bb.array();
-            if (b.length == bb.limit()) return b;
-        }
-        byte[] b = new byte[bb.limit() - bb.position()];
-        bb.duplicate().get(b);
-        return b;
-    }
-
-    public static IoBuffer toIoBuffer(ByteBuffer bb) {
-        return IoBuffer.wrap(bb);
     }
 }
