@@ -2843,7 +2843,7 @@ public class DbMailItem {
         }
       }
 
-      int fid = folderId != null ? folderId : -1;
+      int fid = folderId;
       if (!dumpsterEnabled || fid == Mailbox.ID_FOLDER_DRAFTS) {
         String blobDigest = rs.getString(LEAF_CI_BLOB_DIGEST);
         if (blobDigest != null) {
@@ -2918,7 +2918,7 @@ public class DbMailItem {
           count.increment(0, 0, rs.getLong(3));
         }
 
-        int fid = folderId != null ? folderId : -1;
+        int fid = folderId;
         if (!dumpsterEnabled || fid == Mailbox.ID_FOLDER_DRAFTS) {
           String blobDigest = rs.getString(6);
           if (blobDigest != null) {

@@ -685,9 +685,7 @@ public final class DbSearch {
         if (hasValidLIMIT) {
           sql.append(' ').append("LIMIT " + offset + "," + limit);
         }
-        if (requiresUnion) {
-          sql.append(')');
-        }
+        sql.append(')');
       }
     }
 
