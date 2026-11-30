@@ -684,7 +684,7 @@ public class DavContext {
         begin = dest.lastIndexOf("/", end-1);
         String newName = dest.substring(begin+1, end);
         newName = URLDecoder.decode(newName, StandardCharsets.UTF_8);
-        if (oldName.equals(newName) == false)
+        if (!oldName.equals(newName))
             return newName;
         else
             return null;

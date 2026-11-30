@@ -1580,7 +1580,7 @@ public final class ToXML {
       }
       c.addAttribute(
           MailConstants.E_FRAG,
-          msgsByConv.isEmpty() == false ? msgsByConv.get(0).getFragment() : msgHit.getFragment(),
+          !msgsByConv.isEmpty() ? msgsByConv.get(0).getFragment() : msgHit.getFragment(),
           Element.Disposition.CONTENT);
     }
     if (addFirstHitRecips && msgHit != null) {

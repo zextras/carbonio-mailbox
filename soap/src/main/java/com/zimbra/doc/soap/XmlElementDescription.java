@@ -619,10 +619,6 @@ public class XmlElementDescription implements DescriptionNode, XmlUnit {
     return wrapper;
   }
 
-  public boolean isOptional() {
-    return false;
-  }
-
   public boolean isSingleton() {
     return singleton;
   }

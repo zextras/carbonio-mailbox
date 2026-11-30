@@ -147,7 +147,7 @@ public class AddressObject extends MailItemResource {
     }
 
     private static void populateContactGroupAppleXProps(DavContext ctxt, Contact contact) {
-        if (contact.isContactGroup() == false) {
+        if (!contact.isContactGroup()) {
             return;
         }
         ContactGroup contactGroup = null;

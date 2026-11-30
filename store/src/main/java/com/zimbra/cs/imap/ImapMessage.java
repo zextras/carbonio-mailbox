@@ -726,7 +726,7 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
             int lines = 0, c;
             boolean complete = false;
             while ((c = is.read()) != -1) {
-                if ((complete = (c == '\n')) == true) {
+                if (complete = (c == '\n')) {
                     lines++;
                 }
             }

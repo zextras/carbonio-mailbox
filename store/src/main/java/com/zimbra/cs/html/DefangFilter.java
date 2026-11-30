@@ -841,7 +841,7 @@ public class DefangFilter extends DefaultFilter {
     }
 
     if (aName.equalsIgnoreCase("action")
-        && sameHostFormPostCheck == true
+        && sameHostFormPostCheck
         && this.reqVirtualHost != null) {
       try {
         URL url = new URL(value);

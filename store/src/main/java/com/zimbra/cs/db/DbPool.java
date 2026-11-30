@@ -91,7 +91,7 @@ public class DbPool {
             try {
                 dbconn = this.dataSource.getConnection();
 
-                if (dbconn.getAutoCommit() != false)
+                if (dbconn.getAutoCommit())
                     dbconn.setAutoCommit(false);
 
                 conn = new DbConnection(dbconn, db);

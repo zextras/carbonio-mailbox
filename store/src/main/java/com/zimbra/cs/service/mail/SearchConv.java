@@ -236,7 +236,7 @@ public final class SearchConv extends Search {
                 }
                 else if (expand == ExpandResults.U_OR_FIRST_MSG) {
                     shouldExpand = msg.isUnread();
-                    if (forceExpandFirstMsg == true) {forceExpandFirstMsg = !shouldExpand;}
+                    if (forceExpandFirstMsg) {forceExpandFirstMsg = !shouldExpand;}
                 }
                 else if (expand == ExpandResults.UNREAD_FIRST) {
                     shouldExpand = conv.getUnreadCount() == 0 ? numMatched == 1  : msg.isUnread();
@@ -256,7 +256,7 @@ public final class SearchConv extends Search {
             expandMsgs[i - offset] = shouldExpand;
         }
 
-        if (forceExpandFirstMsg == true || expand == ExpandResults.FIRST_MSG) {expandMsgs[0] = true;}
+        if (forceExpandFirstMsg || expand == ExpandResults.FIRST_MSG) {expandMsgs[0] = true;}
         return expandMsgs;
     }
 

@@ -314,7 +314,7 @@ public abstract class MailItemResource extends DavResource {
         ServiceException se = (ServiceException) e.getCause();
         int id = 0;
         try {
-          if (se.getCode().equals(MailServiceException.ALREADY_EXISTS) == false) throw e;
+          if (!se.getCode().equals(MailServiceException.ALREADY_EXISTS)) throw e;
           else { // get the conflicting item-id
             if (se instanceof SoapFaultException) { // destination belongs other mailbox.
               String itemIdStr = se.getArgumentValue("id");
