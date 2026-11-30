@@ -25,7 +25,7 @@ public class ContactActionHelper extends ItemActionHelper {
             Mailbox mbox, List<Integer> ids, ItemId iidFolder,
             String flags, String[] tags, Color color, ParsedContact pc)
     throws ServiceException {
-        ContactActionHelper ca = new ContactActionHelper(octxt, mbox, zsc.getResponseProtocol(), ids, Op.UPDATE);
+        ContactActionHelper ca = new ContactActionHelper(octxt, mbox, zsc.getResponseProtocol(), ids);
         ca.setIidFolder(iidFolder);
         ca.setFlags(flags);
         ca.setTags(tags);
@@ -44,8 +44,8 @@ public class ContactActionHelper extends ItemActionHelper {
         mParsedContact = pc;
     }
 
-    ContactActionHelper(OperationContext octxt, Mailbox mbox, SoapProtocol responseProto, List<Integer> ids, Op op) throws ServiceException {
-        super(octxt, mbox, responseProto, ids, op, MailItem.Type.CONTACT, true, null);
+    ContactActionHelper(OperationContext octxt, Mailbox mbox, SoapProtocol responseProto, List<Integer> ids) throws ServiceException {
+        super(octxt, mbox, responseProto, ids, Op.UPDATE, MailItem.Type.CONTACT, true, null);
     }
 
     @Override

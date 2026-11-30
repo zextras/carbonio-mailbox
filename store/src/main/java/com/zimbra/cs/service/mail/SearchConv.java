@@ -94,7 +94,6 @@ public final class SearchConv extends Search {
                 Element container = nest ? ToXML.encodeConversationSummary(
                         response, ifmt, octxt, conv, CONVERSATION_FIELD_MASK): response;
                         SearchResponse builder = new SearchResponse(zsc, octxt, container, params);
-                        builder.setAllRead(conv.getUnreadCount() == 0);
                         boolean more = putHits(octxt, ifmt, builder, msgs, results, params, conv);
                         response.addAttribute(MailConstants.A_QUERY_MORE, more);
 

@@ -1142,7 +1142,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
           conversations.add(data.parentId);
         }
       }
-      mMailbox.getItemById(conversations, Type.CONVERSATION);
+      mMailbox.getConversationsById(conversations);
     }
 
     // mark all messages in this folder as read in memory; this implicitly

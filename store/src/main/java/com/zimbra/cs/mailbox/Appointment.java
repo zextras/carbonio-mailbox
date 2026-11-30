@@ -2413,7 +2413,6 @@ public final class Appointment extends MailItem {
                     newInvite,
                     isCancel,
                     !denyPrivateAccess,
-                    true,
                     replaceExceptionBodyWithSeriesBody);
               } else {
                 if (!newInvHasBlobPart)
@@ -2426,7 +2425,6 @@ public final class Appointment extends MailItem {
                     null,
                     isCancel,
                     !denyPrivateAccess,
-                    true,
                     replaceExceptionBodyWithSeriesBody);
               }
               // TIM: modifyBlob will save the metadata for us as a side-effect
@@ -2726,7 +2724,6 @@ public final class Appointment extends MailItem {
      * @param newInv
      * @param isCancel if the method is being called while processing a cancel request
      * @param allowPrivateAccess
-     * @param forceSave if TRUE then this call is guaranteed to save the current metadata state
      * @param replaceExceptionBodyWithSeriesBody if TRUE bodies of exceptions are replaced with series
      *     body for invites in toUpdate list
      * @throws ServiceException
@@ -2739,7 +2736,6 @@ public final class Appointment extends MailItem {
         Invite newInv,
         boolean isCancel,
         boolean allowPrivateAccess,
-        boolean forceSave,
         boolean replaceExceptionBodyWithSeriesBody)
         throws ServiceException {
       // TODO - as an optimization, should check to see if the invite's MM is already in here! (ie
@@ -2762,7 +2758,7 @@ public final class Appointment extends MailItem {
             // just go into create
             createBlob(invPm, newInv);
           } else {
-            if (forceSave) saveMetadata();
+            saveMetadata();
           }
           return;
         }
@@ -2890,14 +2886,14 @@ public final class Appointment extends MailItem {
         }
 
         if (!updated) {
-          if (forceSave) saveMetadata();
+          saveMetadata();
           return;
         }
 
         if (mmp.getCount() == 0) {
           markBlobForDeletion();
           setContent(null, null);
-          if (forceSave) saveMetadata();
+          saveMetadata();
         } else {
           // must call this explicitly or else new part won't be added...
           mm.setContent(mmp);

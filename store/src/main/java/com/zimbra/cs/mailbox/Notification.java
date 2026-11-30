@@ -680,8 +680,8 @@ public class Notification implements LmtpCallback {
         return false;
     }
 
-    private static void failed(String op, String why, String destAddr, String rcptAddr, Message msg, Exception e) {
-        failed(op, why, destAddr, rcptAddr, msg.getId(), e);
+    private static void failed(String why, String destAddr, String rcptAddr, Message msg, Exception e) {
+        failed("notification", why, destAddr, rcptAddr, msg.getId(), e);
     }
 
     private static void failed(String op, String why, String destAddr, String rcptAddr, Integer msgId, Exception e) {
@@ -697,11 +697,11 @@ public class Notification implements LmtpCallback {
     }
 
     private static void nfailed(String why, String destAddr, String rcptAddr, Message msg, Exception e) {
-        failed("notification", why, destAddr, rcptAddr, msg, e);
+        failed(why, destAddr, rcptAddr, msg, e);
     }
 
     private static void nfailed(String why, String destAddr, String rcptAddr, Message msg) {
-        failed("notification", why, destAddr, rcptAddr, msg, null);
+        failed(why, destAddr, rcptAddr, msg, null);
     }
 
     private static void ofailed(String why, String destAddr, String rcptAddr, Integer msgId, Exception e) {

@@ -76,7 +76,6 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
      * @param types   The (optional) set of item types the search returns.
      * @param sort    The (optional) order the results are returned in.
      * @param color   The new folder's color.
-     * @param custom  An optional extra set of client-defined metadata.
      * @perms {@link ACL#RIGHT_INSERT} on the parent folder
      * @throws ServiceException   The following error codes are possible:<ul>
      *    <li><code>mail.CANNOT_CONTAIN</code> - if the target folder
@@ -94,7 +93,7 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
      * @see #validateQuery(String)
      * @see #canContain(byte) */
     static SearchFolder create(int id, String uuid, Folder parent, String name, String query, String types, String sort, int flags,
-            Color color, CustomMetadata custom) throws ServiceException {
+            Color color) throws ServiceException {
         if (parent == null || !parent.canContain(Type.SEARCHFOLDER)) {
             throw MailServiceException.CANNOT_CONTAIN();
         }
@@ -123,7 +122,7 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
         data.setFlags((flags | Flag.toBitmask(Provisioning.getInstance().getAccountByMailbox(mbox).getDefaultFolderFlags())) & Flag.FLAGS_FOLDER);
         data.name = name;
         data.setSubject(name);
-        data.metadata = encodeMetadata(color, 1, 1, custom, query, types, sort);
+        data.metadata = encodeMetadata(color, null, query, types, sort);
         data.contentChanged(mbox);
         ZimbraLog.mailop.info("Adding SearchFolder %s: id=%d, parentId=%d, parentName=%s.",
                 name, data.id, parent.getId(), parent.getName());
@@ -200,9 +199,9 @@ public final class SearchFolder extends Folder implements SearchFolderStore {
         return encodeMetadata(meta, mRGBColor, mMetaVersion, mVersion, mExtendedData, mQuery, mTypes, mSort);
     }
 
-    private static String encodeMetadata(Color color, int metaVersion, int version, CustomMetadata custom, String query, String types, String sort) {
+    private static String encodeMetadata(Color color, CustomMetadata custom, String query, String types, String sort) {
         CustomMetadataList extended = (custom == null ? null : custom.asList());
-        return encodeMetadata(new Metadata(), color, metaVersion, version, extended, query, types, sort).toString();
+        return encodeMetadata(new Metadata(), color, 1, 1, extended, query, types, sort).toString();
     }
 
     static Metadata encodeMetadata(Metadata meta, Color color, int metaVersion, int version, CustomMetadataList extended, String query, String types, String sort) {

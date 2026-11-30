@@ -894,15 +894,9 @@ public class Mailbox implements MailboxStore {
     return sessions;
   }
 
-  boolean hasListeners(Session.Type stype) {
-    if (mListeners.isEmpty()) {
-      return false;
-    } else if (stype == null) {
-      return true;
-    }
-
+  boolean hasSoapListeners() {
     for (Session s : mListeners) {
-      if (s.getType() == stype) {
+      if (s.getType() == Session.Type.SOAP) {
         return true;
       }
     }
@@ -3240,8 +3234,8 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  MailItem[] getItemById(Collection<Integer> ids, MailItem.Type type) throws ServiceException {
-      return getItemById(Ints.toArray(ids), type);
+  MailItem[] getConversationsById(Collection<Integer> ids) throws ServiceException {
+      return getItemById(Ints.toArray(ids), Type.CONVERSATION);
   }
 
   MailItem[] getItemById(int[] ids, MailItem.Type type) throws ServiceException {
@@ -5504,8 +5498,7 @@ public class Mailbox implements MailboxStore {
                       ntags,
                       scid.invite.getUid(),
                       scid.message,
-                      scid.invite,
-                      null);
+                      scid.invite);
             } catch (MailServiceException e) {
               if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                 // bug 49106 - did not find the appointment above in getCalendarItemByUid(), but the
@@ -5908,7 +5901,7 @@ public class Mailbox implements MailboxStore {
       if (calItem == null) {
         // ONLY create an calendar item if this is a REQUEST method...otherwise don't.
         if (inv.getMethod().equals("REQUEST") || inv.getMethod().equals("PUBLISH")) {
-          calItem = createCalendarItem(folderId, 0, null, inv.getUid(), pm, inv, null);
+          calItem = createCalendarItem(folderId, 0, null, inv.getUid(), pm, inv);
         } else {
           return null; // for now, just ignore this Invitation
         }
@@ -8351,11 +8344,10 @@ public class Mailbox implements MailboxStore {
   Appointment createCalendarItem(
       int folderId,
       int flags,
-      Tag.NormalizedTags ntags,
+      NormalizedTags ntags,
       String uid,
       ParsedMessage pm,
-      Invite invite,
-      CustomMetadata custom)
+      Invite invite)
       throws ServiceException {
     // FIXME: assuming that we're in the middle of a AddInvite op
     CreateCalendarItemPlayer redoPlayer =
@@ -8376,7 +8368,7 @@ public class Mailbox implements MailboxStore {
             uid,
             pm,
             invite,
-            custom);
+            null);
 
     if (redoRecorder != null) {
       redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());
@@ -8425,7 +8417,7 @@ public class Mailbox implements MailboxStore {
 
       int flags = 0;
       Contact con =
-          Contact.create(contactId, getFolderById(folderId), mblob, pc, flags, ntags, null);
+          Contact.create(contactId, getFolderById(folderId), mblob, pc, flags, ntags);
       redoRecorder.setContactId(contactId);
 
       index.add(con);
@@ -9490,8 +9482,7 @@ public class Mailbox implements MailboxStore {
               types,
               sort,
               flags,
-              color,
-              null);
+              color);
       redoRecorder.setSearchIdAndUuid(search.getId(), search.getUuid());
       success = true;
       return search;

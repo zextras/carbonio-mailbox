@@ -503,7 +503,7 @@ public class MailboxManager {
         }
       }
       if (oldMaint.isNestedAllowed()) {
-        maint.setNestedAllowed(true);
+        maint.setNestedAllowed();
       }
       maint.removeAllowedThread(Thread.currentThread());
       maintenanceLocks.put(mbox.getAccountId(), maint);
@@ -972,7 +972,7 @@ public class MailboxManager {
     ZimbraLog.mailbox.debug("locking out mailbox for account %s", accountId);
     Mailbox mbox = getMailboxByAccountId(accountId);
     MailboxMaintenance maintenance = beginMaintenance(accountId, mbox.getId());
-    maintenance.setNestedAllowed(true);
+    maintenance.setNestedAllowed();
     maintenance.removeAllowedThread(Thread.currentThread());
     maintenanceLocks.put(mbox.getAccountId(), maintenance);
   }

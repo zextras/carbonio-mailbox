@@ -38,7 +38,6 @@ import com.zimbra.cs.mailbox.MailItem.CustomMetadata.CustomMetadataList;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.session.PendingModifications;
 import com.zimbra.cs.session.PendingModifications.Change;
-import com.zimbra.cs.session.Session;
 import com.zimbra.cs.store.MailboxBlob;
 import com.zimbra.cs.store.StagedBlob;
 import com.zimbra.cs.store.StoreManager;
@@ -2888,7 +2887,7 @@ public abstract sealed class MailItem
 
     ZimbraLog.mailop.info("moving " + getMailopContext(this) + " to " + getMailopContext(target));
     DbMailItem.setFolder(this, target);
-    folderChanged(target, 0);
+    folderChanged(target);
   }
 
   /**
@@ -2896,16 +2895,15 @@ public abstract sealed class MailItem
    * {@link Folder}. Does <u>not</u> persist those changes to the database.
    *
    * @param newFolder The folder the item is being moved to.
-   * @param imapId The new IMAP ID for the item after the operation.
    * @throws ServiceException if we're not in a transaction
    */
-  void folderChanged(Folder newFolder, int imapId) throws ServiceException {
+  void folderChanged(Folder newFolder) throws ServiceException {
     if (mData.folderId == newFolder.getId()) {
       return;
     }
     markItemModified(Change.FOLDER);
     mData.folderId = newFolder.getId();
-    mData.imapId = mMailbox.isTrackingImap() ? imapId : mData.imapId;
+    mData.imapId = mMailbox.isTrackingImap() ? 0 : mData.imapId;
     metadataChanged();
   }
 
@@ -3199,8 +3197,8 @@ public abstract sealed class MailItem
         mbox.purge(Type.CONVERSATION);
         // if there are SOAP listeners, instantiate all modified conversations for notification
         // purposes
-        if (mbox.hasListeners(Session.Type.SOAP)) {
-          for (MailItem conv : mbox.getItemById(info.modifiedIds, Type.CONVERSATION)) {
+        if (mbox.hasSoapListeners()) {
+          for (MailItem conv : mbox.getConversationsById(info.modifiedIds)) {
             ((Conversation) conv).getSenderList();
           }
         }

@@ -11,7 +11,6 @@ import java.util.Collections;
 import java.util.List;
 
 import com.zimbra.common.service.ServiceException;
-import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata.CustomMetadataList;
 import com.zimbra.cs.session.PendingModifications.Change;
@@ -87,7 +86,7 @@ public final class VirtualConversation extends Conversation {
         data.unreadCount = msg.getUnreadCount();
         data.setFlags(msg.getInternalFlagBitmask());
         data.setTags(new Tag.NormalizedTags(msg.getTags()));
-        data.metadata = encodeMetadata(DEFAULT_COLOR_RGB, 1, 1, extended, new SenderList(msg));
+        data.metadata = encodeMetadata(extended, new SenderList(msg));
         return data;
     }
 

@@ -245,7 +245,6 @@ public abstract class CalendarRequest extends MailDocumentHandler {
       Mailbox mbox,
       CalSendData csd,
       Element response,
-      boolean updateOwnAppointment,
       boolean forceSend,
       MailSendQueue sendQueue)
       throws ServiceException {
@@ -257,7 +256,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
         mbox,
         csd,
         response,
-        updateOwnAppointment,
+        true,
         forceSend,
         sendQueue,
         false);
@@ -315,33 +314,7 @@ public abstract class CalendarRequest extends MailDocumentHandler {
       MailSendQueue sendQueue)
       throws ServiceException {
     return sendCalendarMessageInternal(
-        zsc, octxt, apptFolderId, acct, mbox, csd, null, cancelOwnAppointment, true, sendQueue);
-  }
-
-  private static Element sendCalendarMessageInternal(
-      ZimbraSoapContext zsc,
-      OperationContext octxt,
-      int apptFolderId,
-      Account acct,
-      Mailbox mbox,
-      CalSendData csd,
-      Element response,
-      boolean updateOwnAppointment,
-      boolean forceSend,
-      MailSendQueue sendQueue)
-      throws ServiceException {
-    return sendCalendarMessageInternal(
-        zsc,
-        octxt,
-        apptFolderId,
-        acct,
-        mbox,
-        csd,
-        response,
-        updateOwnAppointment,
-        forceSend,
-        sendQueue,
-        false);
+        zsc, octxt, apptFolderId, acct, mbox, csd, null, cancelOwnAppointment, true, sendQueue, false);
   }
 
   /**

@@ -311,7 +311,7 @@ public class PublicICalServlet extends ZimbraServlet {
     }
 
     static boolean checkBlankOrNull(HttpServletResponse resp, String field, String value) throws IOException {
-        if (value == null || value.equals("")) { 
+        if (value == null || value.isEmpty()) {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, field + " required");
             return true;
         } else {
