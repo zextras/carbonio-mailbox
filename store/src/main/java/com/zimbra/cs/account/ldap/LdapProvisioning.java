@@ -1248,15 +1248,6 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
         // It doesn't matter if the additionalObjectClasses already contains object classes
         // added by the getAccountObjectClasses(this, true).  When additional object classes
         // are added to the set, duplicated once will only appear once.
-        //
-        //
-        // The "restoring" flag is ignored in this path.
-        // When restoring a calendar a resource, the restoring code:
-        //     - always calls createAccount, not createCalendarResource
-        //     - always pass null for additionalObjectClasses
-        //     - like restoring an account, it will call modifyAttrs after the
-        //       entry is created, any object classes in the backed up data
-        //       will be in the attr map passed to modifyAttrs.
         ocs = LdapObjectClass.getAccountObjectClasses(this, true);
         Collections.addAll(ocs, additionalObjectClasses);
       }
@@ -3932,14 +3923,8 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   }
 
   private Server getServerByNameInternal(String name) throws ServiceException {
-    return getServerByName(name, false);
-  }
-
-  private Server getServerByName(String name, boolean nocache) throws ServiceException {
-    if (!nocache) {
-      Server s = serverCache.getByName(name);
-      if (s != null) return s;
-    }
+    Server cached = serverCache.getByName(name);
+    if (cached != null) return cached;
 
     try {
       String dn = mDIT.serverNameToDN(name);
@@ -5680,13 +5665,7 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   @Override
   public void changePassword(Account acct, String currentPassword, String newPassword)
       throws ServiceException {
-    changePassword(acct, currentPassword, newPassword, false);
-  }
-
-  private void changePassword(
-      Account acct, String currentPassword, String newPassword, boolean dryRun)
-      throws ServiceException {
-    this.changePassword(acct, currentPassword, newPassword, dryRun, null);
+    changePassword(acct, currentPassword, newPassword, false, null);
   }
 
   @Override
@@ -6888,17 +6867,6 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   public SearchGalResult searchGal(
       Domain d, String n, GalSearchType type, GalMode galMode, String token)
       throws ServiceException {
-    return searchGal(d, n, type, galMode, token, null);
-  }
-
-  private SearchGalResult searchGal(
-      Domain d,
-      String n,
-      GalSearchType type,
-      GalMode galMode,
-      String token,
-      GalContact.Visitor visitor)
-      throws ServiceException {
     GalOp galOp = token != null ? GalOp.sync : GalOp.search;
     // escape user-supplied string
     n = LdapUtil.escapeSearchFilterArg(n);
@@ -6908,7 +6876,7 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
             ? 0
             : d.getIntAttr(Provisioning.A_zimbraGalMaxResults, DEFAULT_GAL_MAX_RESULTS);
     if (type == GalSearchType.resource)
-      return searchResourcesGal(d, n, maxResults, token, galOp, visitor);
+      return searchResourcesGal(d, n, maxResults, token, galOp, null);
     else if (type == GalSearchType.group)
       return searchGroupsGal(d, n, maxResults, galOp);
 
@@ -6916,28 +6884,28 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
         galMode != null ? galMode : GalMode.fromString(d.getAttr(Provisioning.A_zimbraGalMode));
     SearchGalResult results = null;
     if (mode == null || mode == GalMode.zimbra) {
-      results = searchZimbraGal(d, n, maxResults, token, galOp, visitor);
+      results = searchZimbraGal(d, n, maxResults, token, galOp, null);
     } else if (mode == GalMode.ldap) {
-      results = searchLdapGal(d, n, maxResults, token, galOp, visitor);
+      results = searchLdapGal(d, n, maxResults, token, galOp, null);
     } else if (mode == GalMode.both) {
-      results = searchZimbraGal(d, n, maxResults / 2, token, galOp, visitor);
-      SearchGalResult ldapResults = searchLdapGal(d, n, maxResults / 2, token, galOp, visitor);
+      results = searchZimbraGal(d, n, maxResults / 2, token, galOp, null);
+      SearchGalResult ldapResults = searchLdapGal(d, n, maxResults / 2, token, galOp, null);
       if (ldapResults != null) {
         results.addMatches(ldapResults);
         results.setToken(LdapUtil.getLaterTimestamp(results.getToken(), ldapResults.getToken()));
       }
     } else {
-      results = searchZimbraGal(d, n, maxResults, token, galOp, visitor);
+      results = searchZimbraGal(d, n, maxResults, token, galOp, null);
     }
     if (results == null)
-      results = SearchGalResult.newSearchGalResult(visitor); // should really not be null by now
+      results = SearchGalResult.newSearchGalResult(null); // should really not be null by now
 
     if (type == GalSearchType.all) {
       SearchGalResult resourceResults = null;
-      if (maxResults == 0) resourceResults = searchResourcesGal(d, n, 0, token, galOp, visitor);
+      if (maxResults == 0) resourceResults = searchResourcesGal(d, n, 0, token, galOp, null);
       else {
         int room = maxResults - results.getNumMatches();
-        if (room > 0) resourceResults = searchResourcesGal(d, n, room, token, galOp, visitor);
+        if (room > 0) resourceResults = searchResourcesGal(d, n, room, token, galOp, null);
       }
       if (resourceResults != null) {
         results.addMatches(resourceResults);
@@ -7374,12 +7342,6 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   public Identity createIdentity(
       Account account, String identityName, Map<String, Object> identityAttrs)
       throws ServiceException {
-    return createIdentity(account, identityName, identityAttrs, false);
-  }
-
-  private Identity createIdentity(
-      Account account, String identityName, Map<String, Object> identityAttrs, boolean restoring)
-      throws ServiceException {
     removeAttrIgnoreCase("objectclass", identityAttrs);
     validateIdentityAttrs(identityAttrs);
 
@@ -7397,9 +7359,8 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
 
     account.setCachedData(IDENTITY_LIST_CACHE_KEY, null);
 
-    boolean checkImmutable = !restoring;
     CallbackContext callbackContext = new CallbackContext(CallbackContext.Op.CREATE);
-    LdapAttributeCallbackHelper.get(StoreAttributeManager.getInstance()).preModify(identityAttrs, null, callbackContext, checkImmutable);
+    LdapAttributeCallbackHelper.get(StoreAttributeManager.getInstance()).preModify(identityAttrs, null, callbackContext, true);
 
     ZLdapContext zlc = null;
     try {
@@ -7645,12 +7606,6 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   public Signature createSignature(
       Account account, String signatureName, Map<String, Object> signatureAttrs)
       throws ServiceException {
-    return createSignature(account, signatureName, signatureAttrs, false);
-  }
-
-  private Signature createSignature(
-      Account account, String signatureName, Map<String, Object> signatureAttrs, boolean restoring)
-      throws ServiceException {
     signatureName = signatureName.trim();
     removeAttrIgnoreCase("objectclass", signatureAttrs);
     validateSignatureAttrs(signatureAttrs);
@@ -7693,11 +7648,10 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
 
     account.setCachedData(SIGNATURE_LIST_CACHE_KEY, null);
 
-    boolean checkImmutable = !restoring;
     CallbackContext callbackContext = new CallbackContext(CallbackContext.Op.CREATE);
     callbackContext.setData(
         DataKey.MAX_SIGNATURE_LEN, String.valueOf(account.getMailSignatureMaxLength()));
-    LdapAttributeCallbackHelper.get(StoreAttributeManager.getInstance()).preModify(signatureAttrs, null, callbackContext, checkImmutable);
+    LdapAttributeCallbackHelper.get(StoreAttributeManager.getInstance()).preModify(signatureAttrs, null, callbackContext, true);
 
     if (signatureId == null) {
       signatureId = LdapUtil.generateUUID();
@@ -8023,21 +7977,10 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   @Override
   public DataSource createDataSource(
       Account account,
-      DataSourceType type,
-      String dataSourceName,
-      Map<String, Object> attrs,
-      boolean passwdAlreadyEncrypted)
-      throws ServiceException {
-    return createDataSource(account, type, dataSourceName, attrs, passwdAlreadyEncrypted, false);
-  }
-
-  private DataSource createDataSource(
-      Account account,
       DataSourceType dsType,
       String dsName,
       Map<String, Object> dataSourceAttrs,
-      boolean passwdAlreadyEncrypted,
-      boolean restoring)
+      boolean passwdAlreadyEncrypted)
       throws ServiceException {
     removeAttrIgnoreCase("objectclass", dataSourceAttrs);
     LdapEntry ldapEntry =
@@ -8057,10 +8000,9 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
 
     account.setCachedData(DATA_SOURCE_LIST_CACHE_KEY, null);
 
-    boolean checkImmutable = !restoring;
     CallbackContext callbackContext = new CallbackContext(CallbackContext.Op.CREATE);
     LdapAttributeCallbackHelper.get(StoreAttributeManager.getInstance())
-        .preModify(dataSourceAttrs, null, callbackContext, checkImmutable);
+        .preModify(dataSourceAttrs, null, callbackContext, true);
 
     ZLdapContext zlc = null;
     try {
