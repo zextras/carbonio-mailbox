@@ -275,18 +275,6 @@ public final class AdminConstants {
   public static final String E_DELETE_DATA_SOURCE_REQUEST = "DeleteDataSourceRequest";
   public static final String E_DELETE_DATA_SOURCE_RESPONSE = "DeleteDataSourceResponse";
 
-  // calendar time zone fixup
-  public static final String E_FIX_CALENDAR_TZ_REQUEST = "FixCalendarTZRequest";
-  public static final String E_FIX_CALENDAR_TZ_RESPONSE = "FixCalendarTZResponse";
-
-  // calendar item end time fixup
-  public static final String E_FIX_CALENDAR_END_TIME_REQUEST = "FixCalendarEndTimeRequest";
-  public static final String E_FIX_CALENDAR_END_TIME_RESPONSE = "FixCalendarEndTimeResponse";
-
-  // calendar item priority fixup
-  public static final String E_FIX_CALENDAR_PRIORITY_REQUEST = "FixCalendarPriorityRequest";
-  public static final String E_FIX_CALENDAR_PRIORITY_RESPONSE = "FixCalendarPriorityResponse";
-
   // Admin saved searches
 
   public static final String E_CHECK_DIRECTORY_REQUEST = "CheckDirectoryRequest";
@@ -770,24 +758,6 @@ public final class AdminConstants {
   public static final QName DELETE_DATA_SOURCE_RESPONSE =
       QName.get(E_DELETE_DATA_SOURCE_RESPONSE, NAMESPACE);
 
-  // calendar time zone fixup
-  public static final QName FIX_CALENDAR_TZ_REQUEST =
-      QName.get(E_FIX_CALENDAR_TZ_REQUEST, NAMESPACE);
-  public static final QName FIX_CALENDAR_TZ_RESPONSE =
-      QName.get(E_FIX_CALENDAR_TZ_RESPONSE, NAMESPACE);
-
-  // calendar item end time fixup
-  public static final QName FIX_CALENDAR_END_TIME_REQUEST =
-      QName.get(E_FIX_CALENDAR_END_TIME_REQUEST, NAMESPACE);
-  public static final QName FIX_CALENDAR_END_TIME_RESPONSE =
-      QName.get(E_FIX_CALENDAR_END_TIME_RESPONSE, NAMESPACE);
-
-  // calendar item priority fixup
-  public static final QName FIX_CALENDAR_PRIORITY_REQUEST =
-      QName.get(E_FIX_CALENDAR_PRIORITY_REQUEST, NAMESPACE);
-  public static final QName FIX_CALENDAR_PRIORITY_RESPONSE =
-      QName.get(E_FIX_CALENDAR_PRIORITY_RESPONSE, NAMESPACE);
-
   // Admin saved searches
 
   public static final QName CHECK_DIRECTORY_REQUEST =
@@ -1182,9 +1152,6 @@ public final class AdminConstants {
 
   public static final String E_TEST = "test";
 
-  public static final String A_TZFIXUP_AFTER = "after";
-  public static final String A_TZFIXUP_SYNC = "sync";
-
   // Account loggers
   public static final String E_LOGGER = "logger";
   public static final String E_ACCOUNT_LOGGER = "accountLogger";
@@ -1281,26 +1248,6 @@ public final class AdminConstants {
   public static final String A_ALLSERVERS = "allServers";
 
   public static final String A_OPERATION = "op";
-  // XmlFixupRules (FixCalenderTZ)
-  public static final String E_TZFIXUP = "tzfixup";
-  public static final String E_FIXUP_RULE = "fixupRule";
-  public static final String E_ANY = "any";
-  public static final String E_TZID = "tzid";
-  public static final String E_NON_DST = "nonDst";
-  public static final String E_RULES = "rules";
-  public static final String E_DATES = "dates";
-  public static final String E_STANDARD = "standard";
-  public static final String E_DAYLIGHT = "daylight";
-  public static final String E_REPLACE = "replace";
-  public static final String E_TOUCH = "touch";
-  public static final String E_WELL_KNOWN_TZ = "wellKnownTz";
-
-  public static final String A_STDOFF = "stdoff";
-  public static final String A_DAYOFF = "dayoff";
-  public static final String A_MON = "mon";
-  public static final String A_WEEK = "week";
-  public static final String A_WKDAY = "wkday";
-  public static final String A_MDAY = "mday";
 
   // ZimbraLicenseExtenstion LicenseService and LicenseAdminService
   public static final String A_ATTACHMENT_ID = "aid";
