@@ -596,8 +596,8 @@ public abstract class ImapRequest {
         return new Base64().decode(encoded.toString().getBytes(Charsets.US_ASCII));
     }
 
-    protected String readSequence(boolean specialsOK) throws ImapParseException {
-        return validateSequence(readContent(SEQUENCE_CHARS), specialsOK);
+    protected String readSequenceWithoutSpecials() throws ImapParseException {
+        return validateSequence(readContent(SEQUENCE_CHARS), false);
     }
 
     protected String readSequence() throws ImapParseException {

@@ -3588,11 +3588,6 @@ public class DbMailItem {
     return constructItem(rs, 0, fromDumpster);
   }
 
-  static UnderlyingData constructItem(ResultSet rs, int offset)
-      throws SQLException, ServiceException {
-    return constructItem(rs, offset, false);
-  }
-
   static UnderlyingData constructItem(ResultSet rs, int offset, boolean fromDumpster)
       throws SQLException, ServiceException {
     UnderlyingData data = new UnderlyingData();
@@ -4031,7 +4026,7 @@ public class DbMailItem {
             null);
       }
 
-      UnderlyingData dbdata = constructItem(rs, 1);
+      UnderlyingData dbdata = constructItem(rs, 1, false);
       String dbsender = rs.getString(1);
 
       String dataBlobDigest = data.getBlobDigest(), dbdataBlobDigest = dbdata.getBlobDigest();

@@ -220,31 +220,6 @@ public abstract class CalendarRequest extends MailDocumentHandler {
       Mailbox mbox,
       CalSendData csd,
       Element response,
-      MailSendQueue sendQueue,
-      boolean updatePrevFolders)
-      throws ServiceException {
-    return sendCalendarMessage(
-        zsc,
-        octxt,
-        apptFolderId,
-        acct,
-        mbox,
-        csd,
-        response,
-        true,
-        true,
-        sendQueue,
-        updatePrevFolders);
-  }
-
-  protected static Element sendCalendarMessage(
-      ZimbraSoapContext zsc,
-      OperationContext octxt,
-      int apptFolderId,
-      Account acct,
-      Mailbox mbox,
-      CalSendData csd,
-      Element response,
       boolean forceSend,
       MailSendQueue sendQueue)
       throws ServiceException {

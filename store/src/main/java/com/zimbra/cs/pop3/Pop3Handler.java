@@ -358,8 +358,8 @@ abstract class Pop3Handler {
     sendResponse("+OK", response, true);
   }
 
-  private void sendOK(String response, boolean flush) throws IOException {
-    sendResponse("+OK", response, flush);
+  private void sendOKWithoutFlush(String response) throws IOException {
+    sendResponse("+OK", response, false);
   }
 
   void sendContinuation(String s) throws IOException {
@@ -653,7 +653,7 @@ abstract class Pop3Handler {
       Pop3Message pm = mailbox.getPop3Msg(msg);
       sendOK(msg + " " + pm.getSize());
     } else {
-      sendOK(mailbox.getNumMessages() + " messages", false);
+      sendOKWithoutFlush(mailbox.getNumMessages() + " messages");
       int totNumMsgs = mailbox.getTotalNumMessages();
       for (int n = 0; n < totNumMsgs; n++) {
         Pop3Message pm = mailbox.getMsg(n);
@@ -673,7 +673,7 @@ abstract class Pop3Handler {
       Pop3Message pm = mailbox.getPop3Msg(msg);
       sendOK(msg + " " + pm.getId() + "." + pm.getDigest());
     } else {
-      sendOK(mailbox.getNumMessages() + " messages", false);
+      sendOKWithoutFlush(mailbox.getNumMessages() + " messages");
       int totNumMsgs = mailbox.getTotalNumMessages();
       for (int n = 0; n < totNumMsgs; n++) {
         Pop3Message pm = mailbox.getMsg(n);
@@ -704,7 +704,7 @@ abstract class Pop3Handler {
     InputStream is = null;
     try {
       is = m.getContentStream();
-      sendOK("message follows", false);
+      sendOKWithoutFlush("message follows");
       sendMessage(is, Integer.MAX_VALUE);
     } finally {
       ByteUtil.closeStream(is);
@@ -733,7 +733,7 @@ abstract class Pop3Handler {
     InputStream is = null;
     try {
       is = m.getContentStream();
-      sendOK("message top follows", false);
+      sendOKWithoutFlush("message top follows");
       sendMessage(is, n);
     } finally {
       ByteUtil.closeStream(is);
@@ -755,7 +755,7 @@ abstract class Pop3Handler {
   private void doCAPA() throws IOException {
     // [SASL]       RFC 5034: POP3 Simple Authentication and Security Layer (SASL) Authentication
     // Mechanism
-    sendOK("Capability list follows", false);
+    sendOKWithoutFlush("Capability list follows");
     sendLine("TOP", false);
     sendLine("USER", false);
     sendLine("UIDL", false);

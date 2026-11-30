@@ -1073,16 +1073,16 @@ public abstract class ImapHandler {
         if (req.peekChar() == ' ') {
             req.skipSpace();
             if (req.peekChar() != '(') {
-                qri.knownUIDs = req.readSequence(false);
+                qri.knownUIDs = req.readSequenceWithoutSpecials();
             }
             if (qri.knownUIDs == null || req.peekChar() == ' ') {
                 if (qri.knownUIDs != null) {
                     req.skipSpace();
                 }
                 req.skipChar('(');
-                qri.seqMilestones = req.readSequence(false);
+                qri.seqMilestones = req.readSequenceWithoutSpecials();
                 req.skipSpace();
-                qri.uidMilestones = req.readSequence(false);
+                qri.uidMilestones = req.readSequenceWithoutSpecials();
                 req.skipChar(')');
             }
         }
@@ -4552,7 +4552,7 @@ public abstract class ImapHandler {
     }
 
     protected void sendIdleUntagged() throws IOException {
-        sendUntagged("NOOP", true);
+        sendUntaggedAndFlush("NOOP");
     }
 
     protected void sendOK(String tag, String response) throws IOException {
@@ -4585,8 +4585,8 @@ public abstract class ImapHandler {
         sendResponse("*", response, false);
     }
 
-    protected void sendUntagged(String response, boolean flush) throws IOException {
-        sendResponse("*", response, flush);
+    protected void sendUntaggedAndFlush(String response) throws IOException {
+        sendResponse("*", response, true);
     }
 
     protected void sendContinuation(String response) throws IOException {
@@ -4594,7 +4594,7 @@ public abstract class ImapHandler {
     }
 
     protected void sendGreeting() throws IOException {
-        sendUntagged("OK " + config.getGreeting(), true);
+        sendUntaggedAndFlush("OK " + config.getGreeting());
     }
 
     protected void sendBYE() {
@@ -4603,7 +4603,7 @@ public abstract class ImapHandler {
 
     protected void sendBYE(String msg) {
         try {
-            sendUntagged("BYE " + msg, true);
+            sendUntaggedAndFlush("BYE " + msg);
         } catch (IOException e) {
         }
         goodbyeSent = true;

@@ -454,8 +454,10 @@ public class SendInviteReply extends CalendarRequest {
                 mbox,
                 csd,
                 response,
+                true,
+                true,
                 sendQueue,
-                true /*set previous folder*/);
+                true);
           } else {
             sendCalendarMessage(zsc, octxt, apptFolderId, acct, mbox, csd, response, sendQueue);
           }
