@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -147,7 +148,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 	}
 
 	private static List<Appointment> getCalendarAppointments(Account userB) throws ServiceException {
-		return mailboxManager.getMailboxByAccount(userB)
+		return new MailboxCalendar(mailboxManager.getMailboxByAccount(userB))
 				.getCalendarItems(null, getFirstCalendar(userB).getFolderId());
 	}
 

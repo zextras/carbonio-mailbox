@@ -18,6 +18,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.OperationContextData;
 import com.zimbra.cs.mailbox.Tag;
@@ -298,7 +299,7 @@ public class Sync extends MailDocumentHandler {
       throws ServiceException {
     if (calendarStart > 0 && !Collections.disjoint(idlist.types(), CALENDAR_TYPES)) {
       idlist =
-          mbox.listCalendarItemsForRange(
+          new MailboxCalendar(mbox).listCalendarItemsForRange(
               octxt, calendarStart, -1, folder.getId());
     }
     initialItemSync(f, MailConstants.E_APPOINTMENT, idlist.getIds(MailItem.Type.APPOINTMENT));

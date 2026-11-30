@@ -42,6 +42,7 @@ import com.zimbra.cs.mailbox.MailServiceException.ExportPeriodNotSpecifiedExcept
 import com.zimbra.cs.mailbox.MailServiceException.ExportPeriodTooLongException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxMaintenance;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -758,7 +759,7 @@ public abstract class ArchiveFormatter extends Formatter {
             new OperationContext(context.getAuthAccount(), context.isUsingAdminPrivileges());
         StringWriter writer = new StringWriter();
         calItems.add((Appointment) mi);
-        context.targetMailbox.writeICalendarForCalendarItems(
+        new MailboxCalendar(context.targetMailbox).writeICalendarForCalendarItems(
             writer, octxt, calItems, useOutlookCompatMode, true, needAppleICalHacks, true);
         data = writer.toString().getBytes(charsetEncoder.charset());
       } else if (mi instanceof Contact) {

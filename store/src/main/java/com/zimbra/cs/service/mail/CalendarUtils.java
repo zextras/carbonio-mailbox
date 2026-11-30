@@ -42,6 +42,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Alarm;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -1612,7 +1613,7 @@ public class CalendarUtils {
 
       if (folder.getDefaultView() == MailItem.Type.APPOINTMENT) {
         idlist =
-            mbox.listCalendarItemsForRange(null, -1, -1, folder.getId());
+            new MailboxCalendar(mbox).listCalendarItemsForRange(null, -1, -1, folder.getId());
         targetId = Mailbox.ID_FOLDER_CALENDAR;
         type = MailItem.Type.APPOINTMENT;
       } else {

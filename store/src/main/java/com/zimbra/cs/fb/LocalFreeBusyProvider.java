@@ -25,6 +25,7 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.cache.CalSummaryCache.CalendarDataResult;
@@ -79,10 +80,10 @@ public class LocalFreeBusyProvider {
 
         List<CalendarDataResult> calDataResultList;
         if (folder == FreeBusyQuery.CALENDAR_FOLDER_ALL) {
-            calDataResultList = mbox.getAllCalendarsSummaryForRange(null, start, end);
+            calDataResultList = new MailboxCalendar(mbox).getAllCalendarsSummaryForRange(null, start, end);
         } else {
             calDataResultList = new ArrayList<>(1);
-            calDataResultList.add(mbox.getCalendarSummaryForRange(null, folder, start, end));
+            calDataResultList.add(new MailboxCalendar(mbox).getCalendarSummaryForRange(null, folder, start, end));
         }
         for (CalendarDataResult result : calDataResultList) {
             int folderId = result.data.getFolderId();

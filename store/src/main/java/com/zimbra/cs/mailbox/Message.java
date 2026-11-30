@@ -747,7 +747,7 @@ public final class Message extends MailItem {
           Provisioning prov = Provisioning.getInstance();
           Account ownerAcct = prov.get(AccountBy.name, headerVal);
           remoteCalendarItem =
-              mMailbox.getRemoteCalItemByUID(ownerAcct, invite.getUid(), true, false);
+              new MailboxCalendar(mMailbox).getRemoteCalItemByUID(ownerAcct, invite.getUid(), true, false);
         }
       }
     } catch (ServiceException e) {
@@ -1272,7 +1272,7 @@ public final class Message extends MailItem {
         Provisioning prov = Provisioning.getInstance();
         Account ownerAcct = prov.get(AccountBy.name, calendarIntendedFor);
         com.zimbra.soap.mail.type.CalendarItemInfo cii =
-            getMailbox().getRemoteCalItemByUID(ownerAcct, cur.getUid(), false, false);
+            new MailboxCalendar(getMailbox()).getRemoteCalItemByUID(ownerAcct, cur.getUid(), false, false);
         CalendarItemInfo info;
         if (cii == null) {
           info =
