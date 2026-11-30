@@ -9148,7 +9148,7 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
   private Group getGroupById(
       String zimbraId, boolean basicAttrsOnly, boolean loadFromMaster)
       throws ServiceException {
-    return getGroupByQuery(filterFactory.groupById(zimbraId), null, basicAttrsOnly, loadFromMaster);
+    return getGroupByQuery(filterFactory.groupById(zimbraId), basicAttrsOnly, loadFromMaster);
   }
 
   private Group getGroupByName(
@@ -9156,17 +9156,17 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
       throws ServiceException {
     groupAddress = IDNUtil.toAsciiEmail(groupAddress);
     return getGroupByQuery(
-        filterFactory.groupByName(groupAddress), null, basicAttrsOnly, loadFromMaster);
+        filterFactory.groupByName(groupAddress), basicAttrsOnly, loadFromMaster);
   }
 
   private Group getGroupByQuery(
-      ZLdapFilter filter, ZLdapContext initZlc, boolean basicAttrsOnly, boolean loadFromMaster)
+      ZLdapFilter filter, boolean basicAttrsOnly, boolean loadFromMaster)
       throws ServiceException {
     try {
       String[] returnAttrs = basicAttrsOnly ? BASIC_GROUP_ATTRS : null;
       ZSearchResultEntry sr =
           helper.searchForEntry(
-              mDIT.mailBranchBaseDN(), filter, initZlc, loadFromMaster, returnAttrs);
+              mDIT.mailBranchBaseDN(), filter, null, loadFromMaster, returnAttrs);
       if (sr != null) {
         ZAttributes attrs = sr.getAttributes();
         List<String> objectclass =
@@ -9176,7 +9176,7 @@ public class LdapProvisioning extends LdapProv implements CacheAwareProvisioning
         if (objectclass.contains(AttributeClass.OC_zimbraDistributionList)) {
           grp = makeDistributionList(sr.getDN(), attrs, basicAttrsOnly);
         } else if (objectclass.contains(AttributeClass.OC_zimbraGroup)) {
-          grp = makeDynamicGroup(initZlc, sr.getDN(), attrs);
+          grp = makeDynamicGroup(null, sr.getDN(), attrs);
         }
         return grp;
       }
