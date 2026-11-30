@@ -599,9 +599,7 @@ public class ProvUtil implements HttpDebugListener, ProvUtilDumperOptions {
 
     String safeguarded_attrs_prop = LC.get("zmprov_safeguarded_attrs");
     Set<String> safeguarded_attrs =
-        safeguarded_attrs_prop == null
-            ? Sets.newHashSet()
-            : Sets.newHashSet(safeguarded_attrs_prop.toLowerCase().split(","));
+        Sets.newHashSet(safeguarded_attrs_prop.toLowerCase().split(","));
     Multiset<String> multiValAttrsToCheck = HashMultiset.create();
 
     for (int i = offset; i < args.length; i += 2) {
