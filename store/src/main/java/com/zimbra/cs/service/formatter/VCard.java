@@ -753,11 +753,9 @@ public class VCard {
                             // We want just the subtype, ignoring any name etc
                             try {
                                 ContentType ct = new ContentType(attach.getContentType());
-                                if (ct != null) {
-                                    String subType = ct.getSubType();
-                                    if (!Strings.isNullOrEmpty(subType)) {
-                                        field += ";TYPE=" + ct.getSubType().toUpperCase();
-                                    }
+                                String subType = ct.getSubType();
+                                if (!Strings.isNullOrEmpty(subType)) {
+                                    field += ";TYPE=" + ct.getSubType().toUpperCase();
                                 }
                             } catch (ParseException e) {
                             }

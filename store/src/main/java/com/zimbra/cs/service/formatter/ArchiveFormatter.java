@@ -452,7 +452,7 @@ public abstract class ArchiveFormatter extends Formatter {
           calendarQuery = calendarQuery + " appt-end:<" + context.getEndTime();
         }
 
-        if (query == null || query.equals("")) {
+        if (query.equals("")) {
           SortPath sp = new SortPath();
 
           for (MailItem.Type type : sysTypes) {
@@ -1357,7 +1357,7 @@ public abstract class ArchiveFormatter extends Formatter {
             Invite[] invs = ci.getInvites();
             MimeMessage mm;
 
-            if (invs != null && invs.length > 0) {
+            if (invs.length > 0) {
               defScid.invite = invs[0];
               if (blobMimeMsgMap != null
                   && (mm = blobMimeMsgMap.get(defScid.invite.getMailItemId())) != null) {
@@ -1793,8 +1793,7 @@ public abstract class ArchiveFormatter extends Formatter {
           } else {
             List<VCard> cards = VCard.parseVCard(new String(readArchiveEntry(ais, aie), UTF8));
 
-            if (cards == null
-                || cards.size() == 0
+            if (cards.size() == 0
                 || (cards.size() == 1 && cards.get(0).fields.isEmpty())) {
               addError(errs, FormatterServiceException.MISSING_VCARD_FIELDS(name));
               return;
