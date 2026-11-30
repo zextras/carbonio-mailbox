@@ -47,8 +47,8 @@ public class PublicICalServlet extends ZimbraServlet {
         	return;
         }
         pathInfo = pathInfo.toLowerCase();
-        boolean isReply = pathInfo != null && pathInfo.endsWith("reply");
-        boolean isFreeBusy = pathInfo != null && pathInfo.endsWith("freebusy.ifb");
+        boolean isReply = pathInfo.endsWith("reply");
+        boolean isFreeBusy = pathInfo.endsWith("freebusy.ifb");
 
         if (isReply) {
             doReply(req, resp);
