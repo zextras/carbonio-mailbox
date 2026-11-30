@@ -86,7 +86,7 @@ public class TimeZoneFixupRules {
             if (os1 == null) {
                 return os2 == null;
             } else if (os2 == null) {
-                return os1 == null;
+                return false;
             }
 
             if (os1.getMonth() != os2.getMonth())
