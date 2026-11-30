@@ -619,7 +619,7 @@ public abstract class ImapHandler {
             case 'I':
                 if (command.equals("ID") && extensionEnabled("ID")) {
                     req.skipSpace();
-                    Map<String, String> params = req.readParameters(true);
+                    Map<String, String> params = req.readParameters();
                     checkEOF(tag, req);
                     return doID(tag, params);
                 } else if (command.equals("IDLE") && extensionEnabled("IDLE")) {
@@ -1815,8 +1815,8 @@ public abstract class ImapHandler {
             if (qri.seqMilestones != null && qri.uidMilestones != null) {
                 int lowwater = i4folder.getSequenceMatchDataLowWater(tag, qri.seqMilestones, qri.uidMilestones);
                 if (lowwater > 1) {
-                    String constrainedSet = i4folder.cropSubsequence(knownUIDs, true, lowwater, -1);
-                    String vanished = i4folder.invertSubsequence(constrainedSet, true, i4folder.getAllMessages());
+                    String constrainedSet = i4folder.cropSubsequence(knownUIDs, lowwater);
+                    String vanished = i4folder.invertSubsequence(constrainedSet, i4folder.getAllMessages());
                     if (!vanished.isEmpty()) {
                         sendUntagged("VANISHED (EARLIER) " + vanished);
                     }
@@ -3391,7 +3391,7 @@ public abstract class ImapHandler {
                 for (Integer itemId : nonExistingItems) {
                     i4msg = i4folder.getById(itemId);
                     if (i4msg != null) {
-                        i4msg.setExpunged(true);
+                        i4msg.setExpunged();
                     }
                 }
                 nonExistingItems.clear();
@@ -3690,12 +3690,12 @@ public abstract class ImapHandler {
     protected boolean doFETCH(String tag, String sequenceSet, int attributes, List<ImapPartSpecifier> parts,
             boolean byUID, int changedSince) throws IOException, ImapException {
         checkCommandThrottle(new FetchCommand(sequenceSet, attributes, parts));
-        return fetch(tag, sequenceSet, attributes, parts, byUID, changedSince, true);
+        return fetch(tag, sequenceSet, attributes, parts, byUID, changedSince);
     }
 
     private boolean fetch(String tag, String sequenceSet, int attributes, List<ImapPartSpecifier> parts,
-            boolean byUID, int changedSince, boolean standalone) throws IOException, ImapException {
-        return fetch(tag, sequenceSet, attributes, parts, byUID, changedSince, standalone,
+            boolean byUID, int changedSince) throws IOException, ImapException {
+        return fetch(tag, sequenceSet, attributes, parts, byUID, changedSince, true,
                 false /* allowOutOfRangeMsgSeq */);
     }
 
@@ -3767,7 +3767,7 @@ public abstract class ImapHandler {
                 highwater = i4folder.getCurrentMODSEQ();
             } catch (ServiceException e) { }
             if (highwater > changedSince) {
-                String vanished = i4folder.invertSubsequence(sequenceSet, true, i4set);
+                String vanished = i4folder.invertSubsequence(sequenceSet, i4set);
                 if (!vanished.isEmpty()) {
                     sendUntagged("VANISHED (EARLIER) " + vanished);
                 }

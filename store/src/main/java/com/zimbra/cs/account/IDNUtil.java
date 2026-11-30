@@ -286,8 +286,8 @@ public class IDNUtil {
 
     private static ZimbraIDN getInstance() {
 
-      ZimbraIDN instance = JavaIDN.getInstance(sAllowUnassigned, sUseSTD3ASCIIRules);
-      if (instance == null) instance = new GnuIDN(sAllowUnassigned, sUseSTD3ASCIIRules);
+      ZimbraIDN instance = JavaIDN.getInstance(sAllowUnassigned);
+      if (instance == null) instance = new GnuIDN();
 
       return instance;
     }
@@ -358,9 +358,9 @@ public class IDNUtil {
       throw ServiceException.FAILURE("JavaIDN not supported", null);
     }
 
-    private static JavaIDN getInstance(boolean allowUnassigned, boolean useSTD3ASCIIRules) {
+    private static JavaIDN getInstance(boolean allowUnassigned) {
       try {
-        return new JavaIDN(allowUnassigned, useSTD3ASCIIRules);
+        return new JavaIDN(allowUnassigned, ZimbraIDN.sUseSTD3ASCIIRules);
       } catch (ServiceException ignored) {
       }
       return null;
@@ -450,9 +450,9 @@ public class IDNUtil {
     private final boolean mAllowUnassigned;
     private final boolean mUseSTD3ASCIIRules;
 
-    private GnuIDN(boolean allowUnassigned, boolean useSTD3ASCIIRules) {
-      mAllowUnassigned = allowUnassigned;
-      mUseSTD3ASCIIRules = useSTD3ASCIIRules;
+    private GnuIDN() {
+      mAllowUnassigned = ZimbraIDN.sAllowUnassigned;
+      mUseSTD3ASCIIRules = ZimbraIDN.sUseSTD3ASCIIRules;
     }
 
     String toASCII(String input) throws ServiceException {

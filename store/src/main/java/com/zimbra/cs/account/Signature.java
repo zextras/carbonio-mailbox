@@ -21,7 +21,7 @@ import com.zimbra.cs.html.DefangFactory;
 public class Signature extends AccountProperty implements Comparable {
 
     public Signature(Account acct, String name, String id, Map<String, Object> attrs, Provisioning prov) {
-        super(acct, name, id, attrs, null, prov);
+        super(acct, name, id, attrs, prov);
     }
 
     @Override

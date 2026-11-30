@@ -33,8 +33,8 @@ public class ForgetPasswordException extends AccountServiceException {
         }
     }
 
-    protected ForgetPasswordException(String message, String code, boolean isReceiversFault) {
-        this(message, code, isReceiversFault, null);
+    protected ForgetPasswordException(String message, String code) {
+        this(message, code, ServiceException.SENDERS_FAULT, null);
     }
 
     protected ForgetPasswordException(String message, String code, boolean isReceiversFault, Throwable cause) {
@@ -42,42 +42,42 @@ public class ForgetPasswordException extends AccountServiceException {
     }
 
     public static ServiceException RECOVERY_EMAIL_SAME_AS_PRIMARY_OR_ALIAS(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.RECOVERY_EMAIL_SAME_AS_PRIMARY_OR_ALIAS.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.RECOVERY_EMAIL_SAME_AS_PRIMARY_OR_ALIAS.toString());
     }
 
     public static ServiceException CODE_ALREADY_SENT(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.CODE_ALREADY_SENT.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.CODE_ALREADY_SENT.toString());
     }
 
     public static ServiceException MAX_ATTEMPTS_REACHED(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.MAX_ATTEMPTS_REACHED.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.MAX_ATTEMPTS_REACHED.toString());
     }
 
     public static ServiceException MAX_ATTEMPTS_REACHED_SUSPEND_FEATURE(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.MAX_ATTEMPTS_REACHED_SUSPEND_FEATURE.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.MAX_ATTEMPTS_REACHED_SUSPEND_FEATURE.toString());
     }
 
     public static ServiceException CODE_NOT_FOUND(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.CODE_NOT_FOUND.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.CODE_NOT_FOUND.toString());
     }
 
     public static ServiceException CODE_MISMATCH(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.CODE_MISMATCH.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.CODE_MISMATCH.toString());
     }
 
     public static ServiceException CODE_EXPIRED(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.CODE_EXPIRED.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.CODE_EXPIRED.toString());
     }
 
     public static ServiceException CONTACT_ADMIN(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.CONTACT_ADMIN.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.CONTACT_ADMIN.toString());
     }
 
     public static ServiceException FEATURE_RESET_PASSWORD_SUSPENDED(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.FEATURE_RESET_PASSWORD_SUSPENDED.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.FEATURE_RESET_PASSWORD_SUSPENDED.toString());
     }
 
     public static ServiceException FEATURE_RESET_PASSWORD_DISABLED(String message) {
-        return new ForgetPasswordException("service exception: " + message, Codes.FEATURE_RESET_PASSWORD_DISABLED.toString(), SENDERS_FAULT);
+        return new ForgetPasswordException("service exception: " + message, Codes.FEATURE_RESET_PASSWORD_DISABLED.toString());
     }
 }

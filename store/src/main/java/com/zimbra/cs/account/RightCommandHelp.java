@@ -1,12 +1,10 @@
 package com.zimbra.cs.account;
 
 class RightCommandHelp implements CommandHelp {
-  boolean printRights;
   boolean secretPossible;
   boolean modifierPossible;
 
-  RightCommandHelp(boolean printRights, boolean secretPossible, boolean modifierPossible) {
-    this.printRights = printRights;
+  RightCommandHelp(boolean secretPossible, boolean modifierPossible) {
     this.secretPossible = secretPossible;
     this.modifierPossible = modifierPossible;
   }

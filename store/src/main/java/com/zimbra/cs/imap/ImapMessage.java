@@ -174,8 +174,8 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
         return (sflags & FLAG_ADDED) != 0;
     }
 
-    ImapMessage setExpunged(boolean expunged) {
-        this.sflags = (short) (expunged ? sflags | FLAG_EXPUNGED : sflags & ~FLAG_EXPUNGED);
+    ImapMessage setExpunged() {
+        this.sflags = (short) (sflags | FLAG_EXPUNGED);
         return this;
     }
 
