@@ -213,10 +213,8 @@ public abstract class AutoProvision {
             String className = domain.getAutoProvListenerClass();
             if (className != null) {
                 try {
-                    if (className != null) {
-                        listener = ExtensionUtil.findClass(className).
-                                asSubclass(AutoProvisionListener.class).newInstance();
-                    }
+                    listener = ExtensionUtil.findClass(className).
+                            asSubclass(AutoProvisionListener.class).newInstance();
                 } catch (ClassNotFoundException e) {
                     ZimbraLog.autoprov.warn(
                             "unable to find auto provision listener class " + className, e);
