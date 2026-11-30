@@ -143,7 +143,7 @@ public class AddCalendarItemInvite extends CalendarRequest {
       calItem = mbox.getCalendarItemById(octxt, aid.calItemId);
       if (calItem != null) {
         Invite[] invs = calItem.getInvites(aid.invId);
-        if (invs != null && invs.length > 0) {
+        if (invs.length > 0) {
           response.addAttribute(MailConstants.A_CAL_ID, aid.calItemId);
           response.addAttribute(MailConstants.A_CAL_INV_ID, aid.invId);
           response.addAttribute(MailConstants.A_CAL_COMPONENT_NUM, invs[0].getComponentNum());

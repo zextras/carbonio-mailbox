@@ -310,9 +310,7 @@ final class SearchResponse {
 
     ToXML.encodeEmail(el, msg.getSender(), EmailType.FROM);
     String subject = msg.getSubject();
-    if (subject != null) {
-      el.addAttribute(MailConstants.E_SUBJECT, subject, Element.Disposition.CONTENT);
-    }
+    el.addAttribute(MailConstants.E_SUBJECT, subject, Element.Disposition.CONTENT);
 
     return el;
   }

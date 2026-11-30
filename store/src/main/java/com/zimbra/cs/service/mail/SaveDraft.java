@@ -149,16 +149,14 @@ public class SaveDraft extends MailDocumentHandler {
         }
 
         // try to set the metadata on the new/revised draft
-        if (folderId != null || flags != null || !ArrayUtils.isEmpty(tags) || color != null) {
-            try {
-                // best not to fail if there's an error here...
-                ItemActionHelper.UPDATE(octxt, mbox, zsc.getResponseProtocol(), Arrays.asList(msg.getId()),
-                        MailItem.Type.MESSAGE, null, null, iidFolder, flags, tags, color);
-                // and make sure the Message object reflects post-update reality
-                msg = mbox.getMessageById(octxt, msg.getId());
-            } catch (ServiceException e) {
-                ZimbraLog.soap.warn("error setting metadata for draft " + msg.getId() + "; skipping that operation", e);
-            }
+        try {
+            // best not to fail if there's an error here...
+            ItemActionHelper.UPDATE(octxt, mbox, zsc.getResponseProtocol(), Arrays.asList(msg.getId()),
+                    MailItem.Type.MESSAGE, null, null, iidFolder, flags, tags, color);
+            // and make sure the Message object reflects post-update reality
+            msg = mbox.getMessageById(octxt, msg.getId());
+        } catch (ServiceException e) {
+            ZimbraLog.soap.warn("error setting metadata for draft " + msg.getId() + "; skipping that operation", e);
         }
 
         if (schedulesAutoSendTask()) {

@@ -1571,7 +1571,7 @@ public class CalendarUtils {
       // Increment only if this account is the organizer.  If this
       // account is a non-organizer attendee, leave the sequence at
       // present value.  (bug 8465)
-      if (acct != null && inv.isOrganizer()) seq++;
+      if (inv.isOrganizer()) seq++;
     }
     cancel.setSeqNo(seq);
 

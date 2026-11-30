@@ -1094,7 +1094,7 @@ public final class ToXML {
         if (!Strings.isNullOrEmpty(value)) {
           encodeContactAttr(
               el, name, value, contact, encodeContactGroupMembersBasic, octxt, returnCertInfo);
-        } else if (attachments != null) {
+        } else {
           for (Attachment attach : attachments) {
             if (attach.getName().equals(name)) {
               encodeContactAttachment(el, attach);
@@ -1129,10 +1129,8 @@ public final class ToXML {
               el, name, value, contact, encodeContactGroupMembersBasic, octxt, returnCertInfo);
         }
       }
-      if (attachments != null) {
-        for (Attachment attach : attachments) {
-          encodeContactAttachment(el, attach);
-        }
+      for (Attachment attach : attachments) {
+        encodeContactAttachment(el, attach);
       }
     }
 
@@ -1444,7 +1442,7 @@ public final class ToXML {
     public ToRecipsList add(Message msg) {
       InternetAddress[] toRecips = Mime.parseAddressHeader(msg.getRecipients());
       String sender = msg.getSender();
-      if (sender == null || sender.trim().equals("")) {
+      if (sender.trim().equals("")) {
         return this;
       }
 
@@ -1923,9 +1921,7 @@ public final class ToXML {
           ZimbraLog.mailbox.error("Unable to get blob while encoding message", e);
           encodeEmail(messageElement, msg.getSender(), EmailType.FROM);
           encodeEmail(messageElement, msg.getSender(), EmailType.SENDER);
-          if (msg.getRecipients() != null) {
-            addEmails(messageElement, Mime.parseAddressHeader(msg.getRecipients()), EmailType.TO);
-          }
+          addEmails(messageElement, Mime.parseAddressHeader(msg.getRecipients()), EmailType.TO);
           messageElement.addAttribute(MailConstants.A_SUBJECT, msg.getSubject());
           Element mimePart = messageElement.addNonUniqueElement(MailConstants.E_MIMEPART);
           mimePart.addAttribute(MailConstants.A_PART, 1);
@@ -1965,7 +1961,7 @@ public final class ToXML {
       // overcome JAXB issues.
 
       String fragment = msg.getFragment();
-      if (fragment != null && !fragment.isEmpty()) {
+      if (!fragment.isEmpty()) {
         messageElement.addAttribute(MailConstants.E_FRAG, fragment, Element.Disposition.CONTENT);
       }
 
@@ -2062,7 +2058,7 @@ public final class ToXML {
       }
 
       List<MPartInfo> parts = Mime.getParts(mimeMessage, getDefaultCharset(msg));
-      if (parts != null && !parts.isEmpty()) {
+      if (!parts.isEmpty()) {
         Set<MPartInfo> bodies = Mime.getBody(parts, wantHTML);
         addParts(
             messageElement,
@@ -2277,7 +2273,7 @@ public final class ToXML {
         } catch (IOException | MessagingException ex) {
           throw ServiceException.FAILURE(ex.getMessage(), ex);
         }
-        if (parts != null && !parts.isEmpty()) {
+        if (!parts.isEmpty()) {
           addParts(ie, parts.get(0), null, "", -1, false, getDefaultCharset(cal));
         }
       }
@@ -2525,7 +2521,7 @@ public final class ToXML {
         }
 
         List<MPartInfo> parts = Mime.getParts(mm, getDefaultCharset(calItem));
-        if (parts != null && !parts.isEmpty()) {
+        if (!parts.isEmpty()) {
           Set<MPartInfo> bodies = Mime.getBody(parts, wantHTML);
           addParts(
               m,
