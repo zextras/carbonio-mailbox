@@ -1051,7 +1051,6 @@ public abstract class ArchiveFormatter extends Formatter {
       flist = fldr.getSubfolderHierarchy();
       if (r == Resolve.Reset) {
         for (Folder f : flist) {
-          if (context.targetMailbox.isImmutableSystemFolder()) continue;
 
           try {
             List<Integer> delIds;
@@ -1332,7 +1331,6 @@ public abstract class ArchiveFormatter extends Formatter {
       if (path.endsWith("/") && !path.equals("/")) {
         path = path.substring(0, path.length() - 1);
       }
-      if (mbox.isImmutableSystemFolder()) return;
 
       switch (mi.getType()) {
         case APPOINTMENT:

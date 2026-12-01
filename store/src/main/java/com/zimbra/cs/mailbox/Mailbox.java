@@ -3278,11 +3278,6 @@ public class Mailbox implements MailboxStore {
     return new TypedIdList(currentChange().deletes.itemIds);
   }
 
-  // for offline override to filter flags
-  public String getItemFlagString(MailItem mi) {
-    return mi.getFlagString();
-  }
-
   // Coordinate other conflicting operations (such as backup) and shared delivery, delivery of a
   // message to
   // multiple recipients.  Such operation on a mailbox and shared delivery
@@ -3939,17 +3934,6 @@ public class Mailbox implements MailboxStore {
     } catch (ServiceException e) {
     }
     return enabled;
-  }
-
-  /**
-   * Return true if the folder is a internally managed system folder which should not normally be
-   * modified Used during ZD account import to ignore entries in LocalMailbox 'Notification
-   * Mountpoints'.
-   *
-   * @param folderId not used
-   */
-  public boolean isImmutableSystemFolder() {
-    return false;
   }
 
   /** temporarily for bug 46549 */

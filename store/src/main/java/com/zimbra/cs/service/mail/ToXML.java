@@ -649,10 +649,7 @@ public final class ToXML {
     }
 
     if (needToOutput(fields, Change.FLAGS)) {
-      String flags =
-          folder
-              .getMailbox()
-              .getItemFlagString(folder); // so that offline override can filter flags
+      String flags = folder.getFlagString();
       if (fields != NOTIFY_FIELDS || !flags.isEmpty()) {
         elem.addAttribute(MailConstants.A_FLAGS, flags);
       }
