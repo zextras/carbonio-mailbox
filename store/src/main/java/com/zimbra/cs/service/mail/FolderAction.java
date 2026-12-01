@@ -36,6 +36,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -326,7 +327,7 @@ public class FolderAction extends ItemAction {
                 if (FolderActionEmptyOpTypes.contains(typeStr)) {
                     mbox.emptyFolder(octxt, iid.getId(), recursive, matchType);
                     if (iid.getId() == Mailbox.ID_FOLDER_TRASH && matchType == FolderActionEmptyOpTypes.EMAILS) {
-                        mbox.purgeImapDeleted(octxt);
+                        new MailboxImap(mbox).purgeImapDeleted(octxt);
                     }
                 }
             } catch (IllegalArgumentException e) {
@@ -337,7 +338,7 @@ public class FolderAction extends ItemAction {
         } else {
             mbox.emptyFolder(octxt, iid.getId(), recursive);
             if (iid.getId() == Mailbox.ID_FOLDER_TRASH) {
-                mbox.purgeImapDeleted(octxt);
+                new MailboxImap(mbox).purgeImapDeleted(octxt);
             }
         }
     }

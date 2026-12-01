@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.session.PendingLocalModifications;
 import com.zimbra.cs.session.PendingModifications;
@@ -72,7 +73,7 @@ public class ImapSession extends ImapListener {
         try {
             Mailbox mbox = (Mailbox) mailbox;
             if (mbox != null && isWritable()) {
-                mbox.recordImapSession(folderId.id);
+                new MailboxImap(mbox).recordImapSession(folderId.id);
             }
         } catch (MailServiceException.NoSuchItemException nsie) {
             // don't log if the session expires because the folder was deleted out from under it

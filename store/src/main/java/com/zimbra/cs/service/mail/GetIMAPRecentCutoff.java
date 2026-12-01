@@ -13,6 +13,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.GetIMAPRecentCutoffRequest;
@@ -37,6 +38,6 @@ public class GetIMAPRecentCutoff extends MailDocumentHandler {
             throw MailServiceException.NO_SUCH_FOLDER(req.getId());
         }
         return zsc.jaxbToElement(new GetIMAPRecentCutoffResponse(
-                mbox.getImapRecentCutoff(octxt, itemIdent.id)));
+                new MailboxImap(mbox).getImapRecentCutoff(octxt, itemIdent.id)));
     }
 }

@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -100,7 +101,7 @@ public class UserServletUtil {
             Folder folder = mbox.getFolderByPath(context.opContext, context.itemPath);
 
             // and then fetch the item from the "imap_id" query parameter
-            return mbox.getItemByImapId(context.opContext, context.imapId, folder.getId());
+            return new MailboxImap(mbox).getItemByImapId(context.opContext, context.imapId, folder.getId());
         }
 
         if (context.itemId != null) {

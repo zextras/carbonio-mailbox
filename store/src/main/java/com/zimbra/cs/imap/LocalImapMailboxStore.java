@@ -28,6 +28,7 @@ import com.zimbra.cs.imap.ImapFlagCache.ImapFlag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.MetadataList;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -85,7 +86,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public void beginTrackingImap() throws ServiceException {
-        mailbox.beginTrackingImap();
+        new MailboxImap(mailbox).beginTrackingImap();
     }
 
     @Override
@@ -138,7 +139,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     @Override
     public InputStreamWithSize getByImapId(OperationContext octxt, int imapId, String folderId, String resolvedPath)
     throws ServiceException {
-        MailItem mitem = mailbox.getItemByImapId(octxt, imapId, Integer.parseInt(folderId));
+        MailItem mitem = new MailboxImap(mailbox).getItemByImapId(octxt, imapId, Integer.parseInt(folderId));
         if ((null == mitem) || (!ImapMessage.SUPPORTED_TYPES.contains(mitem.getType()))) {
             return null;
         }
@@ -226,12 +227,12 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public int getImapRECENT(OperationContext ctxt, FolderStore folder) throws ServiceException {
-        return mailbox.getImapRecent(ctxt, folder.getFolderIdInOwnerMailbox());
+        return new MailboxImap(mailbox).getImapRecent(ctxt, folder.getFolderIdInOwnerMailbox());
     }
 
     @Override
     public List<ImapMessage> openImapFolder(OperationContext octxt, ItemIdentifier folderId) throws ServiceException {
-        return mailbox.openImapFolder(octxt, folderId.id);
+        return new MailboxImap(mailbox).openImapFolder(octxt, folderId.id);
     }
 
     @Override

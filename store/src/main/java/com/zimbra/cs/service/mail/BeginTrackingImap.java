@@ -9,6 +9,7 @@ import java.util.Map;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.BeginTrackingIMAPResponse;
 
@@ -19,7 +20,7 @@ public class BeginTrackingImap extends MailDocumentHandler {
             throws ServiceException {
         ZimbraSoapContext zsc = getZimbraSoapContext(context);
         Mailbox mbox = getRequestedMailbox(zsc);
-        mbox.beginTrackingImap();
+        new MailboxImap(mbox).beginTrackingImap();
         return zsc.jaxbToElement(new BeginTrackingIMAPResponse());
     }
 

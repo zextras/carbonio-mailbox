@@ -169,7 +169,7 @@ class FolderTest extends MailboxTestSuite {
   int modContent = inbox.getSavedSequence();
   assertEquals(0, inbox.getImapRECENTCutoff());
 
-  mbox.recordImapSession(Mailbox.ID_FOLDER_INBOX);
+  new MailboxImap(mbox).recordImapSession(Mailbox.ID_FOLDER_INBOX);
 
   inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
   assertEquals(changeId, mbox.getLastChangeID());

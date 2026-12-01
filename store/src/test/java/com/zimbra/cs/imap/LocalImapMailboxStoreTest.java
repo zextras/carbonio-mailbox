@@ -12,6 +12,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Metadata;
@@ -94,14 +95,14 @@ public class LocalImapMailboxStoreTest extends MailboxTestSuite {
 			expected.add(new ImapMessage(msg));
 		}
 		//test opening folder without pagination
-		List<ImapMessage> actual = mbox.openImapFolder(null, folderId);
+		List<ImapMessage> actual = new MailboxImap(mbox).openImapFolder(null, folderId);
 		assertEquals(expected.size(), actual.size(),
 				"expected and actual ImapMessage lists have different lengths");
 		for (int i = 0; i < expected.size(); i++) {
 			assertEquals(expected.get(i), actual.get(i));
 		}
 		//providing nulls for limit and cursor params should return all messages
-		Pair<List<ImapMessage>, Boolean> paginated = mbox.openImapFolder(null, folderId, null, null);
+		Pair<List<ImapMessage>, Boolean> paginated = new MailboxImap(mbox).openImapFolder(null, folderId, null, null);
 		actual = paginated.getFirst();
 		assertFalse(paginated.getSecond(), "hasMore should be False");
 		assertEquals(expected.size(), actual.size(),
@@ -111,7 +112,7 @@ public class LocalImapMailboxStoreTest extends MailboxTestSuite {
 		}
 
 		//test pagination without cursor
-		paginated = mbox.openImapFolder(null, folderId, 5, null);
+		paginated = new MailboxImap(mbox).openImapFolder(null, folderId, 5, null);
 		actual = paginated.getFirst();
 		assertEquals(5, actual.size(), "expected five results");
 		for (int i = 0; i < actual.size(); i++) {
@@ -121,7 +122,7 @@ public class LocalImapMailboxStoreTest extends MailboxTestSuite {
 
 		//test pagination with cursor
 		int cursorId = actual.get(4).getMsgId();
-		paginated = mbox.openImapFolder(null, folderId, 5, cursorId);
+		paginated = new MailboxImap(mbox).openImapFolder(null, folderId, 5, cursorId);
 		actual = paginated.getFirst();
 		assertEquals(5, actual.size(), "expected five results");
 		assertEquals(5, actual.size());

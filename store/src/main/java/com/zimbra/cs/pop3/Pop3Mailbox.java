@@ -27,6 +27,7 @@ import com.zimbra.cs.ldap.LdapDateUtil;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -62,7 +63,7 @@ final class Pop3Mailbox {
                         Collections.singleton(Mailbox.ID_FOLDER_INBOX);
             String dateConstraint = acct.getAttr(Provisioning.A_zimbraPrefPop3DownloadSince);
             Date popSince = dateConstraint == null ? null : LdapDateUtil.parseGeneralizedTime(dateConstraint);
-            messages = mbox.openPop3Folder(opContext, folderIds, popSince);
+            messages = new MailboxImap(mbox).openPop3Folder(opContext, folderIds, popSince);
             for (Pop3Message p3m : messages) {
                 totalSize += p3m.getSize();
             }

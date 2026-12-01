@@ -13,6 +13,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.GetIMAPRecentRequest;
@@ -36,6 +37,6 @@ public class GetIMAPRecent extends MailDocumentHandler {
         if (!mbox.getAccountId().equals(itemIdent.accountId)) {
             throw MailServiceException.NO_SUCH_FOLDER(req.getId());
         }
-        return zsc.jaxbToElement(new GetIMAPRecentResponse(mbox.getImapRecent(octxt, itemIdent.id)));
+        return zsc.jaxbToElement(new GetIMAPRecentResponse(new MailboxImap(mbox).getImapRecent(octxt, itemIdent.id)));
     }
 }

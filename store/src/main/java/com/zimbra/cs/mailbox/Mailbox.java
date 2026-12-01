@@ -51,7 +51,6 @@ import com.zimbra.cs.account.DataSource;
 import com.zimbra.cs.account.Domain;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.ProvisioningCache;
-import com.zimbra.cs.account.Server;
 import com.zimbra.cs.datasource.DataSourceManager;
 import com.zimbra.cs.db.DbAppointment;
 import com.zimbra.cs.db.DbConversation;
@@ -63,7 +62,6 @@ import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.db.DbTombstone;
 import com.zimbra.cs.db.DbVolumeBlobs;
-import com.zimbra.cs.imap.ImapMessage;
 import com.zimbra.cs.index.BrowseTerm;
 import com.zimbra.cs.index.DomainBrowseTerm;
 import com.zimbra.cs.index.IndexDocument;
@@ -87,7 +85,6 @@ import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.mime.ParsedMessage;
-import com.zimbra.cs.pop3.Pop3Message;
 import com.zimbra.cs.redolog.op.AlterItemTag;
 import com.zimbra.cs.redolog.op.ColorItem;
 import com.zimbra.cs.redolog.op.CopyItem;
@@ -108,7 +105,6 @@ import com.zimbra.cs.redolog.op.ImapCopyItem;
 import com.zimbra.cs.redolog.op.LockItem;
 import com.zimbra.cs.redolog.op.ModifySavedSearch;
 import com.zimbra.cs.redolog.op.MoveItem;
-import com.zimbra.cs.redolog.op.PurgeImapDeleted;
 import com.zimbra.cs.redolog.op.PurgeOldMessages;
 import com.zimbra.cs.redolog.op.RecoverItem;
 import com.zimbra.cs.redolog.op.RedoableOp;
@@ -128,7 +124,6 @@ import com.zimbra.cs.redolog.op.SetPermissions;
 import com.zimbra.cs.redolog.op.SetRetentionPolicy;
 import com.zimbra.cs.redolog.op.SetSubscriptionData;
 import com.zimbra.cs.redolog.op.SetWebOfflineSyncDays;
-import com.zimbra.cs.redolog.op.TrackImap;
 import com.zimbra.cs.redolog.op.TrackSync;
 import com.zimbra.cs.redolog.op.UnlockItem;
 import com.zimbra.cs.service.AuthProvider;
@@ -162,7 +157,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -3458,46 +3452,6 @@ public class Mailbox implements MailboxStore {
   }
 
   /**
-   * Fetches a <tt>MailItem</tt> by its IMAP id.
-   *
-   * @throws MailServiceException if there is no <tt>MailItem</tt> with the given id.
-   * @see MailServiceException#NO_SUCH_ITEM
-   */
-  public MailItem getItemByImapId(OperationContext octxt, int imapId, int folderId)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      // tag/folder caches are populated in beginTransaction...
-      beginTransaction("getItemByImapId", octxt);
-
-      MailItem item = checkAccess(getCachedItem(imapId));
-      // in general, the item will not have been moved and its id will be the same as its IMAP id.
-      if (item == null) {
-        try {
-          item = checkAccess(MailItem.getById(this, imapId));
-          if (item.getImapUid() != imapId) {
-            item = null;
-          }
-        } catch (NoSuchItemException nsie) {
-        }
-      }
-      // if it's not found, we have to search on the non-indexed IMAP_ID column...
-      if (item == null) {
-        item = checkAccess(MailItem.getByImapId(this, imapId, folderId));
-      }
-      if (isCachedType(item.getType())
-          || item.getImapUid() != imapId
-          || item.getFolderId() != folderId) {
-        throw MailServiceException.NO_SUCH_ITEM(imapId);
-      }
-      success = true;
-      return item;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  /**
    * Fetches an item by path relative to {@link #ID_FOLDER_USER_ROOT}.
    *
    * @see #getItemByPath(OperationContext, String, int)
@@ -3726,90 +3680,6 @@ public class Mailbox implements MailboxStore {
     return digestToID;
   }
 
-  public List<ImapMessage> openImapFolder(OperationContext octxt, int folderId)
-      throws ServiceException {
-    return openImapFolder(octxt, folderId, null, null).getFirst();
-  }
-
-  public Pair<List<ImapMessage>, Boolean> openImapFolder(
-      OperationContext octxt, int folderId, Integer limit, Integer cursorId)
-      throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("openImapFolder", octxt);
-      Folder folder = getFolderById(folderId);
-      Pair<List<ImapMessage>, Boolean> i4list = DbMailItem.loadImapFolder(folder, limit, cursorId);
-      success = true;
-      return i4list;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public List<Pop3Message> openPop3Folder(
-      OperationContext octxt, Set<Integer> folderIds, Date popSince) throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("openPop3Folder", octxt);
-      ImmutableSet.Builder<Folder> folders = ImmutableSet.builder();
-      for (int folderId : folderIds) {
-        folders.add(getFolderById(folderId));
-      }
-      List<Pop3Message> p3list = DbMailItem.loadPop3Folder(folders.build(), popSince);
-      success = true;
-      return p3list;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public int getImapRecent(OperationContext octxt, int folderId) throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("getImapRecent", octxt);
-      Folder folder = checkAccess(getFolderById(folderId));
-      int recent = folder.getImapRECENT();
-      success = true;
-      return recent;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public int getImapRecentCutoff(OperationContext octxt, int folderId) throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("getImapRecentCutoff", octxt);
-      Folder folder = checkAccess(getFolderById(folderId));
-      int cutoff = folder.getImapRECENTCutoff();
-      success = true;
-      return cutoff;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public void beginTrackingImap() throws ServiceException {
-    lock.lock();
-    try {
-      if (isTrackingImap()) {
-        return;
-      }
-      TrackImap redoRecorder = new TrackImap(mId);
-      boolean success = false;
-      try {
-        beginTransaction("beginTrackingImap", null, redoRecorder);
-        DbMailbox.startTrackingImap(this);
-        currentChange().imap = Boolean.TRUE;
-        success = true;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
   public void beginTrackingSync() throws ServiceException {
     lock.lock(false);
     try {
@@ -3836,21 +3706,6 @@ public class Mailbox implements MailboxStore {
       }
     } finally {
       lock.release();
-    }
-  }
-
-  /**
-   * Record that an IMAP client has seen all the messages in this folder as they are at this time.
-   * This is used to determine which messages are considered by IMAP to be RECENT
-   */
-  public void recordImapSession(int folderId) throws ServiceException {
-    boolean success = false;
-    try {
-      beginTransaction("recordImapSession", null);
-      getFolderById(folderId).checkpointRECENT();
-      success = true;
-    } finally {
-      endTransaction(success);
     }
   }
 
@@ -5241,7 +5096,7 @@ public class Mailbox implements MailboxStore {
       OperationContext octxt, int[] itemIds, MailItem.Type type, int folderId)
       throws ServiceException {
     // this is an IMAP command, so we'd better be tracking IMAP changes by now...
-    beginTrackingImap(); // TODO: there is likely no way this mailbox is not tracking IMAP already
+    new MailboxImap(this).beginTrackingImap(); // TODO: there is likely no way this mailbox is not tracking IMAP already
     // if we are here
 
     for (int id : itemIds) {
@@ -7098,7 +6953,7 @@ public class Mailbox implements MailboxStore {
 
     // call to purge expired messages with IMAP \Deleted flag
     // for expiration check, used zimbraMailTrashLifetime
-    purgeExpiredIMAPDeletedMessages(trashTimeout);
+    new MailboxImap(this).purgeExpiredIMAPDeletedMessages(trashTimeout);
 
     PurgeOldMessages redoRecorder = new PurgeOldMessages(mId);
 
@@ -7302,34 +7157,6 @@ public class Mailbox implements MailboxStore {
       return t1;
     }
     return Math.min(t1, t2);
-  }
-
-  public void purgeImapDeleted(OperationContext octxt) throws ServiceException {
-    PurgeImapDeleted redoRecorder = new PurgeImapDeleted(mId);
-    boolean success = false;
-    try {
-      beginTransaction("purgeImapDeleted", octxt, redoRecorder);
-
-      Set<Folder> purgeable = getAccessibleFolders((short) (ACL.RIGHT_READ | ACL.RIGHT_DELETE));
-
-      // short-circuit the DB call if we're tracking \Deleted counts and they're all 0
-      boolean skipDB = false;
-      if (getVersion().atLeast(1, 9)) {
-        int deleted = 0;
-        for (Folder folder : purgeable != null ? purgeable : listAllFolders()) {
-          deleted += folder.getDeletedCount();
-        }
-        skipDB = deleted == 0;
-      }
-
-      if (!skipDB) {
-        PendingDelete info = DbTag.getImapDeleted(this, purgeable);
-        MailItem.delete(this, info, null, true, false);
-      }
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   // Coordinate other conflicting operations (such as backup) and shared delivery, delivery of a
@@ -8080,56 +7907,6 @@ public class Mailbox implements MailboxStore {
       return ids;
     } finally {
       endTransaction(success);
-    }
-  }
-
-  /**
-   * Finds and deletes old mail items deleted by imap client. Here, "old" depends on
-   * zimbraMailImapDeletedMessageLifeTime.
-   *
-   * @throws ServiceException
-   */
-  public void purgeExpiredIMAPDeletedMessages(long imapDeletedMessageLifeTime)
-      throws ServiceException {
-    if (imapDeletedMessageLifeTime > 0) {
-      ZimbraLog.purge.debug("Purging expired messages with IMAP \\Deleted flag");
-      Server server = getAccount().getServer();
-      int purgeBatchSize = server.getMailPurgeBatchSize();
-      long cutOff = (System.currentTimeMillis() - imapDeletedMessageLifeTime) / 1000;
-      ZimbraLog.purge.debug(
-          "IMAP deleted message lifetime = %d, cutOff = %d", imapDeletedMessageLifeTime, cutOff);
-      int batch = 0;
-      List<Integer> itemIdsWithDeletedFlag = null;
-      do {
-        itemIdsWithDeletedFlag = DbMailItem.getIMAPDeletedItems(this, cutOff, purgeBatchSize);
-        if (itemIdsWithDeletedFlag != null && itemIdsWithDeletedFlag.size() > 0) {
-          batch++;
-          ZimbraLog.purge.debug(
-              "Batch %d - Found %d items with \\Deleted flags",
-              batch, itemIdsWithDeletedFlag.size());
-          int[] itemIds = new int[itemIdsWithDeletedFlag.size()];
-          int pos = 0;
-          for (Integer integer : itemIdsWithDeletedFlag) {
-            itemIds[pos] = integer;
-            pos++;
-          }
-          delete(null, itemIds, MailItem.Type.UNKNOWN, null);
-          ZimbraLog.purge.debug("Batch %d - Finished", batch);
-        }
-      } while (!(itemIdsWithDeletedFlag.size() < purgeBatchSize));
-      if (batch == 0 && (itemIdsWithDeletedFlag == null || itemIdsWithDeletedFlag.size() == 0)) {
-        ZimbraLog.purge.debug("Could not find any expired messages with IMAP \\Deleted flag");
-      } else {
-        ZimbraLog.purge.debug(
-            "Purged total "
-                + ((batch > 1 ? (batch * purgeBatchSize) : 0) + itemIdsWithDeletedFlag.size())
-                + " expired messages with IMAP \\Deleted flag");
-      }
-      itemIdsWithDeletedFlag = null;
-    } else {
-      ZimbraLog.purge.debug(
-          "IMAP deleted message life time is not set, so bypassed purging messages with IMAP"
-              + " \\Deleted flag");
     }
   }
 
