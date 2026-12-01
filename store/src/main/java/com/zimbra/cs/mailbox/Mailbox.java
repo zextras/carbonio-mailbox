@@ -24,10 +24,7 @@ import com.zimbra.common.mailbox.BaseItemInfo;
 import com.zimbra.common.mailbox.Color;
 import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.mailbox.ItemIdentifier;
-import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxStore;
-import com.zimbra.common.mailbox.OpContext;
-import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ByteUtil;
@@ -88,9 +85,6 @@ import com.zimbra.cs.redolog.op.SetConfig;
 import com.zimbra.cs.redolog.op.SetCustomData;
 import com.zimbra.cs.redolog.op.UnlockItem;
 import com.zimbra.cs.service.AuthProvider;
-import com.zimbra.cs.service.mail.CopyActionResult;
-import com.zimbra.cs.service.mail.ItemActionHelper;
-import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.SpamHandler;
 import com.zimbra.cs.service.util.SpamHandler.SpamReport;
 import com.zimbra.cs.session.PendingLocalModifications;
@@ -2836,17 +2830,6 @@ public class Mailbox implements MailboxStore {
   }
 
   /**
-   * @return the item with the specified ID.
-   * @throws NoSuchItemException if the item does not exist
-   */
-  @Override
-  public ZimbraMailItem getItemById(OpContext octxt, ItemIdentifier id, MailItemType type)
-      throws ServiceException {
-    return getItemById(
-        OperationContext.asOperationContext(octxt), id.id, MailItem.Type.fromCommon(type), false);
-  }
-
-  /**
    * Returns the <tt>MailItem</tt> with the specified id.
    *
    * @throws NoSuchItemException if the item does not exist
@@ -3033,25 +3016,6 @@ public class Mailbox implements MailboxStore {
     item = MailItem.getByUuid(this, uuid, type);
 
     return item;
-  }
-
-  /**
-   * @returns MailItems with the specified ids.
-   * @throws NoSuchItemException if any item does not exist
-   */
-  @Override
-  public List<ZimbraMailItem> getItemsById(OpContext octxt, Collection<ItemIdentifier> ids)
-      throws ServiceException {
-    List<Integer> idInts = Lists.newArrayListWithCapacity(ids.size());
-    for (ItemIdentifier iid : ids) {
-      idInts.add(iid.id);
-    }
-    MailItem[] mitms =
-        getItemById(OperationContext.asOperationContext(octxt), idInts, MailItem.Type.UNKNOWN);
-    if (null == mitms || (mitms.length == 0)) {
-      return Collections.emptyList();
-    }
-    return Lists.newArrayList(mitms);
   }
 
   /**
@@ -4635,25 +4599,6 @@ public class Mailbox implements MailboxStore {
     delete(octxt, itemIds, type, tcon, true /* useEmptyForFolders */, nonExistingItems);
   }
 
-  /**
-   * Delete <tt>MailItem</tt>s with given ids. If there is no <tt>MailItem</tt> for a given id, that
-   * id is ignored.
-   *
-   * @param octxt operation context or {@code null}
-   * @param itemIds item ids
-   * @param nonExistingItems If not null, This gets populated with the item IDs of nonExisting items
-   */
-  @Override
-  public void delete(OpContext octxt, List<Integer> itemIds, List<Integer> nonExistingItems)
-      throws ServiceException {
-      delete(
-        (OperationContext) octxt,
-          Ints.toArray(itemIds),
-        MailItem.Type.UNKNOWN,
-        null,
-        nonExistingItems);
-  }
-
   TypedIdList collectPendingTombstones() {
     if (!isTrackingSync() || currentChange().deletes == null) {
       return null;
@@ -5426,46 +5371,8 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  private boolean referencesOtherMailbox(ItemIdentifier ident) {
+  boolean referencesOtherMailbox(ItemIdentifier ident) {
     return !((ident.accountId == null) || ident.accountId.equals(getAccountId()));
-  }
-
-  /**
-   * Copies the items identified in {@link idlist} to folder {@link targetFolder}
-   *
-   * @param idlist - list of item ids for items to copy
-   * @param targetFolder - Destination folder
-   * @return The item IDs of the created items - these may be full item IDs in the case of remote
-   *     folders
-   */
-  @Override
-  public List<String> copyItemAction(
-      OpContext ctxt, ItemIdentifier targetFolder, List<ItemIdentifier> idlist)
-      throws ServiceException {
-    if ((idlist == null) || idlist.isEmpty()) {
-      return Collections.emptyList();
-    }
-    List<Integer> ids = Lists.newArrayListWithExpectedSize(idlist.size());
-    for (ItemIdentifier ident : idlist) {
-      if (this.referencesOtherMailbox(ident)) {
-        // Mailbox doesn't support copying from another mailbox because ItemActionHelper
-        // only supports a list of int ids.  This isn't a problem for local IMAP because
-        // requests are proxied to the selected folder's owner.
-        throw ServiceException.FAILURE("Unexpected attempt to copy item from mountpoint", null);
-      }
-      ids.add(ident.id);
-    }
-    ItemActionHelper op =
-        ItemActionHelper.COPY(
-            (OperationContext) ctxt,
-            this,
-            null,
-            ids,
-            MailItem.Type.UNKNOWN,
-            null,
-            new ItemId(targetFolder));
-    CopyActionResult caResult = (CopyActionResult) op.getResult();
-    return caResult.getCreatedIds();
   }
 
   /** Acquire an in process lock relevant for this type of MailboxStore */

@@ -6,7 +6,6 @@
 package com.zimbra.client;
 
 import com.google.common.base.Joiner;
-import com.google.common.collect.Lists;
 import com.zimbra.client.ZSearchParams.Cursor;
 import com.zimbra.client.event.ZCreateAppointmentEvent;
 import com.zimbra.client.event.ZCreateContactEvent;
@@ -37,10 +36,7 @@ import com.zimbra.common.httpclient.HttpClientUtil;
 import com.zimbra.common.httpclient.InputStreamRequestHttpRetryHandler;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.ItemIdentifier;
-import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxStore;
-import com.zimbra.common.mailbox.OpContext;
-import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.net.SocketFactories;
 import com.zimbra.common.service.RemoteServiceException;
 import com.zimbra.common.service.ServiceException;
@@ -98,7 +94,6 @@ import com.zimbra.soap.mail.message.ModifyContactRequest;
 import com.zimbra.soap.mail.message.ModifyFilterRulesRequest;
 import com.zimbra.soap.mail.message.ModifyOutgoingFilterRulesRequest;
 import com.zimbra.soap.mail.message.NoOpRequest;
-import com.zimbra.soap.mail.type.ActionResult;
 import com.zimbra.soap.mail.type.ActionSelector;
 import com.zimbra.soap.mail.type.CalendarItemInfo;
 import com.zimbra.soap.mail.type.ContactSpec;
@@ -3752,46 +3747,6 @@ public class ZMailbox implements MailboxStore {
     return invokeJaxb(req);
   }
 
-  /**
-   * Copies the items identified in {@link idlist} to folder {@link targetFolder}
-   *
-   * @param idlist - list of item ids for items to copy
-   * @param targetFolder - Destination folder
-   */
-  @Override
-  public List<String> copyItemAction(
-      OpContext ctxt, ItemIdentifier targetFolder, List<ItemIdentifier> idlist)
-      throws ServiceException {
-    ItemActionResponse resp = copyItemAction(targetFolder, idlist);
-    return Lists.newArrayList(resp.getAction().getNewlyCreatedIds());
-  }
-
-  /**
-   * Delete <tt>MailItem</tt>s with given ids. If there is no <tt>MailItem</tt> for a given id, that
-   * id is ignored.
-   *
-   * @param octxt operation context or {@code null}
-   * @param itemIds item ids
-   * @param nonExistingItems If not null, This gets populated with the item IDs of nonExisting items
-   */
-  @Override
-  public void delete(OpContext octxt, List<Integer> itemIds, List<Integer> nonExistingItems)
-      throws ServiceException {
-    String ids = Joiner.on(",").join(itemIds);
-    ActionSelector action =
-        ActionSelector.createForIdsAndOperation(ids, MailConstants.OP_HARD_DELETE);
-    action.setNonExistentIds(true);
-    ItemActionRequest req = new ItemActionRequest(action);
-    ItemActionResponse resp = invokeJaxb(req);
-    ActionResult ar = resp.getAction();
-
-    for (String id : ar.getNonExistentIds().split(",")) {
-      if (id.length() > 0) {
-        nonExistingItems.add(Integer.parseInt(id));
-      }
-    }
-  }
-
   private void lock() {
     // ZMailboxLock doesn't need to differentiate between read and write locks
     lock(false);
@@ -3807,37 +3762,6 @@ public class ZMailbox implements MailboxStore {
   @Override
   public void unlock() {
     lock.release();
-  }
-
-  /** Note that only messages and contacts can be returned by this currently. */
-  @Override
-  public ZimbraMailItem getItemById(OpContext octxt, ItemIdentifier id, MailItemType type)
-      throws ServiceException {
-    switch (type) {
-      case MESSAGE:
-        return getMessageById(id);
-      case CONTACT:
-        return getContact(id);
-      case UNKNOWN:
-        try {
-          return getContact(id);
-        } catch (ServiceException se) {
-        }
-        return getMessageById(id);
-      default:
-        break;
-    }
-    throw ZClientException.NO_SUCH_ITEM(id.id);
-  }
-
-  @Override
-  public List<ZimbraMailItem> getItemsById(OpContext octxt, Collection<ItemIdentifier> ids)
-      throws ServiceException {
-    List<ZimbraMailItem> zmis = Lists.newArrayListWithExpectedSize(ids.size());
-    for (ItemIdentifier id : ids) {
-      zmis.add(getItemById(octxt, id, MailItemType.UNKNOWN));
-    }
-    return zmis;
   }
 
   static String itemIdsToString(Collection<ItemIdentifier> ids) {

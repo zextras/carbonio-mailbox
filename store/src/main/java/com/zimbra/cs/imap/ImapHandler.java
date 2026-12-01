@@ -3389,7 +3389,7 @@ public abstract class ImapHandler {
             if (ids.size() >= (i == max ? 1 : SUGGESTED_DELETE_BATCH_SIZE)) {
                 List<Integer> nonExistingItems = new ArrayList<>();
                 ZimbraLog.imap.debug("  ** deleting: %s", ids);
-                selectedMailbox.delete(getContext(), ids, nonExistingItems);
+                ImapMailboxStore.get(selectedMailbox).getItemStore().delete(getContext(), ids, nonExistingItems);
                 ids.clear();
                 for (Integer itemId : nonExistingItems) {
                     i4msg = i4folder.getById(itemId);
@@ -3851,7 +3851,7 @@ public abstract class ImapHandler {
                             String folderOwner = i4folder.getFolder().getFolderItemIdentifier().accountId;
                             ItemIdentifier iid = ItemIdentifier.fromAccountIdAndItemId(
                                     (folderOwner != null) ? folderOwner : mbox.getAccountId(), i4msg.msgId);
-                            item = mbox.getItemById(getContext(), iid, i4msg.getType().toCommon());
+                            item = i4folder.getImapMailboxStore().getItemStore().getItemById(getContext(), iid, i4msg.getType().toCommon());
                         } catch (NoSuchItemException nsie) {
                             // just in case we're out of sync, force this message back into sync
                             i4folder.markMessageExpunged(i4msg);
@@ -4152,7 +4152,7 @@ public abstract class ImapHandler {
                     List<ItemIdentifier> itemIds = ItemIdentifier.fromAccountIdAndItemIds(
                                 (folderOwner != null) ? folderOwner : mbox.getAccountId(), idlist);
                     if (modseq >= 0) {
-                        List<ZimbraMailItem> items = mbox.getItemsById(getContext(), itemIds);
+                        List<ZimbraMailItem> items = ImapMailboxStore.get(mbox).getItemStore().getItemsById(getContext(), itemIds);
                         for (int idx = items.size() - 1; idx >= 0; idx--) {
                             ImapMessage i4msg = i4list.get(idx);
                             if (items.get(idx).getModifiedSequence() > modseq) {
@@ -4442,8 +4442,7 @@ public abstract class ImapHandler {
         for (ImapMessage i4msg : batch) {
             identList.add(ItemIdentifier.fromAccountIdAndItemId(fromFolderId.accountId, i4msg.msgId));
         }
-        MailboxStore selectedStore = selectedImapMboxStore.getMailboxStore();
-        List<String>copyIds = selectedStore.copyItemAction(getContext(), targetIdentifier, identList);
+        List<String>copyIds = selectedImapMboxStore.getItemStore().copyItemAction(getContext(), targetIdentifier, identList);
         for (String copyId : copyIds) {
             if (copyId.isEmpty()) {
                 continue;

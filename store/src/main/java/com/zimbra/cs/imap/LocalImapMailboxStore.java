@@ -7,8 +7,10 @@ package com.zimbra.cs.imap;
 
 import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.MailboxItemStore;
 import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.mailbox.MailboxItems;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -63,6 +65,11 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     @Override
     public MailboxImapStore getImapStore() {
         return new MailboxImap(mailbox);
+    }
+
+    @Override
+    public MailboxItemStore getItemStore() {
+        return new MailboxItems(mailbox);
     }
 
     @Override

@@ -214,7 +214,7 @@ final class ImapURL {
                     throw new ImapUrlException(tag, mURL, "no such message");
                 }
                 MailboxStore i4Mailbox = i4folder.getMailbox();
-                ZimbraMailItem item = i4Mailbox.getItemById(octxt,
+                ZimbraMailItem item = i4folder.getImapMailboxStore().getItemStore().getItemById(octxt,
                         ItemIdentifier.fromAccountIdAndItemId(i4Mailbox.getAccountId(), i4msg.msgId),
                         i4msg.getMailItemType());
                 content = ImapMessage.getContent(item);

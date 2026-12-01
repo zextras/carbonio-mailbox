@@ -91,7 +91,7 @@ public class ZMailboxImap implements MailboxImapStore {
     // information.
     //        If performance is a problem probably worth creating a dedicated SOAP request.
     List<ZimbraMailItem> zmis =
-        zmbox.getItemsById(octxt, ItemIdentifier.fromAccountIdAndItemIds(zmbox.getAccountId(), itemIds));
+        new ZMailboxItems(zmbox).getItemsById(octxt, ItemIdentifier.fromAccountIdAndItemIds(zmbox.getAccountId(), itemIds));
     if ((null == zmis) || zmis.isEmpty()) {
       return Collections.emptyList();
     }

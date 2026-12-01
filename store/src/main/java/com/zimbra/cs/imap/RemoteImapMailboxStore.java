@@ -5,8 +5,10 @@
 
 package com.zimbra.cs.imap;
 
+import com.zimbra.client.ZMailboxItems;
 import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.MailboxItemStore;
 import com.zimbra.common.mailbox.MailboxTagStore;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -74,6 +76,11 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     @Override
     public MailboxImapStore getImapStore() {
         return new ZMailboxImap(zMailbox);
+    }
+
+    @Override
+    public MailboxItemStore getItemStore() {
+        return new ZMailboxItems(zMailbox);
     }
 
     @Override

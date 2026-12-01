@@ -7,6 +7,7 @@ package com.zimbra.cs.imap;
 
 import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.MailboxItemStore;
 import com.zimbra.common.mailbox.MailboxTagStore;
 import java.io.IOException;
 import java.util.Collection;
@@ -64,6 +65,8 @@ public abstract class ImapMailboxStore {
     public abstract MailboxTagStore getTagStore();
 
     public abstract MailboxImapStore getImapStore();
+
+    public abstract MailboxItemStore getItemStore();
 
     public abstract ImapListener createListener(ImapFolder i4folder, ImapHandler handler) throws ServiceException;
 

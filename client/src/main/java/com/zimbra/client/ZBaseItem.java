@@ -72,7 +72,7 @@ public class ZBaseItem implements ZItem, ZimbraMailItem {
         }
         ZimbraMailItem zmi = null;
         try {
-            zmi = getMailbox().getItemById(null, getItemIdentifier(), getMailItemType());
+            zmi = new ZMailboxItems(getMailbox()).getItemById(null, getItemIdentifier(), getMailItemType());
         } catch (ServiceException e) {
             ZimbraLog.mailbox.debug("ZBaseItem getModifiedSequence() - getItemById failed for mailbox=%s item=%s",
                     mMailbox, getId(), e);
