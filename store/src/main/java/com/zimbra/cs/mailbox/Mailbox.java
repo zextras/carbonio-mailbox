@@ -54,7 +54,6 @@ import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.MailboxListener.ChangeNotification;
 import com.zimbra.cs.mailbox.acl.EffectiveACLCache;
-import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -3367,35 +3366,6 @@ public class Mailbox implements MailboxStore {
     attachments,
     domains,
     objects
-  }
-
-  public static final class SetCalendarItemData {
-    public Invite invite;
-    public ParsedMessage message;
-
-    @Override
-    public String toString() {
-      return MoreObjects.toStringHelper(this)
-          .add("inv", invite)
-          .add("hasBody", message != null)
-          .toString();
-    }
-  }
-
-  public static final class AddInviteData {
-    public final int calItemId;
-    public final int invId;
-    public final int compNum;
-    public final int modSeq;
-    public final int rev;
-
-    AddInviteData(int calItemId, int invId, int compNum, int modSeq, int rev) {
-      this.calItemId = calItemId;
-      this.invId = invId;
-      this.compNum = compNum;
-      this.modSeq = modSeq;
-      this.rev = rev;
-    }
   }
 
   AuthToken getAuthToken(OperationContext octxt) throws ServiceException {

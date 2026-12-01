@@ -5,6 +5,7 @@
 
 package com.zimbra.cs.mailbox;
 
+import com.google.common.base.MoreObjects;
 import com.zimbra.client.ZMailbox.Options;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.common.account.Key.AccountBy;
@@ -31,8 +32,6 @@ import com.zimbra.cs.mailbox.Appointment.AlarmData;
 import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
 import com.zimbra.cs.mailbox.Appointment.ReplyInfo;
 import com.zimbra.cs.mailbox.MailItem.Type;
-import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
-import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.Tag.NormalizedTags;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
@@ -1172,5 +1171,34 @@ public class MailboxCalendar {
       redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());
     }
     return calItem;
+  }
+
+  public static final class SetCalendarItemData {
+    public Invite invite;
+    public ParsedMessage message;
+
+    @Override
+    public String toString() {
+      return MoreObjects.toStringHelper(this)
+          .add("inv", invite)
+          .add("hasBody", message != null)
+          .toString();
+    }
+  }
+
+  public static final class AddInviteData {
+    public final int calItemId;
+    public final int invId;
+    public final int compNum;
+    public final int modSeq;
+    public final int rev;
+
+    AddInviteData(int calItemId, int invId, int compNum, int modSeq, int rev) {
+      this.calItemId = calItemId;
+      this.invId = invId;
+      this.compNum = compNum;
+      this.modSeq = modSeq;
+      this.rev = rev;
+    }
   }
 }
