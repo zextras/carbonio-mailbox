@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
+import com.zimbra.cs.mailbox.MailboxRetention;
 import com.zimbra.cs.redolog.RedoLogInput;
 import com.zimbra.cs.redolog.RedoLogOutput;
 
@@ -139,7 +140,7 @@ public class CopyItem extends RedoableOp {
             if (!mFromDumpster)
                 mbox.copy(getOperationContext(), itemIds, type, mDestFolderId);
             else
-                mbox.recover(getOperationContext(), itemIds, type, mDestFolderId);
+                new MailboxRetention(mbox).recover(getOperationContext(), itemIds, type, mDestFolderId);
         } catch (MailServiceException e) {
             if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                 mLog.info("Item is already in mailbox " + mboxId);

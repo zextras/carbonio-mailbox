@@ -77,7 +77,7 @@ public class ConversationTest extends MailboxTestSuite {
   // purge old messages and make sure we're down to 1 message in the conversation
   account.setMailTrashLifetime("30d");
   account.setMailPurgeUseChangeDateForTrash(false);
-  mbox.purgeMessages(null);
+  new MailboxRetention(mbox).purgeMessages(null);
   assertEquals(0, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_TRASH).getSize(), "empty Trash folder");
   assertEquals(1, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "1 message remaining in conv (cache)");
 

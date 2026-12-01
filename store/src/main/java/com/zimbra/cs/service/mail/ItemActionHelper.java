@@ -41,6 +41,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxRetention;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -637,10 +638,10 @@ public class ItemActionHelper {
         ((DeleteActionResult) result).setNonExistentIds(nonExistentIds);
         break;
       case RECOVER:
-        getMailbox().recover(getOpCtxt(), ids, type, mIidFolder.getId());
+        new MailboxRetention(getMailbox()).recover(getOpCtxt(), ids, type, mIidFolder.getId());
         break;
       case DUMPSTER_DELETE:
-        getMailbox().deleteFromDumpster(getOpCtxt(), ids);
+        new MailboxRetention(getMailbox()).deleteFromDumpster(getOpCtxt(), ids);
         break;
       case SPAM:
       case MOVE:

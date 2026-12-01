@@ -35,8 +35,6 @@ import com.zimbra.common.mailbox.ZimbraSearchParams;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ByteUtil;
-import com.zimbra.common.util.Constants;
-import com.zimbra.common.util.DateUtil;
 import com.zimbra.common.util.Pair;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.UUIDUtil;
@@ -51,7 +49,6 @@ import com.zimbra.cs.account.ProvisioningCache;
 import com.zimbra.cs.db.DbAppointment;
 import com.zimbra.cs.db.DbConversation;
 import com.zimbra.cs.db.DbMailItem;
-import com.zimbra.cs.db.DbMailItem.QueryParams;
 import com.zimbra.cs.db.DbMailbox;
 import com.zimbra.cs.db.DbPool;
 import com.zimbra.cs.db.DbPool.DbConnection;
@@ -85,13 +82,10 @@ import com.zimbra.cs.redolog.op.CreateMessage;
 import com.zimbra.cs.redolog.op.DateItem;
 import com.zimbra.cs.redolog.op.DeleteConfig;
 import com.zimbra.cs.redolog.op.DeleteItem;
-import com.zimbra.cs.redolog.op.DeleteItemFromDumpster;
 import com.zimbra.cs.redolog.op.DeleteMailbox;
 import com.zimbra.cs.redolog.op.ImapCopyItem;
 import com.zimbra.cs.redolog.op.LockItem;
 import com.zimbra.cs.redolog.op.MoveItem;
-import com.zimbra.cs.redolog.op.PurgeOldMessages;
-import com.zimbra.cs.redolog.op.RecoverItem;
 import com.zimbra.cs.redolog.op.RedoableOp;
 import com.zimbra.cs.redolog.op.RenameItem;
 import com.zimbra.cs.redolog.op.RenameItemPath;
@@ -119,8 +113,6 @@ import com.zimbra.cs.store.StoreManager;
 import com.zimbra.cs.store.StoreManager.StoreFeature;
 import com.zimbra.cs.util.SpoolingCache;
 import com.zimbra.cs.util.Zimbra;
-import com.zimbra.soap.mail.type.Policy;
-import com.zimbra.soap.mail.type.RetentionPolicy;
 import java.io.IOException;
 import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
@@ -4176,23 +4168,6 @@ public class Mailbox implements MailboxStore {
         null);
   }
 
-  /** Recovers items from dumpster. */
-  public List<MailItem> recover(
-      OperationContext octxt, int[] itemIds, MailItem.Type type, int folderId)
-      throws ServiceException {
-    RecoverItem redoRecorder = new RecoverItem(mId, type, folderId);
-    boolean success = false;
-    try {
-      beginTransaction("recover[]", octxt, redoRecorder);
-      List<MailItem> result = copyInternal(itemIds, type, folderId, true);
-      deleteFromDumpster(itemIds);
-      success = true;
-      return result;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   public MailItem copy(OperationContext octxt, int itemId, MailItem.Type type, int folderId)
       throws ServiceException {
     return copy(octxt, new int[] {itemId}, type, folderId).get(0);
@@ -4213,7 +4188,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  private List<MailItem> copyInternal(
+  List<MailItem> copyInternal(
       int[] itemIds, MailItem.Type type, int folderId, boolean fromDumpster)
       throws ServiceException {
     CopyItem redoRecorder = (CopyItem) currentChange().getRedoRecorder();
@@ -4927,94 +4902,6 @@ public class Mailbox implements MailboxStore {
     return new TypedIdList(currentChange().deletes.itemIds);
   }
 
-  private int deleteFromDumpster(int[] itemIds) throws ServiceException {
-    Folder trash = getFolderById(ID_FOLDER_TRASH);
-    if (!trash.canAccess(ACL.RIGHT_DELETE)) {
-      throw ServiceException.PERM_DENIED("dumpster access denied");
-    }
-
-    int numDeleted = 0;
-    for (int id : itemIds) {
-      MailItem item = null;
-      try {
-        item = getItemById(id, MailItem.Type.UNKNOWN, true);
-      } catch (MailServiceException.NoSuchItemException e) {
-        ZimbraLog.mailbox.info(
-            "ignoring NO_SUCH_ITEM exception during dumpster delete; item id=" + id);
-        continue;
-      }
-      item.delete();
-      ++numDeleted;
-    }
-    return numDeleted;
-  }
-
-  public int deleteFromDumpster(OperationContext octxt, int[] itemIds) throws ServiceException {
-    boolean isRedo = octxt != null && octxt.isRedo();
-    if (!isRedo && !hasFullAdminAccess(octxt)) {
-      throw ServiceException.PERM_DENIED("only admins can delete from dumpster");
-    }
-    DeleteItemFromDumpster redoRecorder = new DeleteItemFromDumpster(mId, itemIds);
-    boolean success = false;
-    try {
-      beginTransaction("deleteFromDumpster[]", octxt, redoRecorder);
-      int numDeleted = deleteFromDumpster(itemIds);
-      success = true;
-      return numDeleted;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public int emptyDumpster(OperationContext octxt) throws ServiceException {
-    if (!hasFullAdminAccess(octxt)) {
-      throw ServiceException.PERM_DENIED("only admins can delete from dumpster");
-    }
-
-    int numDeleted = 0;
-    int batchSize = Provisioning.getInstance().getLocalServer().getMailEmptyFolderBatchSize();
-    ZimbraLog.mailbox.info("Emptying dumpster with batchSize=" + batchSize);
-    QueryParams params = new QueryParams();
-    // +1 to catch items put into dumpster in the same second
-    params
-        .setChangeDateBefore((int) (System.currentTimeMillis() / 1000 + 1))
-        .setRowLimit(batchSize);
-    while (true) {
-      lock.lock();
-      try {
-        Set<Integer> itemIds = null;
-        // XXX: should we be in a txn and using getOperationConnection() instead?
-        DbConnection conn = DbPool.getConnection(this);
-        try {
-          itemIds = DbMailItem.getIds(this, conn, params, true);
-        } finally {
-          conn.closeQuietly();
-        }
-
-        if (itemIds.isEmpty()) {
-          break;
-        }
-
-          numDeleted += deleteFromDumpster(octxt, Ints.toArray(itemIds));
-      } finally {
-        lock.release();
-      }
-    }
-    return numDeleted;
-  }
-
-  private int purgeDumpster(long olderThanMillis, int maxItems) throws ServiceException {
-    QueryParams params = new QueryParams();
-    params.setChangeDateBefore((int) (olderThanMillis / 1000)).setRowLimit(maxItems);
-
-    Set<Integer> itemIds = DbMailItem.getIds(this, getOperationConnection(), params, true);
-    if (!itemIds.isEmpty()) {
-        return deleteFromDumpster(Ints.toArray(itemIds));
-    } else {
-      return 0;
-    }
-  }
-
   Tag createTagInternal(int tagId, String name, Color color, boolean listed)
       throws ServiceException {
     try {
@@ -5099,281 +4986,6 @@ public class Mailbox implements MailboxStore {
   public void emptyFolder(OpContext octxt, String folderId, boolean removeSubfolders)
       throws ServiceException {
     new MailboxFolders(this).emptyFolder((OperationContext) octxt, Integer.parseInt(folderId), removeSubfolders);
-  }
-
-  /**
-   * Purges messages in system folders based on user- and admin-level purge settings on the account.
-   * Returns {@code true} if all messages that meet the purge criteria were purged, {@code false} if
-   * the number of messages to purge in any folder exceeded {@code maxItemsPerFolder}.
-   */
-  public boolean purgeMessages(OperationContext octxt) throws ServiceException {
-    Account acct = getAccount();
-    int maxItemsPerFolder = Provisioning.getInstance().getLocalServer().getMailPurgeBatchSize();
-    if (ZimbraLog.purge.isDebugEnabled()) {
-      ZimbraLog.purge.debug(
-          "System retention policy: Trash=%s, Junk=%s, All messages=%s, Dumpster=%s",
-          acct.getMailTrashLifetimeAsString(),
-          acct.getMailSpamLifetimeAsString(),
-          acct.getMailMessageLifetimeAsString(),
-          acct.getMailDumpsterLifetimeAsString());
-      ZimbraLog.purge.debug(
-          "User-specified retention policy: Inbox read=%s, Inbox unread=%s, Sent=%s, Junk=%s,"
-              + " Trash=%s, Versions=%s, VersionsEnabled=%s",
-          acct.getPrefInboxReadLifetimeAsString(),
-          acct.getPrefInboxUnreadLifetimeAsString(),
-          acct.getPrefSentLifetimeAsString(),
-          acct.getPrefJunkLifetimeAsString(),
-          acct.getPrefTrashLifetimeAsString(),
-          acct.getFileVersionLifetimeAsString(),
-          acct.isFileVersioningEnabled());
-    }
-
-    long globalTimeout = acct.getMailMessageLifetime();
-    long systemTrashTimeout = acct.getMailTrashLifetime();
-    long systemJunkTimeout = acct.getMailSpamLifetime();
-    boolean dumpsterPurgeEnabled = acct.isDumpsterPurgeEnabled();
-    long systemDumpsterTimeoutMillis = dumpsterPurgeEnabled ? acct.getMailDumpsterLifetime() : 0;
-
-    long userInboxReadTimeout = acct.getPrefInboxReadLifetime();
-    long userInboxUnreadTimeout = acct.getPrefInboxUnreadLifetime();
-    long userTrashTimeout = acct.getPrefTrashLifetime();
-    long userJunkTimeout = acct.getPrefJunkLifetime();
-    long userSentTimeout = acct.getPrefSentLifetime();
-
-    long trashTimeout = pickTimeout(systemTrashTimeout, userTrashTimeout);
-    long spamTimeout = pickTimeout(systemJunkTimeout, userJunkTimeout);
-
-    boolean userFileVersioningEnabled = acct.isFileVersioningEnabled();
-    long userFileVersionLifeTime = acct.getFileVersionLifetime();
-
-    if (globalTimeout <= 0
-        && trashTimeout <= 0
-        && spamTimeout <= 0
-        && userInboxReadTimeout <= 0
-        && userInboxUnreadTimeout <= 0
-        && userSentTimeout <= 0
-        && systemDumpsterTimeoutMillis <= 0
-        && (!userFileVersioningEnabled || userFileVersionLifeTime <= 0)) {
-      ZimbraLog.purge.debug("Retention policy does not require purge.");
-      return true;
-    }
-
-    ZimbraLog.purge.info("Purging messages.");
-
-    // sanity-check the really dangerous value...
-    if (globalTimeout > 0 && globalTimeout < Constants.MILLIS_PER_MONTH) {
-      // this min is also used by POP3 EXPIRE command. update Pop3Handler.MIN_EPXIRE_DAYS if it
-      // changes.
-      ZimbraLog.purge.warn("global message timeout < 1 month; defaulting to 31 days");
-      globalTimeout = Constants.MILLIS_PER_MONTH;
-    }
-
-    // call to purge expired messages with IMAP \Deleted flag
-    // for expiration check, used zimbraMailTrashLifetime
-    new MailboxImap(this).purgeExpiredIMAPDeletedMessages(trashTimeout);
-
-    PurgeOldMessages redoRecorder = new PurgeOldMessages(mId);
-
-    boolean success = false;
-    try {
-      beginTransaction("purgeMessages", octxt, redoRecorder);
-
-      // get the folders we're going to be purging
-      Folder trash = getFolderById(ID_FOLDER_TRASH);
-      Folder spam = getFolderById(ID_FOLDER_SPAM);
-      Folder sent = getFolderById(ID_FOLDER_SENT);
-      Folder inbox = getFolderById(ID_FOLDER_INBOX);
-
-      boolean purgedAll = true;
-
-      if (globalTimeout > 0) {
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                null,
-                getOperationTimestampMillis() - globalTimeout,
-                null,
-                false,
-                false,
-                maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d messages from All Folders", numPurged);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-      }
-      if (trashTimeout > 0) {
-        boolean useChangeDate =
-            acct.getBooleanAttr(Provisioning.A_zimbraMailPurgeUseChangeDateForTrash, true);
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                trash,
-                getOperationTimestampMillis() - trashTimeout,
-                null,
-                useChangeDate,
-                true,
-                maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d messages from Trash", numPurged);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-      }
-      if (spamTimeout > 0) {
-        boolean useChangeDate = acct.isMailPurgeUseChangeDateForSpam();
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                spam,
-                getOperationTimestampMillis() - spamTimeout,
-                null,
-                useChangeDate,
-                false,
-                maxItemsPerFolder);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d messages from Spam", numPurged);
-      }
-      if (userInboxReadTimeout > 0) {
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                inbox,
-                getOperationTimestampMillis() - userInboxReadTimeout,
-                false,
-                false,
-                false,
-                maxItemsPerFolder);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d read messages from Inbox", numPurged);
-      }
-      if (userInboxUnreadTimeout > 0) {
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                inbox,
-                getOperationTimestampMillis() - userInboxUnreadTimeout,
-                true,
-                false,
-                false,
-                maxItemsPerFolder);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d unread messages from Inbox", numPurged);
-      }
-      if (userSentTimeout > 0) {
-        int numPurged =
-            Folder.purgeMessages(
-                this,
-                sent,
-                getOperationTimestampMillis() - userSentTimeout,
-                null,
-                false,
-                false,
-                maxItemsPerFolder);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d messages from Sent", numPurged);
-      }
-      if (systemDumpsterTimeoutMillis > 0) {
-        int numPurged =
-            purgeDumpster(
-                getOperationTimestampMillis() - systemDumpsterTimeoutMillis, maxItemsPerFolder);
-        ZimbraLog.purge.debug("Purged %d messages from Dumpster", numPurged);
-        purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-      }
-
-      // Process any folders that have retention policy set.
-      for (Folder folder : new MailboxFolders(this).getFolderList(octxt, SortBy.NONE)) {
-        RetentionPolicy rp =
-            RetentionPolicyManager.getInstance()
-                .getCompleteRetentionPolicy(acct, folder.getRetentionPolicy());
-        for (Policy policy : rp.getPurgePolicy()) {
-          long folderLifetime;
-
-          try {
-            folderLifetime = DateUtil.getTimeInterval(policy.getLifetime());
-          } catch (ServiceException e) {
-            ZimbraLog.purge.error("Invalid purge lifetime set for folder %s.", folder.getPath(), e);
-            continue;
-          }
-
-          long folderTimeout = getOperationTimestampMillis() - folderLifetime;
-          int numPurged =
-              Folder.purgeMessages(
-                  this, folder, folderTimeout, null, false, false, maxItemsPerFolder);
-          purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        }
-      }
-
-      // Process any tags that have retention policy set.
-      for (Tag tag : new MailboxTags(this).getTagList(octxt)) {
-        RetentionPolicy rp =
-            RetentionPolicyManager.getInstance()
-                .getCompleteRetentionPolicy(acct, tag.getRetentionPolicy());
-        for (Policy policy : rp.getPurgePolicy()) {
-          long tagLifetime;
-          try {
-            tagLifetime = DateUtil.getTimeInterval(policy.getLifetime());
-          } catch (ServiceException e) {
-            ZimbraLog.purge.error("Invalid purge lifetime set for tag %s.", tag.getName(), e);
-            continue;
-          }
-
-          long tagTimeout = getOperationTimestampMillis() - tagLifetime;
-          PendingDelete info =
-              DbTag.getLeafNodes(this, tag, (int) (tagTimeout / 1000), maxItemsPerFolder);
-          MailItem.delete(this, info, null, false, false);
-          List<Integer> ids = info.itemIds.getIds(MailItem.Type.MESSAGE);
-          int numPurged = (ids == null ? 0 : ids.size());
-          purgedAll = updatePurgedAll(purgedAll, numPurged, maxItemsPerFolder);
-        }
-      }
-
-      // deletes have already been collected, so fetch the tombstones and write once
-      TypedIdList tombstones = collectPendingTombstones();
-      if (tombstones != null && !tombstones.isEmpty()) {
-        TOMBSTONE_REPOSITORY.writeTombstones(this, tombstones);
-      }
-
-      if (Threader.isHashPurgeAllowed(acct)) {
-        int convTimeoutSecs =
-            (int) (LC.conversation_max_age_ms.longValue() / Constants.MILLIS_PER_SECOND);
-        CONVERSATION_REPOSITORY.closeOldConversations(this, getOperationTimestamp() - convTimeoutSecs);
-      }
-
-      if (isTrackingSync()) {
-        int tombstoneTimeoutSecs =
-            (int) (LC.tombstone_max_age_ms.longValue() / Constants.MILLIS_PER_SECOND);
-        int largestTrimmed =
-            TOMBSTONE_REPOSITORY.purgeTombstones(this, getOperationTimestamp() - tombstoneTimeoutSecs);
-        if (largestTrimmed > getSyncCutoff()) {
-          currentChange().sync = largestTrimmed;
-          DbMailbox.setSyncCutoff(this, currentChange().sync);
-        }
-      }
-
-      // record the purge time.
-      if (purgedAll) {
-        DbMailbox.updateLastPurgeAt(this, System.currentTimeMillis());
-      }
-
-      success = true;
-      ZimbraLog.purge.debug("purgedAll=%b", purgedAll);
-      return purgedAll;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  private boolean updatePurgedAll(boolean purgedAll, int numDeleted, Integer maxItems) {
-    return purgedAll && (maxItems == null || numDeleted < maxItems);
-  }
-
-  /**
-   * Returns the smaller non-zero value, or <tt>0</tt> if both <tt>t1</tt> and <tt>t2</tt> are
-   * <tt>0</tt>.
-   */
-  private long pickTimeout(long t1, long t2) {
-    if (t1 == 0) {
-      return t2;
-    }
-    if (t2 == 0) {
-      return t1;
-    }
-    return Math.min(t1, t2);
   }
 
   // Coordinate other conflicting operations (such as backup) and shared delivery, delivery of a

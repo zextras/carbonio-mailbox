@@ -250,13 +250,13 @@ public final class MailboxTest extends MailboxTestSuite {
 		assertTrue(new MailboxSync(mbox).getTombstones(changeId3).isEmpty(), "no changes since delete");
 
 		// purge the account with the default tombstone purge lifetime (3 months)
-		mbox.purgeMessages(null);
+		new MailboxRetention(mbox).purgeMessages(null);
 		assertTrue(
 				new MailboxSync(mbox).getTombstones(changeId2).contains(msgId), "deleted item still in tombstones");
 
 		// purge the account and all its tombstones
 		LC.tombstone_max_age_ms.setDefault(0);
-		mbox.purgeMessages(null);
+		new MailboxRetention(mbox).purgeMessages(null);
 		try {
 			new MailboxSync(mbox).getTombstones(changeId2);
 			fail("sync token predates purged tombstone");
@@ -451,7 +451,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		mbox.index.indexDeferredItems();
 
 		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
-		mbox.recover(null, new int[]{msgId}, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
+		new MailboxRetention(mbox).recover(null, new int[]{msgId}, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
 	}
 
 	private static class StoreManagerWithCount extends FileBlobStore {

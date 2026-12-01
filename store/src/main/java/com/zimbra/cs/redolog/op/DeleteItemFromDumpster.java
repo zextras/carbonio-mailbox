@@ -12,6 +12,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
+import com.zimbra.cs.mailbox.MailboxRetention;
 import com.zimbra.cs.redolog.RedoLogInput;
 import com.zimbra.cs.redolog.RedoLogOutput;
 
@@ -51,7 +52,7 @@ public class DeleteItemFromDumpster extends RedoableOp {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
 
         try {
-            mbox.deleteFromDumpster(getOperationContext(), mIds);
+            new MailboxRetention(mbox).deleteFromDumpster(getOperationContext(), mIds);
         } catch (MailServiceException.NoSuchItemException e) {
             if (mLog.isInfoEnabled())
                 mLog.info("Some of the items being deleted were already deleted from dumpster " + getMailboxId());

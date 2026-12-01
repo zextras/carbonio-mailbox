@@ -71,7 +71,7 @@ class PurgeTest extends MailboxTestSuite {
     folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
 
     // Run purge with default settings and make sure nothing was deleted.
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
     assertEquals(2, folder.getSize());
 
@@ -88,7 +88,7 @@ class PurgeTest extends MailboxTestSuite {
     assertEquals("45m", purgeList.get(0).getLifetime());
 
     // Run purge and make sure one of the messages was deleted.
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertEquals(1, folder.getSize());
     new MailboxMail(mbox).getMessageById(null, newer.getId());
     assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, older.getId()));
@@ -130,7 +130,7 @@ class PurgeTest extends MailboxTestSuite {
     new MailboxTags(mbox).setTags(null, newer.getId(), newer.getType(), 0, new String[] {tag.getName()});
 
     // Run purge with default settings and make sure nothing was deleted.
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertEquals(3, inbox.getSize());
 
     // Add retention policy.
@@ -146,7 +146,7 @@ class PurgeTest extends MailboxTestSuite {
     assertEquals("45m", purgeList.get(0).getLifetime());
 
     // Run purge and make sure one of the messages was deleted.
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     inbox = new MailboxFolders(mbox).getFolderById(null, inbox.getId());
     assertEquals(2, inbox.getSize());
     new MailboxMail(mbox).getMessageById(null, newer.getId());
@@ -204,7 +204,7 @@ class PurgeTest extends MailboxTestSuite {
     keptRead = alterUnread(keptRead, false);
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purgedUnread.getId()), "purgedUnread was kept");
     assertTrue(messageExists(keptUnread.getId()), "keptUnread was purged");
     assertFalse(messageExists(purgedRead.getId()), "purgedRead was kept");
@@ -235,7 +235,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (18 * Constants.MILLIS_PER_HOUR));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
@@ -265,7 +265,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (16 * Constants.MILLIS_PER_HOUR));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
@@ -295,7 +295,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (16 * Constants.MILLIS_PER_HOUR));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
@@ -324,13 +324,13 @@ class PurgeTest extends MailboxTestSuite {
 
     // Run purge and verify results
     TestUtil.setServerAttr(Provisioning.A_zimbraMailPurgeBatchSize, Integer.toString(1));
-    assertFalse(mbox.purgeMessages(null));
+    assertFalse(new MailboxRetention(mbox).purgeMessages(null));
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
 
     // Run purge again and make sure that the second message was purged.
     TestUtil.setServerAttr(Provisioning.A_zimbraMailPurgeBatchSize, Integer.toString(2));
-    assertTrue(mbox.purgeMessages(null));
+    assertTrue(new MailboxRetention(mbox).purgeMessages(null));
     assertFalse(messageExists(kept.getId()), "second message was not purged");
   }
 
@@ -359,7 +359,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (16 * Constants.MILLIS_PER_HOUR));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
@@ -389,7 +389,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (16 * Constants.MILLIS_PER_HOUR));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(purged.getId()), "purged was kept");
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
@@ -422,7 +422,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - ((messageDaysLifetime - 1) * Constants.MILLIS_PER_DAY));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(toPurge.getId()));
     assertTrue(messageExists(toKeep.getId()));
   }
@@ -453,7 +453,7 @@ class PurgeTest extends MailboxTestSuite {
             System.currentTimeMillis() - (30 * Constants.MILLIS_PER_DAY));
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(toPurge.getId()));
     assertTrue(messageExists(toKeep.getId()));
   }
@@ -485,7 +485,7 @@ class PurgeTest extends MailboxTestSuite {
     assertTrue(kept.getChangeDate() > cutoff, "Unexpected change date: " + kept.getChangeDate());
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
 
@@ -516,7 +516,7 @@ class PurgeTest extends MailboxTestSuite {
     assertTrue(kept.getChangeDate() > cutoff, "Unexpected change date: " + kept.getChangeDate());
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
 
@@ -539,7 +539,7 @@ class PurgeTest extends MailboxTestSuite {
     account.setPrefTrashLifetime("1ms");
     account.setMailPurgeUseChangeDateForTrash(false);
 
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
 
     // Make sure both the message and folder were deleted.
    assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, msg.getId()));
@@ -568,7 +568,7 @@ class PurgeTest extends MailboxTestSuite {
     mbox.move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertTrue(messageExists(msg.getId()), "msg was purged");
   }
 
@@ -594,7 +594,7 @@ class PurgeTest extends MailboxTestSuite {
     mbox.move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(msg.getId()), "msg was not purged");
   }
 
@@ -805,7 +805,7 @@ class PurgeTest extends MailboxTestSuite {
     new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, purgePolicy);
 
     // Run purge and make sure one of the messages was deleted.
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     folder = mbox.getFolderById(folder.getId());
     assertEquals(1, folder.getSize());
     new MailboxMail(mbox).getMessageById(null, newer.getId());
@@ -815,7 +815,7 @@ class PurgeTest extends MailboxTestSuite {
     // Update system policy, rerun purge, and make sure the older message was deleted.
     RetentionPolicyManager.getInstance()
         .modifySystemPolicy(config, system.getId(), system.getName(), "20m");
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     folder = mbox.getFolderById(folder.getId());
     assertEquals(0, folder.getSize());
 
@@ -869,7 +869,7 @@ class PurgeTest extends MailboxTestSuite {
     TestUtil.updateMailItemChangeDateAndFlag(mbox, kept.getId(), changeDate, Flag.BITMASK_DELETED);
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertFalse(messageExists(kept.getId()), "kept was not purged");
   }
 
@@ -895,7 +895,7 @@ class PurgeTest extends MailboxTestSuite {
     TestUtil.updateMailItemChangeDateAndFlag(mbox, kept.getId(), changeDate, Flag.BITMASK_DELETED);
 
     // Run purge and verify results
-    mbox.purgeMessages(null);
+    new MailboxRetention(mbox).purgeMessages(null);
     assertTrue(messageExists(kept.getId()), "kept was purged");
   }
 }
