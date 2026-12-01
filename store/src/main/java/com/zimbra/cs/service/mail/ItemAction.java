@@ -34,6 +34,7 @@ import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -293,7 +294,7 @@ public class ItemAction extends MailDocumentHandler {
               .getResult();
         }
       } else if (opStr.equals(MailConstants.OP_RESET_IMAP_UID)) {
-        mbox.resetImapUid(octxt, local);
+        new MailboxImap(mbox).resetImapUid(octxt, local);
 
         localResults = new ItemActionResult(local);
       } else {

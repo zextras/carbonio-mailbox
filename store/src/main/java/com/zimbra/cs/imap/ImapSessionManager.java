@@ -421,14 +421,14 @@ final class ImapSessionManager {
         }
 
         MailboxStore mbox = search.getMailboxStore();
-        ZimbraSearchParams params = mbox.createSearchParams(search.getQuery());
+        ZimbraSearchParams params = mbox.getImapStore().createSearchParams(search.getQuery());
         params.setIncludeTagDeleted(true);
         params.setMailItemTypes(types);
         params.setZimbraSortBy(ZimbraSortBy.dateAsc);
         params.setLimit(1000);
         params.setZimbraFetchMode(ZimbraFetchMode.IMAP);
         try {
-          try (ZimbraQueryHitResults zqr = mbox.searchImap(octxt, params)) {
+          try (ZimbraQueryHitResults zqr = mbox.getImapStore().searchImap(octxt, params)) {
             for (ZimbraQueryHit hit = zqr.getNext(); hit != null; hit = zqr.getNext()) {
               i4list.add(new ImapMessage(hit));
             }
@@ -609,7 +609,7 @@ final class ImapSessionManager {
             unnumbered.add(i4msg);  renumber.add(i4msg.msgId);
         }
         if (!renumber.isEmpty()) {
-            List<Integer> newIds = mbox.resetImapUid(octxt, renumber);
+            List<Integer> newIds = mbox.getImapStore().resetImapUid(octxt, renumber);
             for (int i = 0; i < newIds.size(); i++) {
                 unnumbered.get(i).imapUid = newIds.get(i);
             }

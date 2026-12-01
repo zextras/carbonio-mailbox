@@ -3406,7 +3406,7 @@ public abstract class ImapHandler {
             }
         }
         if (changed) {
-            selectedMailbox.resetRecentMessageCount(getContext());
+            selectedMailbox.getImapStore().resetRecentMessageCount(getContext());
         }
         return changed;
     }
@@ -3594,7 +3594,7 @@ public abstract class ImapHandler {
             mbox.unlock();
         }
 
-        ZimbraSearchParams params = mbox.createSearchParams(search);
+        ZimbraSearchParams params = mbox.getImapStore().createSearchParams(search);
         params.setIncludeTagDeleted(true);
         params.setMailItemTypes(MailItem.Type.toCommon(i4folder.getTypeConstraint()));
         params.setZimbraSortBy(sort.toZimbraSortBy());
@@ -3602,7 +3602,7 @@ public abstract class ImapHandler {
         params.setPrefetch(false);
         params.setZimbraFetchMode(fetch.toZimbraFetchMode());
         params.setTimeZone(tz);
-        return mbox.searchImap(getContext(), params);
+        return mbox.getImapStore().searchImap(getContext(), params);
     }
 
     private boolean doTHREAD(String tag, ImapSearch i4search, boolean byUID)
@@ -3799,7 +3799,7 @@ public abstract class ImapHandler {
             try {
                 // get a list of all the messages modified since the checkpoint
                 ImapMessageSet modified = new ImapMessageSet();
-                for (int id : mbox.getIdsOfModifiedItemsInFolder(getContext(), changedSince, i4folder.getId())) {
+                for (int id : mbox.getImapStore().getIdsOfModifiedItemsInFolder(getContext(), changedSince, i4folder.getId())) {
                     ImapMessage i4msg = i4folder.getById(id);
                     if (i4msg != null) {
                         modified.add(i4msg);

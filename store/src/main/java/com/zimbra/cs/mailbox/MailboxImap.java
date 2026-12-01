@@ -6,25 +6,38 @@
 package com.zimbra.cs.mailbox;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Sets;
+import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.OpContext;
+import com.zimbra.common.mailbox.ZimbraQueryHitResults;
+import com.zimbra.common.mailbox.ZimbraSearchParams;
 import com.zimbra.common.service.ServiceException;
+import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.Pair;
+import com.zimbra.common.util.UUIDUtil;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Server;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbMailbox;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.imap.ImapMessage;
+import com.zimbra.cs.index.SearchParams;
+import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.pop3.Pop3Message;
+import com.zimbra.cs.redolog.op.ImapCopyItem;
 import com.zimbra.cs.redolog.op.PurgeImapDeleted;
+import com.zimbra.cs.redolog.op.SetImapUid;
 import com.zimbra.cs.redolog.op.TrackImap;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
-public class MailboxImap {
+public class MailboxImap implements MailboxImapStore {
 
   private final Mailbox mbox;
 
@@ -247,5 +260,139 @@ public class MailboxImap {
           "IMAP deleted message life time is not set, so bypassed purging messages with IMAP"
               + " \\Deleted flag");
     }
+  }
+
+  /**
+   * Resets the mailbox's "recent message count" to 0. A message is considered "recent" if: (a) it's
+   * not a draft or a sent message, and (b) it was added since the last write operation associated
+   * with any SOAP session.
+   */
+  @Override
+  public void resetRecentMessageCount(OpContext octxt) throws ServiceException {
+    mbox.resetRecentMessageCount((OperationContext) octxt);
+  }
+
+  /**
+   * Returns the IDs of all items modified since a given change number. Will not return modified
+   * folders or tags; for these you need to call
+   *
+   * @return a List of IDs of all caller-visible MailItems of the given type modified since the
+   *     checkpoint
+   */
+  @Override
+  public List<Integer> getIdsOfModifiedItemsInFolder(OpContext octxt, int lastSync, int folderId)
+      throws ServiceException {
+    Set<Integer> folderIds = Sets.newHashSet(folderId);
+    return new MailboxSync(mbox).getModifiedItems(
+            OperationContext.asOperationContext(octxt), lastSync, MailItem.Type.UNKNOWN, folderIds)
+        .getFirst();
+  }
+
+  /**
+   * @return the list of new IMAP UIDs corresponding to the specified items
+   */
+  @Override
+  public List<Integer> resetImapUid(OpContext octxt, List<Integer> itemIds)
+      throws ServiceException {
+    SetImapUid redoRecorder = new SetImapUid(mbox.getId(), itemIds);
+
+    List<Integer> newIds = new ArrayList<>();
+    boolean success = false;
+    try {
+      mbox.beginTransaction("resetImapUid", OperationContext.asOperationContext(octxt), redoRecorder);
+      SetImapUid redoPlayer = (SetImapUid) mbox.currentChange().getRedoPlayer();
+
+      for (int id : itemIds) {
+        MailItem item = mbox.getItemById(id, MailItem.Type.UNKNOWN);
+        int imapId = redoPlayer == null ? Mailbox.ID_AUTO_INCREMENT : redoPlayer.getImapUid(id);
+        item.setImapUid(mbox.getNextItemId(imapId));
+        redoRecorder.setImapUid(item.getId(), item.getImapUid());
+        newIds.add(item.getImapUid());
+      }
+      success = true;
+      return newIds;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  public List<MailItem> imapCopy(
+      OperationContext octxt, int[] itemIds, MailItem.Type type, int folderId)
+      throws ServiceException {
+    // this is an IMAP command, so we'd better be tracking IMAP changes by now...
+    beginTrackingImap(); // TODO: there is likely no way this mailbox is not tracking IMAP already
+    // if we are here
+
+    for (int id : itemIds) {
+      if (id <= 0) {
+        throw MailItem.noSuchItem(id, type);
+      }
+    }
+
+    ImapCopyItem redoRecorder = new ImapCopyItem(mbox.getId(), type, folderId);
+
+    boolean success = false;
+    try {
+      mbox.beginTransaction("icopy", octxt, redoRecorder);
+      ImapCopyItem redoPlayer = (ImapCopyItem) mbox.currentChange().getRedoPlayer();
+
+      Folder target = mbox.getFolderById(folderId);
+
+      // fetch the items to copy and make sure the caller is up-to-date on change IDs
+      MailItem[] items = mbox.getItemById(itemIds, type);
+      long requiredQuota = 0;
+      for (MailItem item : items) {
+        mbox.checkItemChangeID(item);
+        if (item.isQuotaCheckRequired()) {
+          requiredQuota = requiredQuota + item.getSize();
+        }
+      }
+
+      // check if mailbox has enough quota available to copy all the item.
+      if (requiredQuota > 0) {
+        ZimbraLog.mailbox.info("total space required to copy items = %d", requiredQuota);
+        mbox.checkSizeChangeOnAddOperation(mbox.getEffectiveSize(requiredQuota));
+      }
+
+      List<MailItem> result = new ArrayList<>();
+
+      for (MailItem item : items) {
+        int srcId = item.getId();
+        int newId =
+            mbox.getNextItemId(redoPlayer == null ? Mailbox.ID_AUTO_INCREMENT : redoPlayer.getDestId(srcId));
+        String newUuid =
+            redoPlayer == null ? UUIDUtil.generateUUID() : redoPlayer.getDestUuid(srcId);
+
+        mbox.trainSpamFilter(octxt, item, target, "imap copy");
+
+        MailItem copy = item.icopy(target, newId, newUuid);
+        result.add(copy);
+        redoRecorder.setDest(srcId, newId, newUuid);
+      }
+
+      success = true;
+      return result;
+    } catch (IOException e) {
+      throw ServiceException.FAILURE("IOException while copying items for IMAP", e);
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  @Override
+  public ZimbraSearchParams createSearchParams(String queryString) {
+    SearchParams sp = new SearchParams();
+    sp.setQueryString(queryString);
+    return sp;
+  }
+
+  @SuppressWarnings("resource")
+  @Override
+  public ZimbraQueryHitResults searchImap(OpContext octx, ZimbraSearchParams params)
+      throws ServiceException {
+    ZimbraQueryResults zqr =
+        mbox.index.search(
+            SoapProtocol.Soap12, OperationContext.asOperationContext(octx), (SearchParams) params);
+    return new LocalQueryHitResults(zqr);
   }
 }

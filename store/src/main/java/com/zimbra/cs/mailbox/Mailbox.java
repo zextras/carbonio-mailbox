@@ -26,12 +26,11 @@ import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxFolderStore;
+import com.zimbra.common.mailbox.MailboxImapStore;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
-import com.zimbra.common.mailbox.ZimbraQueryHitResults;
-import com.zimbra.common.mailbox.ZimbraSearchParams;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ByteUtil;
@@ -62,7 +61,6 @@ import com.zimbra.cs.index.LuceneFields;
 import com.zimbra.cs.index.SearchParams;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.index.ZimbraQuery;
-import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.FoldersTagsCache.FoldersTags;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
@@ -83,7 +81,6 @@ import com.zimbra.cs.redolog.op.DateItem;
 import com.zimbra.cs.redolog.op.DeleteConfig;
 import com.zimbra.cs.redolog.op.DeleteItem;
 import com.zimbra.cs.redolog.op.DeleteMailbox;
-import com.zimbra.cs.redolog.op.ImapCopyItem;
 import com.zimbra.cs.redolog.op.LockItem;
 import com.zimbra.cs.redolog.op.MoveItem;
 import com.zimbra.cs.redolog.op.RedoableOp;
@@ -92,7 +89,6 @@ import com.zimbra.cs.redolog.op.RenameItemPath;
 import com.zimbra.cs.redolog.op.RenameMailbox;
 import com.zimbra.cs.redolog.op.SetConfig;
 import com.zimbra.cs.redolog.op.SetCustomData;
-import com.zimbra.cs.redolog.op.SetImapUid;
 import com.zimbra.cs.redolog.op.UnlockItem;
 import com.zimbra.cs.service.AuthProvider;
 import com.zimbra.cs.service.mail.CopyActionResult;
@@ -698,6 +694,11 @@ public class Mailbox implements MailboxStore {
     return new MailboxTags(this);
   }
 
+  @Override
+  public MailboxImapStore getImapStore() {
+    return new MailboxImap(this);
+  }
+
   Account getAccount() throws ServiceException {
     return Provisioning.getInstance().getAccountByMailbox(this);
   }
@@ -1262,16 +1263,6 @@ public class Mailbox implements MailboxStore {
     } finally {
       endTransaction(success);
     }
-  }
-
-  /**
-   * Resets the mailbox's "recent message count" to 0. A message is considered "recent" if: (a) it's
-   * not a draft or a sent message, and (b) it was added since the last write operation associated
-   * with any SOAP session.
-   */
-  @Override
-  public void resetRecentMessageCount(OpContext octxt) throws ServiceException {
-    resetRecentMessageCount((OperationContext) octxt);
   }
 
   public void refreshMailbox(OperationContext octxt) throws ServiceException {
@@ -3633,22 +3624,6 @@ public class Mailbox implements MailboxStore {
   }
 
   /**
-   * Returns the IDs of all items modified since a given change number. Will not return modified
-   * folders or tags; for these you need to call
-   *
-   * @return a List of IDs of all caller-visible MailItems of the given type modified since the
-   *     checkpoint
-   */
-  @Override
-  public List<Integer> getIdsOfModifiedItemsInFolder(OpContext octxt, int lastSync, int folderId)
-      throws ServiceException {
-    Set<Integer> folderIds = Sets.newHashSet(folderId);
-    return new MailboxSync(this).getModifiedItems(
-            OperationContext.asOperationContext(octxt), lastSync, MailItem.Type.UNKNOWN, folderIds)
-        .getFirst();
-  }
-
-  /**
    * Returns a list of all {@link Folder}s that the authenticated user from the current transaction
    * has a certain set of rights on. Returns {@code null} if the authenticated user has the required
    * access on the entire Mailbox.
@@ -3951,34 +3926,6 @@ public class Mailbox implements MailboxStore {
     return conv;
   }
 
-  /**
-   * @return the list of new IMAP UIDs corresponding to the specified items
-   */
-  @Override
-  public List<Integer> resetImapUid(OpContext octxt, List<Integer> itemIds)
-      throws ServiceException {
-    SetImapUid redoRecorder = new SetImapUid(mId, itemIds);
-
-    List<Integer> newIds = new ArrayList<>();
-    boolean success = false;
-    try {
-      beginTransaction("resetImapUid", OperationContext.asOperationContext(octxt), redoRecorder);
-      SetImapUid redoPlayer = (SetImapUid) currentChange().getRedoPlayer();
-
-      for (int id : itemIds) {
-        MailItem item = getItemById(id, MailItem.Type.UNKNOWN);
-        int imapId = redoPlayer == null ? ID_AUTO_INCREMENT : redoPlayer.getImapUid(id);
-        item.setImapUid(getNextItemId(imapId));
-        redoRecorder.setImapUid(item.getId(), item.getImapUid());
-        newIds.add(item.getImapUid());
-      }
-      success = true;
-      return newIds;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   /** Resets all INDEX_ID in MAIL_ITEM table. The caller must hold the mailbox lock. */
   void resetIndex() throws ServiceException {
     assert (lock.isWriteLockedByCurrentThread());
@@ -4206,70 +4153,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  public List<MailItem> imapCopy(
-      OperationContext octxt, int[] itemIds, MailItem.Type type, int folderId)
-      throws ServiceException {
-    // this is an IMAP command, so we'd better be tracking IMAP changes by now...
-    new MailboxImap(this).beginTrackingImap(); // TODO: there is likely no way this mailbox is not tracking IMAP already
-    // if we are here
-
-    for (int id : itemIds) {
-      if (id <= 0) {
-        throw MailItem.noSuchItem(id, type);
-      }
-    }
-
-    ImapCopyItem redoRecorder = new ImapCopyItem(mId, type, folderId);
-
-    boolean success = false;
-    try {
-      beginTransaction("icopy", octxt, redoRecorder);
-      ImapCopyItem redoPlayer = (ImapCopyItem) currentChange().getRedoPlayer();
-
-      Folder target = getFolderById(folderId);
-
-      // fetch the items to copy and make sure the caller is up-to-date on change IDs
-      MailItem[] items = getItemById(itemIds, type);
-      long requiredQuota = 0;
-      for (MailItem item : items) {
-        checkItemChangeID(item);
-        if (item.isQuotaCheckRequired()) {
-          requiredQuota = requiredQuota + item.getSize();
-        }
-      }
-
-      // check if mailbox has enough quota available to copy all the item.
-      if (requiredQuota > 0) {
-        ZimbraLog.mailbox.info("total space required to copy items = %d", requiredQuota);
-        checkSizeChangeOnAddOperation(getEffectiveSize(requiredQuota));
-      }
-
-      List<MailItem> result = new ArrayList<>();
-
-      for (MailItem item : items) {
-        int srcId = item.getId();
-        int newId =
-            getNextItemId(redoPlayer == null ? ID_AUTO_INCREMENT : redoPlayer.getDestId(srcId));
-        String newUuid =
-            redoPlayer == null ? UUIDUtil.generateUUID() : redoPlayer.getDestUuid(srcId);
-
-        trainSpamFilter(octxt, item, target, "imap copy");
-
-        MailItem copy = item.icopy(target, newId, newUuid);
-        result.add(copy);
-        redoRecorder.setDest(srcId, newId, newUuid);
-      }
-
-      success = true;
-      return result;
-    } catch (IOException e) {
-      throw ServiceException.FAILURE("IOException while copying items for IMAP", e);
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  private <T extends MailItem> T trainSpamFilter(
+  <T extends MailItem> T trainSpamFilter(
       OperationContext octxt, T item, Folder target, String opDescription) {
     if (currentChange().getRedoPlayer() != null) { // don't re-train filter
       // on replayed operation
@@ -5612,23 +5496,6 @@ public class Mailbox implements MailboxStore {
   @Override
   public void unlock() {
     lock.release();
-  }
-
-  @Override
-  public ZimbraSearchParams createSearchParams(String queryString) {
-    SearchParams sp = new SearchParams();
-    sp.setQueryString(queryString);
-    return sp;
-  }
-
-  @SuppressWarnings("resource")
-  @Override
-  public ZimbraQueryHitResults searchImap(OpContext octx, ZimbraSearchParams params)
-      throws ServiceException {
-    ZimbraQueryResults zqr =
-        index.search(
-            SoapProtocol.Soap12, OperationContext.asOperationContext(octx), (SearchParams) params);
-    return new LocalQueryHitResults(zqr);
   }
 
   @Override

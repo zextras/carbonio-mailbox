@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -70,6 +71,6 @@ public class SetImapUid extends RedoableOp {
 
     @Override public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.resetImapUid(getOperationContext(), new ArrayList<>(mImapUids.keySet()));
+        new MailboxImap(mbox).resetImapUid(getOperationContext(), new ArrayList<>(mImapUids.keySet()));
     }
 }

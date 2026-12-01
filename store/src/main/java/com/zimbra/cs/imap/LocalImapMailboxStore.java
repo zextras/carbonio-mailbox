@@ -64,7 +64,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public void resetImapUid(List<Integer> renumber) throws ServiceException {
-        mailbox.resetImapUid(null, renumber);
+        new MailboxImap(mailbox).resetImapUid(null, renumber);
     }
 
     @Override
@@ -127,7 +127,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     @Override
     public List<Integer> imapCopy(OperationContext octxt, int[] itemIds, MailItemType type, int folderId)
             throws IOException, ServiceException {
-        List<MailItem> mis = mailbox.imapCopy(octxt, itemIds, MailItem.Type.fromCommon(type), folderId);
+        List<MailItem> mis = new MailboxImap(mailbox).imapCopy(octxt, itemIds, MailItem.Type.fromCommon(type), folderId);
         if (null == mis) {
             return Collections.emptyList();
         }

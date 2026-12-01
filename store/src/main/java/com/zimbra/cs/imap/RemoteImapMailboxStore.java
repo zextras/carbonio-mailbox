@@ -20,6 +20,7 @@ import com.google.common.collect.Sets;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailboxFolders;
+import com.zimbra.client.ZMailboxImap;
 import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.account.Key.AccountBy;
@@ -90,17 +91,17 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public void resetImapUid(List<Integer> renumber) throws ServiceException {
-        zMailbox.resetImapUid(renumber);
+        new ZMailboxImap(zMailbox).resetImapUid(renumber);
     }
 
     @Override
     public void saveSubscriptions(OperationContext octxt, Set<String> subs) throws ServiceException {
-        zMailbox.saveIMAPsubscriptions(subs);
+        new ZMailboxImap(zMailbox).saveIMAPsubscriptions(subs);
     }
 
     @Override
     public void beginTrackingImap() throws ServiceException {
-        zMailbox.beginTrackingImap();
+        new ZMailboxImap(zMailbox).beginTrackingImap();
     }
 
     @Override
@@ -121,7 +122,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     @Override
     public List<Integer> imapCopy(OperationContext octxt, int[] itemIds, MailItemType type, int folderId)
             throws IOException, ServiceException {
-        return zMailbox.imapCopy(itemIds, type, folderId);
+        return new ZMailboxImap(zMailbox).imapCopy(itemIds, type, folderId);
     }
 
     @Override
@@ -247,7 +248,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public Set<String> listSubscriptions(OperationContext octxt) throws ServiceException {
-        Set<String> subs = zMailbox.listIMAPSubscriptions();
+        Set<String> subs = new ZMailboxImap(zMailbox).listIMAPSubscriptions();
         if(subs != null && !subs.isEmpty()) {
             return subs;
         } else {
@@ -259,7 +260,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     public List<ImapMessage> openImapFolder(OperationContext octxt, ItemIdentifier folderId) throws ServiceException {
         List<ImapMessage> msgs = new ArrayList<>();
         Integer chunkSize = Provisioning.getInstance().getLocalServer().getOpenImapFolderRequestChunkSize();
-        for (ImapMessageInfo msg: zMailbox.openImapFolder(folderId, chunkSize)) {
+        for (ImapMessageInfo msg: new ZMailboxImap(zMailbox).openImapFolder(folderId, chunkSize)) {
             msgs.add(new ImapMessage(msg));
         }
         return msgs;

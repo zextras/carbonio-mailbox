@@ -627,7 +627,7 @@ public class ZFolder implements ZItem, FolderStore, Comparable<Object>, ToZJSONO
    * @return number of recent items in folder (unseen)
    */
   public int getImapRECENT() throws ServiceException {
-    return mMailbox.getImapRECENT(mId);
+    return new ZMailboxImap(mMailbox).getImapRECENT(mId);
   }
 
   public int getImapRECENTCutoff(boolean inWritableSession) {
@@ -640,7 +640,7 @@ public class ZFolder implements ZItem, FolderStore, Comparable<Object>, ToZJSONO
     }
     if (mImapRECENTCutoff == null) {
       try {
-        mImapRECENTCutoff = mMailbox.getImapRECENTCutoff(mId);
+        mImapRECENTCutoff = new ZMailboxImap(mMailbox).getImapRECENTCutoff(mId);
       } catch (ServiceException e) {
         ZimbraLog.mailbox.info("Problem determining IMAP RECENTCutoff for %s assuming 0", this, e);
         mImapRECENTCutoff = 0;

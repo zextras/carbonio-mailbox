@@ -5,10 +5,8 @@
 
 package com.zimbra.client;
 
-import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
-import com.google.common.primitives.Ints;
 import com.zimbra.client.ZSearchParams.Cursor;
 import com.zimbra.client.event.ZCreateAppointmentEvent;
 import com.zimbra.client.event.ZCreateContactEvent;
@@ -41,12 +39,11 @@ import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxFolderStore;
+import com.zimbra.common.mailbox.MailboxImapStore;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
-import com.zimbra.common.mailbox.ZimbraQueryHitResults;
-import com.zimbra.common.mailbox.ZimbraSearchParams;
 import com.zimbra.common.net.SocketFactories;
 import com.zimbra.common.service.RemoteServiceException;
 import com.zimbra.common.service.ServiceException;
@@ -87,7 +84,6 @@ import com.zimbra.soap.account.message.GetSignaturesResponse;
 import com.zimbra.soap.account.type.AuthToken;
 import com.zimbra.soap.account.type.InfoSection;
 import com.zimbra.soap.base.SpecifyContact;
-import com.zimbra.soap.mail.message.BeginTrackingIMAPRequest;
 import com.zimbra.soap.mail.message.CreateContactRequest;
 import com.zimbra.soap.mail.message.GetAppointmentRequest;
 import com.zimbra.soap.mail.message.GetAppointmentResponse;
@@ -95,40 +91,21 @@ import com.zimbra.soap.mail.message.GetFilterRulesRequest;
 import com.zimbra.soap.mail.message.GetFilterRulesResponse;
 import com.zimbra.soap.mail.message.GetFolderRequest;
 import com.zimbra.soap.mail.message.GetFolderResponse;
-import com.zimbra.soap.mail.message.GetIMAPRecentCutoffRequest;
-import com.zimbra.soap.mail.message.GetIMAPRecentCutoffResponse;
-import com.zimbra.soap.mail.message.GetIMAPRecentRequest;
-import com.zimbra.soap.mail.message.GetIMAPRecentResponse;
 import com.zimbra.soap.mail.message.GetLastItemIdInMailboxRequest;
 import com.zimbra.soap.mail.message.GetLastItemIdInMailboxResponse;
-import com.zimbra.soap.mail.message.GetModifiedItemsIDsRequest;
-import com.zimbra.soap.mail.message.GetModifiedItemsIDsResponse;
 import com.zimbra.soap.mail.message.GetOutgoingFilterRulesRequest;
 import com.zimbra.soap.mail.message.GetOutgoingFilterRulesResponse;
-import com.zimbra.soap.mail.message.IMAPCopyRequest;
-import com.zimbra.soap.mail.message.IMAPCopyResponse;
 import com.zimbra.soap.mail.message.ItemActionRequest;
 import com.zimbra.soap.mail.message.ItemActionResponse;
-import com.zimbra.soap.mail.message.ListIMAPSubscriptionsRequest;
-import com.zimbra.soap.mail.message.ListIMAPSubscriptionsResponse;
 import com.zimbra.soap.mail.message.ModifyContactRequest;
 import com.zimbra.soap.mail.message.ModifyFilterRulesRequest;
 import com.zimbra.soap.mail.message.ModifyOutgoingFilterRulesRequest;
 import com.zimbra.soap.mail.message.NoOpRequest;
-import com.zimbra.soap.mail.message.OpenIMAPFolderRequest;
-import com.zimbra.soap.mail.message.OpenIMAPFolderResponse;
-import com.zimbra.soap.mail.message.RecordIMAPSessionRequest;
-import com.zimbra.soap.mail.message.RecordIMAPSessionResponse;
-import com.zimbra.soap.mail.message.ResetRecentMessageCountRequest;
-import com.zimbra.soap.mail.message.SaveIMAPSubscriptionsRequest;
 import com.zimbra.soap.mail.type.ActionResult;
 import com.zimbra.soap.mail.type.ActionSelector;
 import com.zimbra.soap.mail.type.CalendarItemInfo;
 import com.zimbra.soap.mail.type.ContactSpec;
 import com.zimbra.soap.mail.type.Folder;
-import com.zimbra.soap.mail.type.IMAPItemInfo;
-import com.zimbra.soap.mail.type.ImapCursorInfo;
-import com.zimbra.soap.mail.type.ImapMessageInfo;
 import com.zimbra.soap.mail.type.ModifyContactSpec;
 import com.zimbra.soap.mail.type.NewContactAttr;
 import com.zimbra.soap.mail.type.NewContactGroupMember;
@@ -1366,6 +1343,11 @@ public class ZMailbox implements MailboxStore {
     return new ZMailboxTags(this);
   }
 
+  @Override
+  public MailboxImapStore getImapStore() {
+    return new ZMailboxImap(this);
+  }
+
   public ZMailbox setAccountId(String accountId) {
     this.accountId = accountId;
     return this;
@@ -2006,17 +1988,6 @@ public class ZMailbox implements MailboxStore {
       actionEl.addAttribute(MailConstants.A_FLAGS, flags);
     }
     return doAction(actionEl);
-  }
-
-  public void recordImapSession(ItemIdentifier folderId) throws ServiceException {
-    RecordIMAPSessionRequest req = new RecordIMAPSessionRequest(folderId.toString());
-    RecordIMAPSessionResponse resp = invokeJaxb(req);
-    String folderUuid = resp.getFolderUuid();
-    int lastItemId = resp.getLastItemId();
-    ZFolder folder = new ZMailboxFolders(this).getFolderByUuid(folderUuid);
-    if (folder != null) {
-      folder.updateImapRECENTCutoff(lastItemId);
-    }
   }
 
   /**
@@ -3813,40 +3784,6 @@ public class ZMailbox implements MailboxStore {
     return Lists.newArrayList(resp.getAction().getNewlyCreatedIds());
   }
 
-  public ItemActionResponse resetImapUid(List<Integer> idList) throws ServiceException {
-    String ids = Joiner.on(",").join(idList);
-    ActionSelector action =
-        ActionSelector.createForIdsAndOperation(ids, MailConstants.OP_RESET_IMAP_UID);
-    ItemActionRequest req = new ItemActionRequest(action);
-    return invokeJaxb(req);
-  }
-
-  /**
-   * @return the list of new IMAP UIDs corresponding to the specified items
-   */
-  @Override
-  public List<Integer> resetImapUid(OpContext octxt, List<Integer> itemIds)
-      throws ServiceException {
-    if ((null == itemIds) || itemIds.isEmpty()) {
-      return Collections.emptyList();
-    }
-    resetImapUid(itemIds);
-    // TODO:  ItemAction returns the original IDs.  However, the underlying mailbox
-    //        operation on the server returns the new UIDs - i.e. ItemAction throws away that
-    // information.
-    //        If performance is a problem probably worth creating a dedicated SOAP request.
-    List<ZimbraMailItem> zmis =
-        getItemsById(octxt, ItemIdentifier.fromAccountIdAndItemIds(getAccountId(), itemIds));
-    if ((null == zmis) || zmis.isEmpty()) {
-      return Collections.emptyList();
-    }
-    List<Integer> newImapUIDs = Lists.newArrayListWithExpectedSize(zmis.size());
-    for (ZimbraMailItem zmi : zmis) {
-      newImapUIDs.add(zmi.getImapUid());
-    }
-    return newImapUIDs;
-  }
-
   /**
    * Delete <tt>MailItem</tt>s with given ids. If there is no <tt>MailItem</tt> for a given id, that
    * id is ignored.
@@ -3873,17 +3810,6 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  /**
-   * Resets the mailbox's "recent message count" to 0. A message is considered "recent" if: (a) it's
-   * not a draft or a sent message, and (b) it was added since the last write operation associated
-   * with any SOAP session.
-   */
-  @Override
-  public void resetRecentMessageCount(OpContext octxt) throws ServiceException {
-    ResetRecentMessageCountRequest req = new ResetRecentMessageCountRequest();
-    invokeJaxb(req);
-  }
-
   private void lock() {
     // ZMailboxLock doesn't need to differentiate between read and write locks
     lock(false);
@@ -3899,30 +3825,6 @@ public class ZMailbox implements MailboxStore {
   @Override
   public void unlock() {
     lock.release();
-  }
-
-  /**
-   * Will not return modified folders or tags
-   *
-   * @return a List of IDs of all caller-visible MailItems modified since the checkpoint
-   */
-  @Override
-  public List<Integer> getIdsOfModifiedItemsInFolder(OpContext octxt, int lastSync, int folderId)
-      throws ServiceException {
-    GetModifiedItemsIDsRequest req = new GetModifiedItemsIDsRequest(folderId, lastSync);
-    GetModifiedItemsIDsResponse resp = invokeJaxb(req);
-    return resp.getIds();
-  }
-
-  public Set<String> listIMAPSubscriptions() throws ServiceException {
-    ListIMAPSubscriptionsRequest req = new ListIMAPSubscriptionsRequest();
-    ListIMAPSubscriptionsResponse resp = invokeJaxb(req);
-    return resp.getSubscriptions();
-  }
-
-  public void saveIMAPsubscriptions(Set<String> subscriptions) throws ServiceException {
-    SaveIMAPSubscriptionsRequest req = new SaveIMAPSubscriptionsRequest(subscriptions);
-    invokeJaxb(req);
   }
 
   /** Note that only messages and contacts can be returned by this currently. */
@@ -3964,34 +3866,6 @@ public class ZMailbox implements MailboxStore {
     return Joiner.on(",").join(itemIds);
   }
 
-  @Override
-  public ZimbraQueryHitResults searchImap(OpContext octx, ZimbraSearchParams params)
-      throws ServiceException {
-    ZSearchParams zparams = new ZSearchParams((ZSearchParams) params);
-    SearchSortBy origSortBy = zparams.getSortBy();
-    if (origSortBy == null || SearchSortBy.none == origSortBy) {
-      zparams.setSortBy(SearchSortBy.idAsc); /* need something for cursor to work */
-    }
-    ZSearchResult result = search(zparams);
-    List<ZImapSearchHit> imapSearchHits = result.getImapHits();
-    List<ZImapSearchHit> imapHits = new ArrayList<>(imapSearchHits);
-    while (result.hasMore() && imapSearchHits.size() > 0) {
-      ZImapSearchHit last = imapSearchHits.get(imapSearchHits.size() - 1);
-      last.getSortField();
-      Cursor cursor = new Cursor(last.getId(), last.getSortField());
-      zparams.setCursor(cursor);
-      result = search(zparams);
-      imapSearchHits = result.getImapHits();
-      imapHits.addAll(imapSearchHits);
-    }
-    return new ZRemoteQueryHitResults(imapHits);
-  }
-
-  @Override
-  public ZimbraSearchParams createSearchParams(String queryString) {
-    return new ZSearchParams(queryString);
-  }
-
   /**
    * Returns the change sequence number for the most recent transaction. This will be either the
    * change number for the current transaction or, if no database changes have yet been made in this
@@ -4004,59 +3878,6 @@ public class ZMailbox implements MailboxStore {
 
   public LastChange getLastChange() {
     return lastChange;
-  }
-
-  @VisibleForTesting
-  public OpenIMAPFolderResponse fetchImapFolderChunk(OpenIMAPFolderParams params)
-      throws ServiceException {
-    OpenIMAPFolderRequest req = new OpenIMAPFolderRequest();
-    req.setFolderId(params.getFolderId().toString());
-    req.setLimit(params.getLimit());
-    if (params.getCursorId() != null) {
-      req.setCursor(new ImapCursorInfo(params.getCursorId()));
-    }
-    return invokeJaxb(req);
-  }
-
-  public void beginTrackingImap() throws ServiceException {
-    if (!getAccountInfo(false).getIsImapTracked()) {
-      invokeJaxb(new BeginTrackingIMAPRequest());
-    }
-  }
-
-  /**
-   * Iterate OpenImapFolderRequests until all results have been returned
-   *
-   * @return
-   * @throws ServiceException
-   */
-  public List<ImapMessageInfo> openImapFolder(ItemIdentifier folderId, int chunkSize)
-      throws ServiceException {
-    List<ImapMessageInfo> msgs = new ArrayList<>();
-    String cursorId = null;
-    OpenIMAPFolderResponse folderInfo = null;
-    do {
-      OpenIMAPFolderParams params = new OpenIMAPFolderParams(folderId);
-      params.setLimit(chunkSize);
-      if (cursorId != null) {
-        params.setCursorId(cursorId);
-      }
-      folderInfo = fetchImapFolderChunk(params);
-      List<ImapMessageInfo> results = folderInfo.getImapMessageInfo();
-      if (results.isEmpty()) {
-        break;
-      } else {
-        ImapCursorInfo cursor = folderInfo.getCursor();
-        if (cursor == null) {
-          // fall back to last message of this results page
-          cursorId = String.valueOf(results.get(results.size() - 1).getId());
-        } else {
-          cursorId = cursor.getId();
-        }
-        msgs.addAll(results);
-      }
-    } while (folderInfo.getHasMore());
-    return msgs;
   }
 
   public static class OpenIMAPFolderParams {
@@ -4091,31 +3912,6 @@ public class ZMailbox implements MailboxStore {
     public String getCursorId() {
       return cursorId;
     }
-  }
-
-  public int getImapRECENT(String folderId) throws ServiceException {
-    GetIMAPRecentResponse resp = invokeJaxb(new GetIMAPRecentRequest(folderId));
-    return resp.getNum();
-  }
-
-  public int getImapRECENTCutoff(String folderId) throws ServiceException {
-    GetIMAPRecentCutoffResponse resp = invokeJaxb(new GetIMAPRecentCutoffRequest(folderId));
-    return resp.getCutoff();
-  }
-
-  /**
-   * @return List of IMAP UIDs
-   */
-  public List<Integer> imapCopy(int[] itemIds, MailItemType type, int folderId)
-      throws ServiceException {
-    List<Integer> result = Lists.newArrayList();
-    IMAPCopyResponse resp =
-        invokeJaxb(new IMAPCopyRequest(Ints.join(",", itemIds), type.toString(), folderId));
-    List<IMAPItemInfo> items = resp.getItems();
-    for (IMAPItemInfo item : items) {
-      result.add(item.getImapUid());
-    }
-    return result;
   }
 
   public static class TagSpecifier {
