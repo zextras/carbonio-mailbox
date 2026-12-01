@@ -1,5 +1,5 @@
 pkgname="carbonio-appserver-service"
-pkgver="4.40.41"
+pkgver="4.40.42"
 pkgrel="1"
 pkgdesc="Carbonio Mailbox Service"
 arch=('any')
