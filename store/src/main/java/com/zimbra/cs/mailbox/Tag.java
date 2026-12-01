@@ -57,7 +57,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
 
                     if (create) {
                         try {
-                            Tag newTag = mbox.createTagInternal(Mailbox.ID_AUTO_INCREMENT, tag, new Color(DEFAULT_COLOR), false);
+                            Tag newTag = new MailboxTags(mbox).createTagInternal(Mailbox.ID_AUTO_INCREMENT, tag, new Color(DEFAULT_COLOR), false);
                             if (imapVisible) {
                                 newTag.setIsImapVisible(true);
                             }

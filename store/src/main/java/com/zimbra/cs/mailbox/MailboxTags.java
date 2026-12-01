@@ -273,7 +273,7 @@ public class MailboxTags implements MailboxTagStore {
 
       CreateTag redoPlayer = (CreateTag) mbox.currentChange().getRedoPlayer();
       int tagId = redoPlayer == null ? Mailbox.ID_AUTO_INCREMENT : redoPlayer.getTagId();
-      Tag tag = mbox.createTagInternal(tagId, name, color, true);
+      Tag tag = createTagInternal(tagId, name, color, true);
       redoRecorder.setTagId(tag.getId());
       success = true;
       return tag;
@@ -319,5 +319,32 @@ public class MailboxTags implements MailboxTagStore {
         flags,
         tags.toArray(new String[0]),
         null);
+  }
+
+  Tag createTagInternal(int tagId, String name, Color color, boolean listed)
+      throws ServiceException {
+    try {
+      Tag tag = mbox.getTagByName(name);
+      if (!listed) {
+        // want an implicitly-created tag but there's already a listed tag, so just return it
+        // unchanged
+        return tag;
+      } else if (tag.isListed()) {
+        // can't have two listed tags with the same name
+        throw MailServiceException.ALREADY_EXISTS(name);
+      }
+
+      // promote an implicitly-created tag to a listed tag
+      mbox.markItemCreated(tag);
+      tag.setListed();
+      if (!name.equals(tag.getName())) {
+        tag.rename(name);
+      }
+      tag.setColor(color);
+      return tag;
+    } catch (NoSuchItemException nsie) {
+      // no conflict, so just create the new tag as requested
+      return Tag.create(mbox, mbox.getNextItemId(tagId), name, color, listed);
+    }
   }
 }

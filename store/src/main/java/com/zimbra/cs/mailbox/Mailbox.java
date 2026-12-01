@@ -20,7 +20,6 @@ import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.localconfig.DebugConfig;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.BaseItemInfo;
-import com.zimbra.common.mailbox.Color;
 import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.service.ServiceException;
@@ -3438,33 +3437,6 @@ public class Mailbox implements MailboxStore {
       return null;
     }
     return new TypedIdList(currentChange().deletes.itemIds);
-  }
-
-  Tag createTagInternal(int tagId, String name, Color color, boolean listed)
-      throws ServiceException {
-    try {
-      Tag tag = getTagByName(name);
-      if (!listed) {
-        // want an implicitly-created tag but there's already a listed tag, so just return it
-        // unchanged
-        return tag;
-      } else if (tag.isListed()) {
-        // can't have two listed tags with the same name
-        throw MailServiceException.ALREADY_EXISTS(name);
-      }
-
-      // promote an implicitly-created tag to a listed tag
-      markItemCreated(tag);
-      tag.setListed();
-      if (!name.equals(tag.getName())) {
-        tag.rename(name);
-      }
-      tag.setColor(color);
-      return tag;
-    } catch (NoSuchItemException nsie) {
-      // no conflict, so just create the new tag as requested
-      return Tag.create(this, getNextItemId(tagId), name, color, listed);
-    }
   }
 
   // for offline override to filter flags
