@@ -8,6 +8,7 @@ package com.zimbra.cs.service;
 import com.zextras.mailbox.audit.SizeTrackingHttpServletResponse;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.httpclient.HttpClientUtil;
@@ -467,7 +468,7 @@ public class UserServlet extends ZimbraServlet {
       }
 
       // Get an instance of their folder so we can build the path correctly
-      ZFolder folder = zmbx.getFolderById(mpt.getTarget().toString(authToken.getAccount().getId()));
+      ZFolder folder = new ZMailboxFolders(zmbx).getFolderById(mpt.getTarget().toString(authToken.getAccount().getId()));
       // if for some reason we can't find the folder, return null
       if (folder == null) {
         return null;

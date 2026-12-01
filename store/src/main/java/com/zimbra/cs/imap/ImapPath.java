@@ -9,6 +9,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.ExistingParentFolderStoreAndUnmatchedPart;
 import com.zimbra.common.mailbox.FolderStore;
@@ -559,7 +560,7 @@ public class ImapPath implements Comparable<ImapPath> {
       }
       try {
         ZMailbox zmbx = getZMailboxForAccount(target);
-        ZFolder zfolder = zmbx.getFolderById(iidRemote.toString(mCredentials.getAccountId()));
+        ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidRemote.toString(mCredentials.getAccountId()));
         if (zfolder == null) {
           return null;
         }

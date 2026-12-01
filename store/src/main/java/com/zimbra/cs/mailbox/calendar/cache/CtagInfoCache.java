@@ -7,6 +7,7 @@ package com.zimbra.cs.mailbox.calendar.cache;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.auth.ZAuthToken;
@@ -194,7 +195,7 @@ public class CtagInfoCache {
       zoptions.setTargetAccountBy(Key.AccountBy.id);
       ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
       ItemId iidFolder = new ItemId(accountId, folderId);
-      ZFolder zfolder = zmbx.getFolderById(iidFolder.toString());
+      ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidFolder.toString());
       if (zfolder != null) calInfo = new CtagInfo(zfolder);
       else
         ZimbraLog.calendar.warn(

@@ -23,6 +23,7 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.googlecode.concurrentlinkedhashmap.ConcurrentLinkedHashMap;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailbox.LastChange;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZSharedFolder;
 import com.zimbra.common.localconfig.DebugConfig;
 import com.zimbra.common.localconfig.LC;
@@ -727,7 +728,7 @@ final class ImapSessionManager {
             if (session.getAuthenticatedAccountId() == session.getTargetAccountId()) {
                 fstore = mbox.getFolderStore().getFolderById(null, session.getFolderItemIdentifier().toString());
             } else {
-                fstore = ((ZMailbox)mbox).getSharedFolderById(session.getFolderItemIdentifier().toString());
+                fstore = new ZMailboxFolders(((ZMailbox)mbox)).getSharedFolderById(session.getFolderItemIdentifier().toString());
             }
         }
         String cachekey = cacheKey(fstore, active);

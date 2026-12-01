@@ -8,6 +8,7 @@ package com.zimbra.cs.service;
 import com.google.common.collect.Lists;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.ForgetPasswordEnums.CodeConstants;
 import com.zimbra.common.account.ProvisioningConstants;
@@ -173,7 +174,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
           ZMountpoint zMtpt = null;
           try {
             zMtpt =
-                zMailbox.createMountpoint(
+                new ZMailboxFolders(zMailbox).createMountpoint(
                     String.valueOf(getMptParentFolderId(sharedFolderView, prov)),
                     mountpointName,
                     ZFolder.View.fromString(sharedFolderView.toString()),

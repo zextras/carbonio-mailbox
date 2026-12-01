@@ -14,6 +14,7 @@ import com.zimbra.client.ZGetMessageParams;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailbox.ZOutgoingMessage;
 import com.zimbra.client.ZMailbox.ZOutgoingMessage.MessagePart;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMessage;
 import com.zimbra.client.ZMessage.ZMimePart;
 import com.zimbra.client.ZSearchHit;
@@ -446,7 +447,7 @@ public class TestUtil {
         } else {
             String parentPath = path.substring(0, idxLastSlash);
             name = path.substring(idxLastSlash + 1);
-            ZFolder parent = mbox.getFolderByPath(parentPath);
+            ZFolder parent = new ZMailboxFolders(mbox).getFolderByPath(parentPath);
             if (parent == null) {
                 String msg = String.format("Creating folder %s: parent %s does not exist", name, parentPath);
                 throw ServiceException.FAILURE(msg, null);
@@ -454,11 +455,11 @@ public class TestUtil {
             parentId = parent.getId();
         }
 
-        return mbox.createFolder(parentId, name, view, null, null, null);
+        return new ZMailboxFolders(mbox).createFolder(parentId, name, view, null, null, null);
     }
 
     public static ZFolder createFolder(ZMailbox mbox, String parentId, String folderName) throws ServiceException {
-        return mbox.createFolder(parentId, folderName, ZFolder.View.message, null, null, null);
+        return new ZMailboxFolders(mbox).createFolder(parentId, folderName, ZFolder.View.message, null, null, null);
     }
 
     /**

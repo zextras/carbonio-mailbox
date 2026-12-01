@@ -9,6 +9,7 @@ import com.google.common.primitives.Ints;
 import com.zimbra.client.ZContact;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.auth.ZAuthToken;
@@ -772,7 +773,7 @@ public class ItemActionHelper {
     zmbx.setName(target.getName()); /* need this when logging in using another user's auth */
 
     // check for mountpoints before going any further...
-    ZFolder zfolder = zmbx.getFolderById(mIidFolder.toString(mAuthenticatedAccount));
+    ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(mIidFolder.toString(mAuthenticatedAccount));
     if (zfolder instanceof ZMountpoint) {
       ItemId iidTarget =
           new ItemId(((ZMountpoint) zfolder).getCanonicalRemoteId(), mAuthenticatedAccount.getId());

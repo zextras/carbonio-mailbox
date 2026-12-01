@@ -7,6 +7,7 @@ package com.zimbra.cs.dav.resource;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.Pair;
@@ -47,7 +48,7 @@ public abstract class AbstractProxyProperty extends ResourceProperty {
           continue;
         }
         try {
-          ZFolder folder = zmbx.getFolderById(mp.getTarget().toString(account));
+          ZFolder folder = new ZMailboxFolders(zmbx).getFolderById(mp.getTarget().toString(account));
           // skip dangling mountpoints
           if (folder == null) {
             continue;

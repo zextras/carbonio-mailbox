@@ -29,6 +29,7 @@ import com.google.common.collect.Sets;
 import com.sun.mail.smtp.SMTPMessage;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mime.MimeConstants;
@@ -168,7 +169,7 @@ public final class FilterUtil {
             // Look up remote folder.
             String remoteAccountId = mountpoint.getOwnerId();
             ItemId id = mountpoint.getTarget();
-            ZFolder remoteFolder = remoteMbox.getFolderById(id.toString());
+            ZFolder remoteFolder = new ZMailboxFolders(remoteMbox).getFolderById(id.toString());
             if (remoteFolder != null) {
                 if (remainingPath != null) {
                     remoteFolder = remoteFolder.getSubFolderByPath(remainingPath);

@@ -19,6 +19,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.FolderStore;
@@ -154,7 +155,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public int getCurrentMODSEQ(ItemIdentifier folderId) throws ServiceException {
-        return zMailbox.getFolderById(folderId.toString()).getImapMODSEQ();
+        return new ZMailboxFolders(zMailbox).getFolderById(folderId.toString()).getImapMODSEQ();
     }
 
     @Override
@@ -162,10 +163,10 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
             String owner, ImapPath relativeTo)
     throws ServiceException {
         String root = relativeTo == null ? "" : "/" + relativeTo.asResolvedPath();
-        List<ZFolder> allZFolders = zMailbox.getAllFolders();
+        List<ZFolder> allZFolders = new ZMailboxFolders(zMailbox).getAllFolders();
         Set<FolderStore> fStores = Sets.newHashSetWithExpectedSize(allZFolders.size());
         List<ZFolder> zfolders = null;
-        zfolders = zMailbox.getAllFolders();
+        zfolders = new ZMailboxFolders(zMailbox).getAllFolders();
         for (ZFolder zfolder : zfolders) {
             if (!zfolder.getPath().startsWith(root) || zfolder.getPath().equals(root)) {
                 continue;

@@ -28,6 +28,7 @@ import org.dom4j.QName;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.service.ServiceException;
@@ -644,14 +645,14 @@ public class DavContext {
             return destinationUrl;
         ZMailbox zmbx = getZMailbox(targetAcct);
         ItemId targetRoot = new ItemId("", Mailbox.ID_FOLDER_USER_ROOT);
-        Pair<ZFolder, String> match = zmbx.getFolderByPathLongestMatch(targetRoot.toString(), uc.path);
+        Pair<ZFolder, String> match = new ZMailboxFolders(zmbx).getFolderByPathLongestMatch(targetRoot.toString(), uc.path);
         ZFolder targetFolder = match.getFirst();
         if (targetFolder instanceof ZMountpoint) {
             ZMountpoint zmp = (ZMountpoint) targetFolder;
             ItemId target = new ItemId(zmp.getOwnerId(), Integer.parseInt(zmp.getRemoteId()));
             Account acct = Provisioning.getInstance().getAccountById(zmp.getOwnerId());
             ZMailbox targetZmbx = getZMailbox(acct);
-            ZFolder f = targetZmbx.getFolderById(target.toString());
+            ZFolder f = new ZMailboxFolders(targetZmbx).getFolderById(target.toString());
             String extraPath = match.getSecond();
             destinationUrl = DavServlet.DAV_PATH + "/" + acct.getName() + f.getPath() + ((extraPath != null) ? "/" + extraPath : "");
         }

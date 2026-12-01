@@ -38,6 +38,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.net.HttpHeaders;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.httpclient.HttpClientUtil;
@@ -727,7 +728,7 @@ public class DavServlet extends ZimbraServlet {
         zoptions.setTargetAccount(target.getAccountId());
         zoptions.setTargetAccountBy(Key.AccountBy.id);
         ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
-        ZFolder f = zmbx.getFolderById("" + target);
+        ZFolder f = new ZMailboxFolders(zmbx).getFolderById("" + target);
         if (f == null) {
             return false;
         }

@@ -10,6 +10,7 @@ import com.google.common.base.Strings;
 import com.google.common.primitives.Ints;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.auth.ZAuthToken;
@@ -590,7 +591,7 @@ public class ItemAction extends MailDocumentHandler {
         zoptions.setTargetAccountBy(Key.AccountBy.id);
         ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
         zmbx.setName(owner.getName()); /* need this when logging in using another user's auth */
-        ZFolder zfolder = zmbx.getFolderById(iidFolder.toString(zsc.getAuthtokenAccountId()));
+        ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidFolder.toString(zsc.getAuthtokenAccountId()));
         if (!(zfolder instanceof ZMountpoint)) break;
         iidFolder =
             new ItemId(((ZMountpoint) zfolder).getCanonicalRemoteId(), zsc.getAuthtokenAccountId());

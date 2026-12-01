@@ -6,14 +6,10 @@
 package com.zimbra.client;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.CharMatcher;
 import com.google.common.base.Joiner;
-import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.primitives.Ints;
 import com.zimbra.client.ZFolder.Color;
-import com.zimbra.client.ZFolder.View;
-import com.zimbra.client.ZGrant.GranteeType;
 import com.zimbra.client.ZSearchParams.Cursor;
 import com.zimbra.client.event.ZCreateAppointmentEvent;
 import com.zimbra.client.event.ZCreateContactEvent;
@@ -73,7 +69,6 @@ import com.zimbra.common.util.ByteUtil;
 import com.zimbra.common.util.Constants;
 import com.zimbra.common.util.ListUtil;
 import com.zimbra.common.util.MapUtil;
-import com.zimbra.common.util.Pair;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.SystemUtil;
 import com.zimbra.common.util.ZimbraHttpConnectionManager;
@@ -94,8 +89,6 @@ import com.zimbra.soap.account.type.InfoSection;
 import com.zimbra.soap.base.SpecifyContact;
 import com.zimbra.soap.mail.message.BeginTrackingIMAPRequest;
 import com.zimbra.soap.mail.message.CreateContactRequest;
-import com.zimbra.soap.mail.message.CreateSearchFolderRequest;
-import com.zimbra.soap.mail.message.CreateSearchFolderResponse;
 import com.zimbra.soap.mail.message.GetAppointmentRequest;
 import com.zimbra.soap.mail.message.GetAppointmentResponse;
 import com.zimbra.soap.mail.message.GetFilterRulesRequest;
@@ -133,14 +126,12 @@ import com.zimbra.soap.mail.type.ActionSelector;
 import com.zimbra.soap.mail.type.CalendarItemInfo;
 import com.zimbra.soap.mail.type.ContactSpec;
 import com.zimbra.soap.mail.type.Folder;
-import com.zimbra.soap.mail.type.GetFolderSpec;
 import com.zimbra.soap.mail.type.IMAPItemInfo;
 import com.zimbra.soap.mail.type.ImapCursorInfo;
 import com.zimbra.soap.mail.type.ImapMessageInfo;
 import com.zimbra.soap.mail.type.ModifyContactSpec;
 import com.zimbra.soap.mail.type.NewContactAttr;
 import com.zimbra.soap.mail.type.NewContactGroupMember;
-import com.zimbra.soap.mail.type.NewSearchFolderSpec;
 import com.zimbra.soap.type.AccountSelector;
 import com.zimbra.soap.type.AccountWithModifications;
 import com.zimbra.soap.type.SearchSortBy;
@@ -202,9 +193,9 @@ public class ZMailbox implements MailboxStore {
   private SoapHttpTransport mTransport;
   private SessionPreference mNotifyPreference;
   private Map<String, ZTag> mNameToTag;
-  private ItemCache mItemCache;
+  ItemCache mItemCache;
   private ZGetInfoResult mGetInfoResult;
-  private ZFolder mUserRoot;
+  ZFolder mUserRoot;
   private ZSearchPagerCache mSearchPagerCache;
   private ZSearchPagerCache mSearchConvPagerCache;
   private ZApptSummaryCache mApptSummaryCache;
@@ -483,7 +474,7 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  private static class ItemCache {
+  static class ItemCache {
     private final Map<String /* id */, ZItem> idMap;
     private final Map<String /* uuid */, ZItem> uuidMap;
     private final ZMailbox zmbx;
@@ -1043,14 +1034,14 @@ public class ZMailbox implements MailboxStore {
         event = new ZCreateAppointmentEvent(e);
       } else if (e.getName().equals(MailConstants.E_FOLDER)) {
         String parentId = e.getAttribute(MailConstants.A_FOLDER);
-        ZFolder parent = getFolderById(parentId);
+        ZFolder parent = new ZMailboxFolders(this).getFolderById(parentId);
         ZFolder child = new ZFolder(e, parent, this);
         addItemIdMapping(child);
         event = new ZCreateFolderEvent(child);
         parentFixup = parentCheck(parentFixup, child, parent);
       } else if (e.getName().equals(MailConstants.E_MOUNT)) {
         String parentId = e.getAttribute(MailConstants.A_FOLDER);
-        ZFolder parent = getFolderById(parentId);
+        ZFolder parent = new ZMailboxFolders(this).getFolderById(parentId);
         ZMountpoint child = new ZMountpoint(e, parent, this);
         addItemIdMapping(child);
         addRemoteItemIdMapping(child.getCanonicalRemoteId(), child);
@@ -1058,7 +1049,7 @@ public class ZMailbox implements MailboxStore {
         event = new ZCreateMountpointEvent(child);
       } else if (e.getName().equals(MailConstants.E_SEARCH)) {
         String parentId = e.getAttribute(MailConstants.A_FOLDER);
-        ZFolder parent = getFolderById(parentId);
+        ZFolder parent = new ZMailboxFolders(this).getFolderById(parentId);
         ZSearchFolder child = new ZSearchFolder(e, parent, this);
         addItemIdMapping(child);
         event = new ZCreateSearchFolderEvent(child);
@@ -1077,7 +1068,7 @@ public class ZMailbox implements MailboxStore {
 
     if (parentFixup != null) {
       for (ZFolder f : parentFixup) {
-        ZFolder parent = getFolderById(f.getParentId());
+        ZFolder parent = new ZMailboxFolders(this).getFolderById(f.getParentId());
         if (parent != null) {
           parent.addChild(f);
           f.setParent(parent);
@@ -1123,7 +1114,7 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  private void addIdMappings(ZFolder folder) {
+  void addIdMappings(ZFolder folder) {
     if (folder == null) {
       return;
     }
@@ -1194,7 +1185,7 @@ public class ZMailbox implements MailboxStore {
         boolean backupAlwaysRefreshFolders = alwaysRefreshFolders;
         try {
           alwaysRefreshFolders = false;
-          ZFolder f = getFolderById(mfe.getId());
+          ZFolder f = new ZMailboxFolders(ZMailbox.this).getFolderById(mfe.getId());
           if (f != null) {
             String newParentId = mfe.getParentId(null);
             if (newParentId != null && !newParentId.equals(f.getParentId())) {
@@ -1268,7 +1259,7 @@ public class ZMailbox implements MailboxStore {
     if (parent != null) {
       parent.removeChild(f);
     }
-    ZFolder newParent = getFolderById(newParentId);
+    ZFolder newParent = new ZMailboxFolders(this).getFolderById(newParentId);
     if (newParent != null) {
       newParent.addChild(f);
       f.setParent(newParent);
@@ -1555,7 +1546,7 @@ public class ZMailbox implements MailboxStore {
     return actionEl;
   }
 
-  private ZActionResult doAction(Element actionEl) throws ServiceException {
+  ZActionResult doAction(Element actionEl) throws ServiceException {
     Element response = invoke(actionEl.getParent());
     return new ZActionResult(response);
   }
@@ -2143,7 +2134,7 @@ public class ZMailbox implements MailboxStore {
     RecordIMAPSessionResponse resp = invokeJaxb(req);
     String folderUuid = resp.getFolderUuid();
     int lastItemId = resp.getLastItemId();
-    ZFolder folder = this.getFolderByUuid(folderUuid);
+    ZFolder folder = new ZMailboxFolders(this).getFolderByUuid(folderUuid);
     if (folder != null) {
       folder.updateImapRECENTCutoff(lastItemId);
     }
@@ -2652,149 +2643,6 @@ public class ZMailbox implements MailboxStore {
     return mUserRoot;
   }
 
-  /**
-   * find the folder with the specified path, starting from the user root.
-   *
-   * @param path path of folder. Must start with {@link #PATH_SEPARATOR}.
-   * @return ZFolder if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZFolder getFolderByPath(String path) throws ServiceException {
-    populateFolderCache();
-    if (!path.startsWith(ZMailbox.PATH_SEPARATOR)) {
-      path = ZMailbox.PATH_SEPARATOR + path;
-    }
-    if (mUserRoot == null) {
-      return null;
-    }
-    return mUserRoot.getSubFolderByPath(path.substring(1));
-  }
-
-  /**
-   * find the folder with the specified id.
-   *
-   * @param id id of folder
-   * @return ZFolder if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZFolder getFolderById(String id) throws ServiceException {
-    populateFolderCache();
-    ZItem item = mItemCache.getById(id);
-    if (item == null && mUserRoot != null) {
-      // try rebuilding folder cache
-      addIdMappings(mUserRoot);
-    }
-    item = mItemCache.getById(id);
-    if (item == null) {
-      /* sometimes when working on behalf of, we're getting just by item id but the
-       * cache has fully qualified keys.  Or sometimes it is the other way around.
-       */
-      try {
-        String ident = ItemIdentifier.asSimplestString(id, this.getAccountId());
-        if (!id.equals(ident)) {
-          item = mItemCache.getById(ident);
-        }
-      } catch (ServiceException e) {
-        // This can be raised when constructing an ItemIdentifier with a folder name; e.g., "INBOX"
-        if (!(e.getCause() instanceof NumberFormatException)) {
-          throw e;
-        }
-      }
-    }
-    if (!(item instanceof ZFolder folder)) {
-      return null;
-    }
-		return folder.isHierarchyPlaceholder() ? null : folder;
-  }
-
-  /**
-   * find the folder with the specified UUID.
-   *
-   * @param uuid UUID of folder
-   * @return ZFolder if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZFolder getFolderByUuid(String uuid) throws ServiceException {
-    populateFolderCache();
-    ZItem item = mItemCache.getByUuid(uuid);
-    if (!(item instanceof ZFolder folder)) {
-      return null;
-    }
-		return folder.isHierarchyPlaceholder() ? null : folder;
-  }
-
-  /**
-   * find the folder with the specified path/id. Look up by path first, then id if path not found.
-   *
-   * @param pathOrId path or id of folder
-   * @return ZFolder if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZFolder getFolder(String pathOrId) throws ServiceException {
-    ZFolder result = getFolderByPath(pathOrId);
-    return result != null ? result : getFolderById(pathOrId);
-  }
-
-  /**
-   * always bypass caching and issues a GetFolderRequest
-   *
-   * @param id
-   * @return
-   * @throws ServiceException
-   */
-  public ZFolder getFolderRequestById(String id) throws ServiceException {
-    Element req =
-        newRequestElement(MailConstants.GET_FOLDER_REQUEST)
-            .addAttribute(MailConstants.A_VISIBLE, true);
-    req.addNonUniqueElement(MailConstants.E_FOLDER).addAttribute(MailConstants.A_FOLDER, id);
-
-    Element response = invoke(req);
-    Element eFolder = response.getOptionalElement(MailConstants.E_FOLDER);
-    if (eFolder == null) {
-      eFolder = response.getOptionalElement(MailConstants.E_MOUNT);
-    }
-    if (eFolder == null) {
-      return null;
-    }
-
-    ZFolder folder = new ZFolder(eFolder, null, this);
-    return folder.isHierarchyPlaceholder() ? null : folder;
-  }
-
-  /** always bypass caching and issues a GetFolderRequest */
-  public ZSharedFolder getSharedFolderById(String id) throws ServiceException {
-    GetFolderRequest req = new GetFolderRequest(GetFolderSpec.forID(id));
-    req.setVisible(true);
-    GetFolderResponse resp = invokeJaxb(req);
-    Folder folderInfo = resp.getFolder();
-    ZSharedFolder folder = new ZSharedFolder(folderInfo, null /* parent */, id, this);
-    return folder.isHierarchyPlaceholder() ? null : folder;
-  }
-
-  /**
-   * Returns all folders and subfolders in this mailbox.
-   *
-   * @throws ServiceException on error
-   * @return all folders and subfolders in this mailbox
-   */
-  public List<ZFolder> getAllFolders() throws ServiceException {
-    populateFolderCache();
-    List<ZFolder> allFolders = new ArrayList<>();
-    if (getUserRoot() != null) {
-      addSubFolders(getUserRoot(), allFolders);
-    }
-    return allFolders;
-  }
-
-  private void addSubFolders(ZFolder folder, List<ZFolder> folderList) throws ServiceException {
-    if (!folder.isHierarchyPlaceholder()) {
-      folderList.add(folder);
-    }
-    for (ZFolder subFolder : folder.getSubFolders()) {
-      addSubFolders(subFolder, folderList);
-    }
-  }
-
   public URI getTransportURI(String relativePath) throws ServiceException {
     String pathPrefix = (relativePath.startsWith("/")) ? "" : "/";
     try {
@@ -3006,125 +2854,6 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  /**
-   * find the search folder with the specified id.
-   *
-   * @param id id of folder
-   * @return ZSearchFolder if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZSearchFolder getSearchFolderById(String id) throws ServiceException {
-    populateFolderCache();
-    ZItem item = mItemCache.getById(id);
-    if (item instanceof ZSearchFolder) {
-      return (ZSearchFolder) item;
-    } else {
-      return null;
-    }
-  }
-
-  /**
-   * find the mountpoint with the specified id.
-   *
-   * @param id id of mountpoint
-   * @return ZMountpoint if found, null otherwise.
-   * @throws ServiceException on error
-   */
-  public ZMountpoint getMountpointById(String id) throws ServiceException {
-    populateFolderCache();
-    ZItem item = mItemCache.getById(id);
-    if (item instanceof ZMountpoint) {
-      return (ZMountpoint) item;
-    } else {
-      return null;
-    }
-  }
-
-  /**
-   * create a new sub folder of the specified parent folder.
-   *
-   * @param parentId parent folder id
-   * @param name name of new folder
-   * @param defaultView default view of new folder or null.
-   * @param color color of folder, or null to use default
-   * @param flags flags for folder, or null
-   * @return newly created folder
-   * @throws ServiceException on error
-   * @param url remote url for rss/atom/ics feeds
-   */
-  public ZFolder createFolder(
-      String parentId,
-      String name,
-      View defaultView,
-      Color color,
-      String flags,
-      String url)
-      throws ServiceException {
-    Element req = newRequestElement(MailConstants.CREATE_FOLDER_REQUEST);
-    Element folderEl = req.addUniqueElement(MailConstants.E_FOLDER);
-    folderEl.addAttribute(MailConstants.A_NAME, name);
-    folderEl.addAttribute(MailConstants.A_FOLDER, parentId);
-    if (defaultView != null) {
-      folderEl.addAttribute(MailConstants.A_DEFAULT_VIEW, defaultView.name());
-    }
-    if (color != null) {
-      String s1 = color.getName();
-      if (Objects.equals(s1, Color.RGBCOLOR)) {
-        folderEl.addAttribute(MailConstants.A_RGB, color.getRgbColorValue());
-      } else {
-        folderEl.addAttribute(MailConstants.A_COLOR, color.getValue());
-      }
-    }
-    if (flags != null) {
-      folderEl.addAttribute(MailConstants.A_FLAGS, flags);
-    }
-    if (url != null && url.length() > 0) {
-      folderEl.addAttribute(MailConstants.A_URL, url);
-    }
-    Element newFolderEl = invoke(req).getElement(MailConstants.E_FOLDER);
-    ZFolder newFolder = getFolderById(newFolderEl.getAttribute(MailConstants.A_ID));
-    return newFolder != null ? newFolder : new ZFolder(newFolderEl, null, this);
-  }
-
-  /**
-   * create a new sub folder of the specified parent folder.
-   *
-   * @param parentId parent folder id
-   * @param name name of new folder
-   * @param query search query (required)
-   * @param types comma-sep list of types to search for. Use null for default value.
-   * @param sortBy how to sort the result. Use null for default value.
-   * @see {@link ZSearchParams#TYPE_MESSAGE}
-   * @return newly created search folder
-   * @throws ServiceException on error
-   * @param color color of folder
-   */
-  public ZSearchFolder createSearchFolder(
-      String parentId,
-      String name,
-      String query,
-      String types,
-      SearchSortBy sortBy,
-      Color color)
-      throws ServiceException {
-    NewSearchFolderSpec spec = NewSearchFolderSpec.forNameQueryAndFolder(name, query, parentId);
-    if (color != null) {
-      String s1 = color.getName();
-      if (Objects.equals(s1, Color.RGBCOLOR)) {
-        spec.setRgb(color.getRgbColorValue());
-      } else {
-        spec.setColor((byte) color.getValue());
-      }
-    }
-    spec.setSearchTypes(types);
-    if (sortBy != null) {
-      spec.setSortBy(sortBy.name());
-    }
-    CreateSearchFolderResponse resp = this.invokeJaxb(new CreateSearchFolderRequest(spec));
-    ZSearchFolder newSearch = getSearchFolderById(resp.getSearchFolder().getId());
-    return newSearch != null ? newSearch : new ZSearchFolder(resp.getSearchFolder(), null, this);
-  }
-
   public static class ZActionResult {
     private final String mIds;
     private final Element mResponse;
@@ -3148,72 +2877,12 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  private Element folderAction(String op, String ids) {
+  Element folderAction(String op, String ids) {
     Element req = newRequestElement(MailConstants.FOLDER_ACTION_REQUEST);
     Element actionEl = req.addUniqueElement(MailConstants.E_ACTION);
     actionEl.addAttribute(MailConstants.A_ID, ids);
     actionEl.addAttribute(MailConstants.A_OPERATION, op);
     return actionEl;
-  }
-
-  /**
-   * sets or unsets the folder's checked state in the UI
-   *
-   * @param ids ids of folder to check
-   * @param checked checked/unchecked
-   * @throws ServiceException on error
-   * @return action result
-   */
-  public ZActionResult modifyFolderChecked(String ids, boolean checked) throws ServiceException {
-    return doAction(folderAction(checked ? "check" : "!check", ids));
-  }
-
-  /**
-   * modifies the folder's color
-   *
-   * @param ids ids to modify
-   * @param color new color
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult modifyFolderColor(String ids, Color color) throws ServiceException {
-    return doAction(
-        folderAction("color", ids).addAttribute(MailConstants.A_COLOR, color.getValue()));
-  }
-
-  /**
-   * hard delete the folder, all items in folder and all sub folders
-   *
-   * @param ids ids to delete
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult deleteFolder(String ids) throws ServiceException {
-    return doAction(folderAction("delete", ids));
-  }
-
-  /**
-   * hard delete all items in folder and sub folders (doesn't delete the folder itself)
-   *
-   * @param ids ids of folders to empty
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult emptyFolder(String ids) throws ServiceException {
-    return emptyFolder(ids, true);
-  }
-
-  /**
-   * hard delete all items in folder (doesn't delete the folder itself) deletes subfolders contained
-   * in the specified folder(s) if <tt>subfolders</tt> is set
-   *
-   * @param ids ids of folders to empty
-   * @param subfolders whether to delete subfolders of this folder
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult emptyFolder(String ids, boolean subfolders) throws ServiceException {
-    return doAction(folderAction("empty", ids).addAttribute(MailConstants.A_RECURSIVE, subfolders));
   }
 
   /**
@@ -3224,224 +2893,6 @@ public class ZMailbox implements MailboxStore {
   public void emptyDumpster() throws ServiceException {
     Element req = newRequestElement(MailConstants.EMPTY_DUMPSTER_REQUEST);
     invoke(req);
-  }
-
-  /**
-   * mark all items in folder as read
-   *
-   * @param ids ids of folders to mark as read
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult markFolderRead(String ids) throws ServiceException {
-    return doAction(folderAction("read", ids));
-  }
-
-  /**
-   * add the contents of the remote feed at target-url to the folder (one time action)
-   *
-   * @param id of folder to import into
-   * @param url url to import
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult importURLIntoFolder(String id, String url) throws ServiceException {
-    return doAction(folderAction("import", id).addAttribute(MailConstants.A_URL, url));
-  }
-
-  /**
-   * change the folder's name; if new name begins with '/', the folder is moved to the new path and
-   * any missing path elements are created
-   *
-   * @param id id of folder to rename
-   * @param name new name
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult renameFolder(String id, String name) throws ServiceException {
-    return renameFolder(id, name, null);
-  }
-
-  /**
-   * changes the folder's name and moves it be a child of the given target folder.
-   *
-   * @param id folder id
-   * @param name new name
-   * @param targetFolderId new parent, or <tt>null</tt> to keep the current parent
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult renameFolder(String id, String name, String targetFolderId)
-      throws ServiceException {
-    Element folderAction = folderAction("rename", id);
-    folderAction.addAttribute(MailConstants.A_NAME, name);
-    if (targetFolderId != null) {
-      folderAction.addAttribute(MailConstants.A_FOLDER, targetFolderId);
-    }
-    return doAction(folderAction);
-  }
-
-  /**
-   * sets or unsets the folder's exclude from free busy state
-   *
-   * @param ids folder id
-   * @param state exclude/not-exclude
-   * @throws ServiceException on error
-   * @return action result
-   */
-  public ZActionResult modifyFolderExcludeFreeBusy(String ids, boolean state)
-      throws ServiceException {
-    return doAction(folderAction("fb", ids).addAttribute(MailConstants.A_EXCLUDE_FREEBUSY, state));
-  }
-
-  /**
-   * @param folderId to modify
-   * @param granteeType type of grantee
-   * @param name of grantee
-   * @param perms permission mask ("rwid")
-   * @param args extra args
-   */
-  public ZActionResult modifyFolderGrant(
-      String folderId, GranteeType granteeType, String name, String perms, String args)
-      throws ServiceException {
-    return modifyFolderGrant(folderId, granteeType, false, name, perms, args);
-  }
-
-  /**
-   * @param folderId to modify
-   * @param granteeType type of grantee
-   * @param useId - false if granteeId is actually a name/email address
-   * @param granteeId of grantee
-   * @param perms permission mask ("rwid")
-   * @param args extra args
-   */
-  public ZActionResult modifyFolderGrant(
-      String folderId,
-      GranteeType granteeType,
-      boolean useId,
-      String granteeId,
-      String perms,
-      String args)
-      throws ServiceException {
-    Element action = folderAction("grant", folderId);
-    Element grant = action.addUniqueElement(MailConstants.E_GRANT);
-    grant.addAttribute(MailConstants.A_RIGHTS, perms);
-    if (useId) {
-      grant.addAttribute(MailConstants.A_ZIMBRA_ID, granteeId);
-    } else {
-      grant.addAttribute(MailConstants.A_DISPLAY, granteeId);
-    }
-    grant.addAttribute(MailConstants.A_DISPLAY, granteeId);
-    grant.addAttribute(MailConstants.A_GRANT_TYPE, granteeType.name());
-    if (args != null) {
-      if (granteeType == GranteeType.key) {
-        grant.addAttribute(MailConstants.A_ACCESSKEY, args);
-      } else {
-        grant.addAttribute(MailConstants.A_ARGS, args);
-      }
-    }
-    ZActionResult r = doAction(action);
-
-    /*
-     * for key grantee type, the accesskey is not encoded in the <notify>
-     * block in FolderAction or the <refresh> block for any calls.
-     * accesskey is only returned on explicit GetFolderRequest.
-     *
-     * add a convenient hack here so client does not have to call
-     * mbox.getFolderRequest after a modifyFolderGrant in order to get
-     * the (new or modified) accesskey.
-     */
-    if (granteeType == GranteeType.key) {
-      ZFolder folder = getFolderById(folderId);
-      for (ZGrant g : folder.getGrants()) {
-        if (g.getGranteeType() == GranteeType.key && g.getGranteeId().equals(granteeId)) {
-          String key = null;
-          Element eAction = r.getResponse().getOptionalElement(MailConstants.E_ACTION);
-          if (eAction != null) {
-            key = eAction.getAttribute(MailConstants.A_ACCESSKEY, null);
-          }
-          if (key != null) {
-            g.setAccessKey(key);
-          }
-          break;
-        }
-      }
-    }
-
-    return r;
-  }
-
-  /**
-   * revoke a grant
-   *
-   * @param folderId folder id to modify
-   * @param grantreeId zimbra ID
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult modifyFolderRevokeGrant(String folderId, String grantreeId)
-      throws ServiceException {
-    Element action = folderAction("!grant", folderId);
-    action.addAttribute(MailConstants.A_ZIMBRA_ID, grantreeId);
-    return doAction(action);
-  }
-
-  /**
-   * set the synchronization url on the folder to {target-url}, empty the folder, and synchronize
-   * the folder's contents to the remote feed, also sets {exclude-free-busy-boolean}
-   *
-   * @param id id of folder
-   * @param url new URL
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult modifyFolderURL(String id, String url) throws ServiceException {
-    return doAction(folderAction("url", id).addAttribute(MailConstants.A_URL, url));
-  }
-
-  public ZActionResult updateFolder(
-      String id,
-      String name,
-      String parentId,
-      Color newColor,
-      String rgbColor,
-      String flags,
-      List<ZGrant> acl)
-      throws ServiceException {
-    Element action = folderAction("update", id);
-    if (name != null && name.length() > 0) {
-      action.addAttribute(MailConstants.A_NAME, name);
-    }
-    if (parentId != null && parentId.length() > 0) {
-      action.addAttribute(MailConstants.A_FOLDER, parentId);
-    }
-    if (newColor != null) {
-      action.addAttribute(MailConstants.A_COLOR, newColor.getValue());
-    }
-    if (rgbColor != null) {
-      action.addAttribute(MailConstants.A_RGB, rgbColor);
-    }
-    if (flags != null) {
-      action.addAttribute(MailConstants.A_FLAGS, flags);
-    }
-    if (acl != null) {
-      Element aclEl = action.addNonUniqueElement(MailConstants.E_ACL);
-      for (ZGrant grant : acl) {
-        grant.toElement(aclEl);
-      }
-    }
-    return doAction(action);
-  }
-
-  /**
-   * sync the folder's contents to the remote feed specified by the folders URL
-   *
-   * @param ids folder id
-   * @throws ServiceException on error
-   * @return action result
-   */
-  public ZActionResult syncFolder(String ids) throws ServiceException {
-    return doAction(folderAction("sync", ids));
   }
 
   // ------------------------
@@ -3599,7 +3050,7 @@ public class ZMailbox implements MailboxStore {
     return internalSearch(convId, params, true);
   }
 
-  private void populateFolderCache() throws ServiceException {
+  void populateFolderCache() throws ServiceException {
     if (mUserRoot != null) {
       if (alwaysRefreshFolders) {
         noOp();
@@ -3676,65 +3127,6 @@ public class ZMailbox implements MailboxStore {
     BY_PATH
 
 	}
-
-  /**
-   * create a new mountpoint in the specified parent folder.
-   *
-   * @param parentId parent folder id
-   * @param name name of new folder
-   * @param defaultView default view of new folder.
-   * @param color
-   * @param flags
-   * @param ownerBy used to specify whether owner is an id or account name (email address)
-   * @param owner either the id or name of the owner
-   * @param itemBy used to specify whether sharedItem is an id or path to the shared item
-   * @param sharedItem either the id or path of the item
-   * @param reminderEnabled whether client should show reminders on appointments
-   * @return newly created folder
-   * @throws ServiceException on error
-   * @param color initial color
-   * @param flags initial flags
-   */
-  public ZMountpoint createMountpoint(
-      String parentId,
-      String name,
-      View defaultView,
-      Color color,
-      String flags,
-      OwnerBy ownerBy,
-      String owner,
-      SharedItemBy itemBy,
-      String sharedItem,
-      boolean reminderEnabled)
-      throws ServiceException {
-    Element req = newRequestElement(MailConstants.CREATE_MOUNTPOINT_REQUEST);
-    Element linkEl = req.addUniqueElement(MailConstants.E_MOUNT);
-    linkEl.addAttribute(MailConstants.A_NAME, name);
-    linkEl.addAttribute(MailConstants.A_FOLDER, parentId);
-    if (defaultView != null) {
-      linkEl.addAttribute(MailConstants.A_DEFAULT_VIEW, defaultView.name());
-    }
-    if (color != null) {
-      String s1 = color.getName();
-      if (Objects.equals(s1, Color.RGBCOLOR)) {
-        linkEl.addAttribute(MailConstants.A_RGB, color.getRgbColorValue());
-      } else {
-        linkEl.addAttribute(MailConstants.A_COLOR, color.getValue());
-      }
-    }
-    if (flags != null) {
-      linkEl.addAttribute(MailConstants.A_FLAGS, flags);
-    }
-    linkEl.addAttribute(
-        ownerBy == OwnerBy.BY_ID ? MailConstants.A_ZIMBRA_ID : MailConstants.A_OWNER_NAME, owner);
-    linkEl.addAttribute(
-        itemBy == SharedItemBy.BY_ID ? MailConstants.A_REMOTE_ID : MailConstants.A_PATH,
-        sharedItem);
-    linkEl.addAttribute(MailConstants.A_REMINDER, reminderEnabled);
-    Element newMountEl = invoke(req).getElement(MailConstants.E_MOUNT);
-    ZMountpoint newMount = getMountpointById(newMountEl.getAttribute(MailConstants.A_ID));
-    return newMount != null ? newMount : new ZMountpoint(newMountEl, null, this);
-  }
 
   /**
    * enable/disable displaying reminder for shared appointments
@@ -3938,7 +3330,7 @@ public class ZMailbox implements MailboxStore {
       params.setId(oringinalId);
       params.setPart("");
       ZMessage original = getMessage(params);
-      ZFolder folder = getFolderById(original.getFolderId());
+      ZFolder folder = new ZMailboxFolders(this).getFolderById(original.getFolderId());
       if (folder instanceof ZMountpoint) {
         mountpoint = (ZMountpoint) folder;
       }
@@ -4276,7 +3668,7 @@ public class ZMailbox implements MailboxStore {
               new ZApptSummaryResult(startMsec, endMsec, folderId, timeZone, appts, query);
           summaries.add(result);
           folder2List.put(folderId, result);
-          ZFolder folder = targetId != null ? null : getFolderById(folderId);
+          ZFolder folder = targetId != null ? null : new ZMailboxFolders(this).getFolderById(folderId);
           if (folder instanceof ZMountpoint) {
             folderIdMapper.put(((ZMountpoint) folder).getCanonicalRemoteId(), folderId);
           } else if (targetId != null) {
@@ -4523,51 +3915,6 @@ public class ZMailbox implements MailboxStore {
     } catch (URISyntaxException e) {
       throw ZClientException.CLIENT_ERROR("invalid URL: " + resolvedUrl, e);
     }
-  }
-
-  /**
-   * Given a path, resolves as much of the path as possible and returns the folder and the unmatched
-   * part.
-   *
-   * <p>E.G. if the path is "/foo/bar/baz/gub" and this mailbox has a Folder at "/foo/bar" -- this
-   * API returns a Pair containing that Folder and the unmatched part "baz/gub".
-   *
-   * <p>If the returned folder is a ZMountpoint, then it can be assumed that the remaining part is a
-   * subfolder in the remote mailbox.
-   *
-   * @param baseFolderItemId Folder to start from (pass ZFolder.ID_USER_ROOT as String to start from
-   *     the root)
-   * @throws ServiceException if the folder with {@code startingFolderId} does not exist or {@code
-   *     path} is {@code null} or empty.
-   */
-  public Pair<ZFolder, String> getFolderByPathLongestMatch(String baseFolderItemId, String path)
-      throws ServiceException {
-    if (Strings.isNullOrEmpty(path)) {
-      throw ServiceException.INVALID_REQUEST("no such folder " + path, null);
-    }
-    ZFolder folder = getFolderById(baseFolderItemId);
-    assert (folder != null);
-    String trimmedPath = CharMatcher.is('/').trimFrom(path); // trim leading and trailing '/'
-    if (trimmedPath.isEmpty()) { // relative root to the base folder
-      return new Pair<>(folder, null);
-    }
-    String unmatched = null;
-    String[] segments = trimmedPath.split("/");
-    for (int i = 0; i < segments.length; i++) {
-      ZFolder subfolder = folder.getSubFolderByPath(segments[i]);
-      if (subfolder == null) {
-        unmatched = StringUtil.join("/", segments, i, segments.length - i);
-        break;
-      }
-      folder = subfolder;
-      if (folder instanceof ZMountpoint) {
-        if ((i + 1) < segments.length) {
-          unmatched = StringUtil.join("/", segments, i + 1, segments.length - (i + 1));
-        }
-        break;
-      }
-    }
-    return new Pair<>(folder, unmatched);
   }
 
   public ItemActionResponse copyItemAction(ItemIdentifier targetFolder, List<ItemIdentifier> idList)
