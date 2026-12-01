@@ -382,27 +382,27 @@ public class Mailbox implements MailboxStore {
     private final Map<Integer, Folder> mapById;
     private final Map<String, Folder> mapByUuid;
 
-    public FolderCache() {
+    FolderCache() {
       mapById = new ConcurrentHashMap<>();
       mapByUuid = new ConcurrentHashMap<>();
     }
 
-    public void put(Folder folder) {
+    void put(Folder folder) {
       mapById.put(folder.getId(), folder);
       if (folder.getUuid() != null) {
         mapByUuid.put(folder.getUuid(), folder);
       }
     }
 
-    public Folder get(int id) {
+    Folder get(int id) {
       return mapById.get(id);
     }
 
-    public Folder get(String uuid) {
+    Folder get(String uuid) {
       return mapByUuid.get(uuid);
     }
 
-    public void remove(Folder folder) {
+    void remove(Folder folder) {
       Folder removed = mapById.remove(folder.getId());
       if (removed != null) {
         String uuid = removed.getUuid();
@@ -412,15 +412,15 @@ public class Mailbox implements MailboxStore {
       }
     }
 
-    public Collection<Folder> values() {
+    Collection<Folder> values() {
       return mapById.values();
     }
 
-    public int size() {
+    int size() {
       return mapById.size();
     }
 
-    public FolderCache makeCopy() throws ServiceException {
+    FolderCache makeCopy() throws ServiceException {
       FolderCache copy = new FolderCache();
       for (Folder folder : values()) {
         MailItem.UnderlyingData data = folder.getUnderlyingData().clone();
