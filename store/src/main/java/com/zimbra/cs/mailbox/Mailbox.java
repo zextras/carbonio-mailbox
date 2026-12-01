@@ -1793,7 +1793,7 @@ public class Mailbox implements MailboxStore {
    * Removes all this item's children from the <code>Mailbox</code>'s cache. Does not uncache the
    * item itself.
    */
-  void uncacheChildren(MailItem parent) throws ServiceException {
+  private void uncacheChildren(MailItem parent) throws ServiceException {
     if (parent == null || !parent.canHaveChildren()) {
       return;
     }
@@ -1970,7 +1970,7 @@ public class Mailbox implements MailboxStore {
   /**
    * @see #initialize()
    */
-  protected void createDefaultFolders() throws ServiceException {
+  private void createDefaultFolders() throws ServiceException {
     lock.lock();
     try {
       byte hidden = Folder.FOLDER_IS_IMMUTABLE | Folder.FOLDER_DONT_TRACK_COUNTS;
@@ -2156,7 +2156,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  void createDefaultFlags() throws ServiceException {
+  private void createDefaultFlags() throws ServiceException {
     lock.lock();
     try {
       // for flags that we want to be searchable, put an entry in the TAG table
@@ -2168,7 +2168,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  int getInitialItemId() {
+  private int getInitialItemId() {
     return FIRST_USER_ID;
   }
 
@@ -2294,7 +2294,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  void cacheFoldersTagsToMemcached() throws ServiceException {
+  private void cacheFoldersTagsToMemcached() throws ServiceException {
     lock.lock();
     try {
       List<Folder> folderList = new ArrayList<>(mFolderCache.values());
@@ -3186,7 +3186,7 @@ public class Mailbox implements MailboxStore {
   }
 
   /** retrieve an item from the Mailbox's caches; return null if no item found */
-  MailItem getCachedItemByUuid(String uuid) throws ServiceException {
+  private MailItem getCachedItemByUuid(String uuid) throws ServiceException {
     MailItem item = null;
     if (mFolderCache != null) {
       item = mFolderCache.get(uuid);
@@ -3198,7 +3198,7 @@ public class Mailbox implements MailboxStore {
     return item;
   }
 
-  MailItem getCachedItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
+  private MailItem getCachedItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
     MailItem item = null;
     switch (type) {
       case UNKNOWN:
@@ -3326,7 +3326,7 @@ public class Mailbox implements MailboxStore {
     return (Message) getItem(data);
   }
 
-  Message getCachedMessage(Integer id) throws ServiceException {
+  private Message getCachedMessage(Integer id) throws ServiceException {
     return (Message) getCachedItem(id, MailItem.Type.MESSAGE);
   }
 
@@ -3338,7 +3338,7 @@ public class Mailbox implements MailboxStore {
     return (Conversation) getItem(data);
   }
 
-  Conversation getCachedConversation(Integer id) throws ServiceException {
+  private Conversation getCachedConversation(Integer id) throws ServiceException {
     return (Conversation) getCachedItem(id, MailItem.Type.CONVERSATION);
   }
 
@@ -3809,7 +3809,7 @@ public class Mailbox implements MailboxStore {
   public static final int NON_DELIVERY_FLAGS =
       Flag.BITMASK_DRAFT | Flag.BITMASK_FROM_ME | Flag.BITMASK_COPIED | Flag.BITMASK_DELETED;
 
-  void snapshotCounts() throws ServiceException {
+  private void snapshotCounts() throws ServiceException {
     // for write ops, update the "new messages" count in the DB appropriately
     OperationContext octxt = currentChange().octxt;
     RedoableOp player = currentChange().getRedoPlayer();
