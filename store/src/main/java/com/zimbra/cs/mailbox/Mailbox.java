@@ -38,7 +38,6 @@ import com.zimbra.common.util.ByteUtil;
 import com.zimbra.common.util.Constants;
 import com.zimbra.common.util.DateUtil;
 import com.zimbra.common.util.Pair;
-import com.zimbra.common.util.SetUtil;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.UUIDUtil;
 import com.zimbra.common.util.ZimbraLog;
@@ -97,12 +96,9 @@ import com.zimbra.cs.redolog.op.RedoableOp;
 import com.zimbra.cs.redolog.op.RenameItem;
 import com.zimbra.cs.redolog.op.RenameItemPath;
 import com.zimbra.cs.redolog.op.RenameMailbox;
-import com.zimbra.cs.redolog.op.SetActiveSyncDisabled;
 import com.zimbra.cs.redolog.op.SetConfig;
 import com.zimbra.cs.redolog.op.SetCustomData;
 import com.zimbra.cs.redolog.op.SetImapUid;
-import com.zimbra.cs.redolog.op.SetSubscriptionData;
-import com.zimbra.cs.redolog.op.TrackSync;
 import com.zimbra.cs.redolog.op.UnlockItem;
 import com.zimbra.cs.service.AuthProvider;
 import com.zimbra.cs.service.mail.CopyActionResult;
@@ -153,10 +149,10 @@ import java.util.regex.Pattern;
  */
 public class Mailbox implements MailboxStore {
 
-  private static final ConversationRepository CONVERSATION_REPOSITORY = new DbConversation();
+  static final ConversationRepository CONVERSATION_REPOSITORY = new DbConversation();
 
   static final AppointmentRepository APPOINTMENT_REPOSITORY = new DbAppointment();
-  private static final TombstoneRepository TOMBSTONE_REPOSITORY = new DbTombstone();
+  static final TombstoneRepository TOMBSTONE_REPOSITORY = new DbTombstone();
 
   public static final int ID_AUTO_INCREMENT = FolderConstants.ID_AUTO_INCREMENT; // -1;
   public static final int ID_FOLDER_USER_ROOT = FolderConstants.ID_FOLDER_USER_ROOT; // 1;
@@ -577,7 +573,7 @@ public class Mailbox implements MailboxStore {
   private final List<Session> mListeners = new CopyOnWriteArrayList<>();
 
   private FolderCache mFolderCache;
-  private Map<Object, Tag> mTagCache;
+  Map<Object, Tag> mTagCache;
   private SoftReference<ItemCache> mItemCache = new SoftReference<>(null);
   private final Map<String, Integer> mConvHashes =
       new ConcurrentLinkedHashMap.Builder<String, Integer>()
@@ -3634,125 +3630,6 @@ public class Mailbox implements MailboxStore {
     return digestToID;
   }
 
-  public void beginTrackingSync() throws ServiceException {
-    lock.lock(false);
-    try {
-      if (isTrackingSync()) {
-        return;
-      }
-    } finally {
-      lock.release();
-    }
-    lock.lock();
-    try {
-      if (isTrackingSync()) {
-        return;
-      }
-      TrackSync redoRecorder = new TrackSync(mId);
-      boolean success = false;
-      try {
-        beginTransaction("beginTrackingSync", null, redoRecorder);
-        currentChange().sync = getLastChangeID();
-        DbMailbox.startTrackingSync(this);
-        success = true;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
-  public TypedIdList getTombstones(int lastSync, boolean equalModSeq) throws ServiceException {
-    lock.lock(false);
-    try {
-      if (!isTrackingSync()) {
-        throw ServiceException.FAILURE("not tracking sync", null);
-      } else if (lastSync < getSyncCutoff()) {
-        throw MailServiceException.TOMBSTONES_EXPIRED();
-      }
-
-      boolean success = false;
-      try {
-        beginReadTransaction("getTombstones", null);
-        TypedIdList tombstones = TOMBSTONE_REPOSITORY.readTombstones(this, lastSync, equalModSeq);
-        success = true;
-        return tombstones;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
-  public TypedIdList getTombstones(int lastSync) throws ServiceException {
-    return getTombstones(lastSync, Boolean.FALSE);
-  }
-
-  public List<Folder> getModifiedFolders(final int lastSync) throws ServiceException {
-    return getModifiedFolders(lastSync, MailItem.Type.UNKNOWN);
-  }
-
-  public List<Folder> getModifiedFolders(final int lastSync, final MailItem.Type type)
-      throws ServiceException {
-    lock.lock(false);
-    try {
-      if (lastSync >= getLastChangeID()) {
-        return Collections.emptyList();
-      }
-
-      List<Folder> modified = new ArrayList<>();
-      boolean success = false;
-      try {
-        beginReadTransaction("getModifiedFolders", null);
-        for (Folder subfolder : getFolderById(ID_FOLDER_ROOT).getSubfolderHierarchy()) {
-          if (type == MailItem.Type.UNKNOWN || subfolder.getType() == type) {
-            if (subfolder.getModifiedSequence() > lastSync) {
-              modified.add(subfolder);
-            }
-          }
-        }
-        success = true;
-        return modified;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
-  public List<Tag> getModifiedTags(OperationContext octxt, int lastSync) throws ServiceException {
-    lock.lock(false);
-    try {
-      if (lastSync >= getLastChangeID()) {
-        return Collections.emptyList();
-      }
-      List<Tag> modified = new ArrayList<>();
-      boolean success = false;
-      try {
-        beginReadTransaction("getModifiedTags", octxt);
-        if (hasFullAccess()) {
-          for (Map.Entry<Object, Tag> entry : mTagCache.entrySet()) {
-            if (entry.getKey() instanceof String) {
-              Tag tag = entry.getValue();
-              if (tag.isListed() && tag.getModifiedSequence() > lastSync) {
-                modified.add(tag);
-              }
-            }
-          }
-        }
-        success = true;
-        return modified;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
   /**
    * Returns the IDs of all items modified since a given change number. Will not return modified
    * folders or tags; for these you need to call
@@ -3764,146 +3641,9 @@ public class Mailbox implements MailboxStore {
   public List<Integer> getIdsOfModifiedItemsInFolder(OpContext octxt, int lastSync, int folderId)
       throws ServiceException {
     Set<Integer> folderIds = Sets.newHashSet(folderId);
-    return getModifiedItems(
+    return new MailboxSync(this).getModifiedItems(
             OperationContext.asOperationContext(octxt), lastSync, MailItem.Type.UNKNOWN, folderIds)
         .getFirst();
-  }
-
-  /**
-   * Returns the IDs of all items of the given type modified since a given change number. Will not
-   * return modified folders or tags; for these you need to call {@link #getModifiedFolders(long,
-   * byte)} or {@link #getModifiedTags(OperationContext, long)}. Modified items not visible to the
-   * caller (i.e. the caller lacks {@link ACL#RIGHT_READ}) are returned in a separate Integer List
-   * in the returned Pair. When <tt>type</tt> is {@link MailItem#TYPE_UNKNOWN}, all modified non-
-   * tag, non-folders are returned.
-   *
-   * @param octxt The context for this request (e.g. auth user id).
-   * @param lastSync We return items with change ID larger than this value.
-   * @param type The type of MailItems to return.
-   * @return A {@link Pair} containing:
-   *     <ul>
-   *       <li>a List of the IDs of all caller-visible MailItems of the given type modified since
-   *           the checkpoint, and
-   *       <li>a List of the IDs of all items of the given type modified since the checkpoint but
-   *           not currently visible to the caller
-   *     </ul>
-   */
-  public Pair<List<Integer>, TypedIdList> getModifiedItems(
-      OperationContext octxt, int lastSync, MailItem.Type type) throws ServiceException {
-    return getModifiedItems(octxt, lastSync, type, null);
-  }
-
-  public Pair<List<Integer>, TypedIdList> getModifiedItems(
-      OperationContext octxt, int lastSync, MailItem.Type type, Set<Integer> folderIds)
-      throws ServiceException {
-    return getModifiedItems(octxt, lastSync, 0, type, folderIds, -1);
-  }
-
-  public Pair<List<Integer>, TypedIdList> getModifiedItems(
-      OperationContext octxt,
-      int lastSync,
-      int sinceDate,
-      MailItem.Type type,
-      Set<Integer> folderIds,
-      int lastDeleteSync)
-      throws ServiceException {
-    return getModifiedItems(octxt, lastSync, sinceDate, type, folderIds, lastDeleteSync, 0);
-  }
-
-  /**
-   * Returns all of the modified items since a given change number, newly added or modified items
-   * within given folderIds will be returned as the First field of Pair. Be noted that deleted items
-   * within folderIds as well as items that have been altered outside of given folderIds will be
-   * returned as "deleted" (second part of Pair) in order to handle item moves
-   *
-   * @param octxt The context for this request.
-   * @param lastSync We return items with change ID larger than this value.
-   * @param sinceDate We return items with date larger than this value.
-   * @param type The type of MailItems to return.
-   * @param folderIds folders from which add/change items are returned
-   * @params limit We limit the number rows returned by the limit value
-   * @return
-   * @throws ServiceException
-   */
-  public Pair<List<Integer>, TypedIdList> getModifiedItems(
-      OperationContext octxt,
-      int lastSync,
-      int sinceDate,
-      MailItem.Type type,
-      Set<Integer> folderIds,
-      int lastDeleteSync,
-      int limit)
-      throws ServiceException {
-    lock.lock(false);
-    try {
-      if (lastSync >= getLastChangeID()) {
-        return new Pair<>(Collections.<Integer>emptyList(), new TypedIdList());
-      }
-      boolean success = false;
-      try {
-        beginReadTransaction("getModifiedItems", octxt);
-
-        Set<Integer> visible = Folder.toId(getAccessibleFolders(ACL.RIGHT_READ));
-        if (folderIds == null) {
-          folderIds = visible;
-        } else if (visible != null) {
-          folderIds = SetUtil.intersect(folderIds, visible);
-        }
-        Pair<List<Integer>, TypedIdList> dataList =
-            DbMailItem.getModifiedItems(
-                this, type, lastSync, sinceDate, folderIds, lastDeleteSync, limit);
-        success = true;
-        return dataList;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
-  }
-
-  /**
-   * Returns count of the modified items since a given change number
-   *
-   * @param octxt The context for this request.
-   * @param lastSync We return items with change ID larger than this value.
-   * @param sinceDate We return items with date larger than this value.
-   * @param type The type of MailItems to return.
-   * @param folderIds folders from which add/change items are returned
-   * @return
-   * @throws ServiceException
-   */
-  public int getModifiedItemsCount(
-      OperationContext octxt,
-      int lastSync,
-      int sinceDate,
-      MailItem.Type type,
-      Set<Integer> folderIds)
-      throws ServiceException {
-    lock.lock(false);
-    try {
-      if (lastSync >= getLastChangeID()) {
-        return 0;
-      }
-      boolean success = false;
-      try {
-        beginReadTransaction("getModifiedItems", octxt);
-
-        Set<Integer> visible = Folder.toId(getAccessibleFolders(ACL.RIGHT_READ));
-        if (folderIds == null) {
-          folderIds = visible;
-        } else if (visible != null) {
-          folderIds = SetUtil.intersect(folderIds, visible);
-        }
-        int count = DbMailItem.getModifiedItemsCount(this, type, lastSync, sinceDate, folderIds);
-        success = true;
-        return count;
-      } finally {
-        endTransaction(success);
-      }
-    } finally {
-      lock.release();
-    }
   }
 
   /**
@@ -5343,34 +5083,6 @@ public class Mailbox implements MailboxStore {
     new MailboxFolders(this).revokeAccess((OperationContext) ctxt, Integer.parseInt(folderId), granteeId);
   }
 
-  public void setSyncDate(OperationContext octxt, int folderId, long date) throws ServiceException {
-    SetSubscriptionData redoRecorder = new SetSubscriptionData(mId, folderId, date, null);
-
-    boolean success = false;
-    try {
-      beginTransaction("setSyncDate", octxt, redoRecorder);
-      getFolderById(folderId).setSyncDate(date);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public void setActiveSyncDisabled(OperationContext octxt, int folderId, boolean disableActiveSync)
-      throws ServiceException {
-    SetActiveSyncDisabled redoRecorder =
-        new SetActiveSyncDisabled(mId, folderId, disableActiveSync);
-
-    boolean success = false;
-    try {
-      beginTransaction("setActiveSyncDisabled", octxt, redoRecorder);
-      getFolderById(folderId).setActiveSyncDisabled(disableActiveSync);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   public List<Folder> getCalendarsInTrash(OperationContext octxt) throws ServiceException {
       return getTrashFolder(octxt)
               .getSubfolders(octxt)
@@ -6371,48 +6083,6 @@ public class Mailbox implements MailboxStore {
   /** temporarily for bug 46549 */
   public boolean isNewItemIdValid(int id) {
     return id < 2 << 29;
-  }
-
-  public TypedIdList listItemsForSync(
-      OperationContext octxt, int folderId, MailItem.Type type, long messageSyncStart)
-      throws ServiceException {
-    if (folderId == ID_AUTO_INCREMENT) {
-      return new TypedIdList();
-    }
-
-    boolean success = false;
-    try {
-      beginTransaction("listMessageItemsforgivenDate", octxt);
-
-      // if they specified a folder, make sure it actually exists
-      Folder folder = getFolderById(folderId);
-      TypedIdList ids = DbMailItem.listItems(folder, messageSyncStart, type, true, false);
-      success = true;
-      return ids;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public TypedIdList listConvItemsForSync(
-      OperationContext octxt, int folderId, long messageSyncStart)
-      throws ServiceException {
-		if (folderId == ID_AUTO_INCREMENT) {
-      return new TypedIdList();
-    }
-
-    boolean success = false;
-    try {
-      beginTransaction("listMessageItemsforgivenDate", octxt);
-
-      // if they specified a folder, make sure it actually exists
-      Folder folder = getFolderById(folderId);
-      TypedIdList ids = CONVERSATION_REPOSITORY.listConvItems(folder, messageSyncStart, true, false);
-      success = true;
-      return ids;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   public void setPreviousFolder(OperationContext octx, int id, String prevFolder)

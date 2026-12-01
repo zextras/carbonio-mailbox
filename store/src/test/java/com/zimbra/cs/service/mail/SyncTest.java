@@ -30,6 +30,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -127,7 +128,7 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
 
     // create one tag implicitly and one explicitly
     ParsedContact pc =
@@ -194,7 +195,7 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     acct.setMailThreadingAlgorithm(MailThreadingAlgorithm.subject);
     int currTime = (int) (System.currentTimeMillis() / 1000);
     long before60min = currTime - (60 * Constants.SECONDS_PER_MINUTE);
@@ -312,7 +313,7 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
 
     // message and reply in inbox
     int msgId =
@@ -404,7 +405,7 @@ public class SyncTest extends MailboxTestSuite {
   void detaSyncTest() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     Map<String, Object> context = new HashMap<>();
     context.put(
@@ -536,7 +537,7 @@ public class SyncTest extends MailboxTestSuite {
   void detaSyncMovedMessageTest() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     request.setFolderId("2");
     Map<String, Object> context = new HashMap<>();
@@ -639,7 +640,7 @@ public class SyncTest extends MailboxTestSuite {
   void testPaginatedSync() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     request.setFolderId("2");
     Map<String, Object> context = new HashMap<>();

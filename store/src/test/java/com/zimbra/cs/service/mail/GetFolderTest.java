@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -218,7 +219,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		Provisioning.getInstance().createDataSource(acct, DataSourceType.caldav, "My CalDAV", dsAttrs);
 
 		long expectedSyncEpochMillis = 1735744115000L;
-		mbox.setSyncDate(null, calFolder.getId(), expectedSyncEpochMillis);
+		new MailboxSync(mbox).setSyncDate(null, calFolder.getId(), expectedSyncEpochMillis);
 
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
 		request
@@ -254,7 +255,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		dsAttrs.put(Provisioning.A_zimbraDataSourceEnabled, "TRUE");
 		Provisioning.getInstance().createDataSource(acct, DataSourceType.caldav, "My CalDAV", dsAttrs);
 
-		mbox.setSyncDate(null, calFolder.getId(), 19000L);
+		new MailboxSync(mbox).setSyncDate(null, calFolder.getId(), 19000L);
 
 		long expectedSyncEpochMillis = 1735744115000L;
 		CustomMetadata custom = new CustomMetadata(CalDavDataImport.CUSTOM_METADATA_SECTION);

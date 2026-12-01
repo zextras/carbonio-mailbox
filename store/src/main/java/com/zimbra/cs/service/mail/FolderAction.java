@@ -38,6 +38,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -296,7 +297,7 @@ public class FolderAction extends ItemAction {
             new MailboxFolders(mbox).setRetentionPolicy(octxt, iid.getId(), MailItem.Type.FOLDER,
                 new RetentionPolicy(action.getElement(MailConstants.E_RETENTION_POLICY)));
         } else if (operation.equals(OP_DISABLE_ACTIVESYNC) || operation.equals(OP_ENABLE_ACTIVESYNC)) {
-            mbox.setActiveSyncDisabled(octxt, iid.getId(), operation.equals(OP_DISABLE_ACTIVESYNC));
+            new MailboxSync(mbox).setActiveSyncDisabled(octxt, iid.getId(), operation.equals(OP_DISABLE_ACTIVESYNC));
         } else if (operation.equals(OP_WEBOFFLINESYNCDAYS)) {
             new MailboxFolders(mbox).setFolderWebOfflineSyncDays(octxt, iid.getId(),
                     action.getAttributeInt(MailConstants.A_NUM_DAYS));

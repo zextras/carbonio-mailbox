@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.OperationContextData;
@@ -131,7 +132,7 @@ public class Sync extends MailDocumentHandler {
     // actually perform the sync
     mbox.lock.lock();
     try {
-      mbox.beginTrackingSync();
+      new MailboxSync(mbox).beginTrackingSync();
 
       if (initialSync) {
         response.addAttribute(MailConstants.A_TOKEN, mbox.getLastChangeID());
@@ -252,7 +253,7 @@ public class Sync extends MailDocumentHandler {
     if (messageSyncStart > 0
         && !Collections.disjoint(idlist.types(), EnumSet.of(MailItem.Type.MESSAGE))) {
       idlist =
-          mbox.listItemsForSync(octxt, folder.getId(), MailItem.Type.MESSAGE, messageSyncStart);
+          new MailboxSync(mbox).listItemsForSync(octxt, folder.getId(), MailItem.Type.MESSAGE, messageSyncStart);
     }
 
     initialItemSync(f, MailConstants.E_MSG, idlist.getIds(MailItem.Type.MESSAGE));
@@ -269,7 +270,7 @@ public class Sync extends MailDocumentHandler {
     if (messageSyncStart > 0
         && !Collections.disjoint(idlist.types(), EnumSet.of(MailItem.Type.CONVERSATION))) {
       idlist =
-          mbox.listConvItemsForSync(
+          new MailboxSync(mbox).listConvItemsForSync(
               octxt, folder.getId(), messageSyncStart);
     }
     initialItemSync(f, MailConstants.E_CONV, idlist.getIds(MailItem.Type.CONVERSATION));
@@ -353,7 +354,7 @@ public class Sync extends MailDocumentHandler {
     int deleteItemIdCutoff = syncToken.getDeleteOffsetInNext();
 
     // first, fetch deleted items
-    TypedIdList tombstones = mbox.getTombstones(deleteModSeqCutoff);
+    TypedIdList tombstones = new MailboxSync(mbox).getTombstones(deleteModSeqCutoff);
     Element eDeleted = response.addElement(MailConstants.E_DELETED);
 
     // then, put together the requested folder hierarchy in 2 different flavors
@@ -374,7 +375,7 @@ public class Sync extends MailDocumentHandler {
     // then, handle created/modified folders
     if (octxt.isDelegatedRequest(mbox)) {
       // first, make sure that something changed...
-      if (!mbox.getModifiedFolders(begin).isEmpty()
+      if (!new MailboxSync(mbox).getModifiedFolders(begin).isEmpty()
           || !Collections.disjoint(tombstones.types(), FOLDER_TYPES)) {
         // special-case the folder hierarchy for delegated delta sync
         boolean anyFolders =
@@ -386,7 +387,7 @@ public class Sync extends MailDocumentHandler {
         }
       }
     } else {
-      for (Folder folder : mbox.getModifiedFolders(begin)) {
+      for (Folder folder : new MailboxSync(mbox).getModifiedFolders(begin)) {
         // targetIds is null when we are syncing the whole hierarchy, so there is
         // no case of "synthetic tombstone" (item falling out of the tree being synced)
         if (targetIds == null || targetIds.contains(folder.getId())) {
@@ -399,14 +400,14 @@ public class Sync extends MailDocumentHandler {
     }
 
     // next, handle created/modified tags
-    for (Tag tag : mbox.getModifiedTags(octxt, begin)) {
+    for (Tag tag : new MailboxSync(mbox).getModifiedTags(octxt, begin)) {
       ToXML.encodeTag(response, ifmt, octxt, tag, Change.ALL_FIELDS);
     }
 
     // finally, handle created/modified "other items"
     int itemCount = 0;
     Pair<List<Integer>, TypedIdList> changed =
-        mbox.getModifiedItems(
+        new MailboxSync(mbox).getModifiedItems(
             octxt,
             Math.min(begin, deleteModSeqCutoff),
             messageSyncStart,

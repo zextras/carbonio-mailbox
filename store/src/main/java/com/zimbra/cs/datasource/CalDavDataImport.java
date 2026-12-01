@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -96,7 +97,7 @@ public class CalDavDataImport extends MailItemImport {
   public void importData(List<Integer> folderIds, boolean fullSync) throws ServiceException {
     ArrayList<CalendarFolder> folders = new ArrayList<>();
     try {
-      mbox.beginTrackingSync();
+      new MailboxSync(mbox).beginTrackingSync();
       if (folderIds != null) for (int fid : folderIds) folders.add(new CalendarFolder(fid));
       else folders = syncFolders();
       OperationContext octxt = new OperationContext(mbox);
@@ -239,7 +240,7 @@ public class CalDavDataImport extends MailItemImport {
     List<Integer> deleted = new ArrayList<>();
     int lastSync = (int) rootFolder.getLastSyncDate();
     if (lastSync > 0) {
-      deleted.addAll(mbox.getTombstones(lastSync).getAllIds());
+      deleted.addAll(new MailboxSync(mbox).getTombstones(lastSync).getAllIds());
     }
     CalDavClient client = getClient();
     Map<String, DavObject> calendars = client.getCalendars();
@@ -297,7 +298,7 @@ public class CalDavDataImport extends MailItemImport {
         }
         f.remoteId = url;
         cf.id = f.itemId;
-        mbox.setSyncDate(octxt, folder.getId(), mbox.getLastChangeID());
+        new MailboxSync(mbox).setSyncDate(octxt, folder.getId(), mbox.getLastChangeID());
         DbDataSource.addMapping(ds, f);
       } else if (f.md == null) {
         ZimbraLog.datasource.warn("syncFolders: empty metadata for item %d", f.itemId);
@@ -351,7 +352,7 @@ public class CalDavDataImport extends MailItemImport {
         }
       }
     }
-    mbox.setSyncDate(octxt, rootFolder.getId(), mbox.getLastChangeID());
+    new MailboxSync(mbox).setSyncDate(octxt, rootFolder.getId(), mbox.getLastChangeID());
     return ret;
   }
 
@@ -689,7 +690,7 @@ public class CalDavDataImport extends MailItemImport {
       if (shouldPushLocalChanges(lastSync)) { // Don't push local changes during initial sync or in import-only mode.
         // push local deletion
         List<Integer> deleted = new ArrayList<>();
-        for (int itemId : mbox.getTombstones(lastSync).getAllIds()) {
+        for (int itemId : new MailboxSync(mbox).getTombstones(lastSync).getAllIds()) {
           if (deletedFromRemote.contains(itemId)) {
             continue; // was just deleted from sync
           }
@@ -700,7 +701,7 @@ public class CalDavDataImport extends MailItemImport {
         HashSet<Integer> fid = new HashSet<>();
         fid.add(Mailbox.ID_FOLDER_TRASH);
         List<Integer> trashed =
-            mbox.getModifiedItems(octxt, lastSync, MailItem.Type.UNKNOWN, fid).getFirst();
+            new MailboxSync(mbox).getModifiedItems(octxt, lastSync, MailItem.Type.UNKNOWN, fid).getFirst();
         deleted.addAll(trashed);
 
         if (!deleted.isEmpty()) {
@@ -712,7 +713,7 @@ public class CalDavDataImport extends MailItemImport {
         fid.clear();
         fid.add(syncFolder.getId());
         List<Integer> modified =
-            mbox.getModifiedItems(octxt, lastSync, MailItem.Type.UNKNOWN, fid).getFirst();
+            new MailboxSync(mbox).getModifiedItems(octxt, lastSync, MailItem.Type.UNKNOWN, fid).getFirst();
         for (int itemId : modified) {
           MailItem item = mbox.getItemById(octxt, itemId, MailItem.Type.UNKNOWN);
           if (modifiedFromRemote.containsKey(itemId)
@@ -744,6 +745,6 @@ public class CalDavDataImport extends MailItemImport {
       currentSync = mbox.getLastChangeID();
       lastSync = currentSync;
     }
-    mbox.setSyncDate(octxt, syncFolder.getId(), currentSync);
+    new MailboxSync(mbox).setSyncDate(octxt, syncFolder.getId(), currentSync);
   }
 }

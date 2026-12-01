@@ -17,6 +17,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Message;
 
 class MessageChanges {
@@ -48,8 +49,8 @@ class MessageChanges {
             if (lastChangeId <= changeId) {
                 return this; // No changes
             }
-            tombstones = mbox.getTombstones(changeId).getIds(MailItem.Type.MESSAGE);
-            modifiedItems = mbox.getModifiedItems(null, changeId, MailItem.Type.MESSAGE).getFirst();
+            tombstones = new MailboxSync(mbox).getTombstones(changeId).getIds(MailItem.Type.MESSAGE);
+            modifiedItems = new MailboxSync(mbox).getModifiedItems(null, changeId, MailItem.Type.MESSAGE).getFirst();
         } finally {
             mbox.lock.release();
         }

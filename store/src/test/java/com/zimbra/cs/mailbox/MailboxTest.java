@@ -231,13 +231,13 @@ public final class MailboxTest extends MailboxTestSuite {
 						.getId();
 
 		// turn on sync tracking -- tombstone table should be empty
-		mbox.beginTrackingSync();
+		new MailboxSync(mbox).beginTrackingSync();
 		int changeId2 = mbox.getLastChangeID();
-		assertTrue(mbox.getTombstones(changeId2).isEmpty(), "no changes");
+		assertTrue(new MailboxSync(mbox).getTombstones(changeId2).isEmpty(), "no changes");
 
 		// verify that we can't use a sync token from *before* sync tracking was enabled
 		try {
-			mbox.getTombstones(changeId1);
+			new MailboxSync(mbox).getTombstones(changeId1);
 			fail("too-early sync token");
 		} catch (MailServiceException e) {
 			assertEquals(e.getCode(), MailServiceException.MUST_RESYNC, "too-early sync token");
@@ -246,26 +246,26 @@ public final class MailboxTest extends MailboxTestSuite {
 		// delete the message and check that it generated a tombstone
 		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
 		int changeId3 = mbox.getLastChangeID();
-		assertTrue(mbox.getTombstones(changeId2).contains(msgId), "deleted item in tombstones");
-		assertTrue(mbox.getTombstones(changeId3).isEmpty(), "no changes since delete");
+		assertTrue(new MailboxSync(mbox).getTombstones(changeId2).contains(msgId), "deleted item in tombstones");
+		assertTrue(new MailboxSync(mbox).getTombstones(changeId3).isEmpty(), "no changes since delete");
 
 		// purge the account with the default tombstone purge lifetime (3 months)
 		mbox.purgeMessages(null);
 		assertTrue(
-				mbox.getTombstones(changeId2).contains(msgId), "deleted item still in tombstones");
+				new MailboxSync(mbox).getTombstones(changeId2).contains(msgId), "deleted item still in tombstones");
 
 		// purge the account and all its tombstones
 		LC.tombstone_max_age_ms.setDefault(0);
 		mbox.purgeMessages(null);
 		try {
-			mbox.getTombstones(changeId2);
+			new MailboxSync(mbox).getTombstones(changeId2);
 			fail("sync token predates purged tombstone");
 		} catch (MailServiceException e) {
 			assertEquals(
 					e.getCode(), MailServiceException.MUST_RESYNC, "sync token predates purged tombstone");
 		}
 		assertTrue(
-				mbox.getTombstones(changeId3).isEmpty(), "sync token matches last purged tombstone");
+				new MailboxSync(mbox).getTombstones(changeId3).isEmpty(), "sync token matches last purged tombstone");
 	}
 
 	@Test
@@ -731,7 +731,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		Set<Integer> folderIds = new HashSet<Integer>();
 		folderIds.add(Mailbox.ID_FOLDER_CONTACTS);
 		OperationContext octxt = new OperationContext(account);
-		int count = mbox.getModifiedItemsCount(octxt, 0, 0, MailItem.Type.CONTACT, folderIds);
+		int count = new MailboxSync(mbox).getModifiedItemsCount(octxt, 0, 0, MailItem.Type.CONTACT, folderIds);
 		assertEquals(2, count);
 	}
 }

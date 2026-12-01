@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -74,7 +75,7 @@ public class GalImport extends MailItemImport {
     }
 
     public void importGal(int fid, boolean fullSync, boolean force) throws ServiceException {
-        mbox.beginTrackingSync();
+        new MailboxSync(mbox).beginTrackingSync();
         DataSource ds = getDataSource();
         DataSourceItem folderMapping = DbDataSource.getMapping(ds, fid);
         if (folderMapping.md == null) {

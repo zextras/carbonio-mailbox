@@ -11,6 +11,7 @@ package com.zimbra.cs.redolog.op;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.redolog.RedoLogInput;
 import com.zimbra.cs.redolog.RedoLogOutput;
 
@@ -40,6 +41,6 @@ public class TrackSync extends RedoableOp {
 
     @Override public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.beginTrackingSync();
+        new MailboxSync(mbox).beginTrackingSync();
     }
 }

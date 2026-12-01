@@ -23,6 +23,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailclient.CommandFailedException;
 import com.zimbra.cs.mailclient.auth.Authenticator;
@@ -138,7 +139,7 @@ public class ImapSync extends MailItemImport {
 
   public synchronized void importData(boolean fullSync) throws ServiceException {
     if (dataSource.isOffline()) {
-      getMailbox().beginTrackingSync();
+      new MailboxSync(getMailbox()).beginTrackingSync();
       syncState = SyncStateManager.getInstance().getOrCreateSyncState(dataSource);
       syncState.resetHasChanges();
     }

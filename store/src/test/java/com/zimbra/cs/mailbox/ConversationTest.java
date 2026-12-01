@@ -20,7 +20,7 @@ public class ConversationTest extends MailboxTestSuite {
  void delete() throws Exception {
   final Account account = createAccount().create();
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-  mbox.beginTrackingSync();
+  new MailboxSync(mbox).beginTrackingSync();
   // root message in Inbox
   int msgId = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), MailboxTest.STANDARD_DELIVERY_OPTIONS, null).getId();
 
@@ -43,13 +43,13 @@ public class ConversationTest extends MailboxTestSuite {
   mbox.purge(MailItem.Type.CONVERSATION);
   assertEquals(1, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "1 message remaining in conv (DB)");
 
-  TypedIdList list = mbox.getTombstones(modSeq);
+  TypedIdList list = new MailboxSync(mbox).getTombstones(modSeq);
   List<Integer> tombstoneConvs = list.getIds(MailItem.Type.CONVERSATION);
   assertNull(tombstoneConvs, "No conv tombstone yet");
 
   mbox.move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
   new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
-  list = mbox.getTombstones(modSeq);
+  list = new MailboxSync(mbox).getTombstones(modSeq);
   tombstoneConvs = list.getIds(MailItem.Type.CONVERSATION);
   assertNotNull(tombstoneConvs, "conv tombstone exist");
   assertEquals(1, tombstoneConvs.size(), "conv tombstone size");
