@@ -14,6 +14,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -59,7 +60,7 @@ public class ReplyTest extends MailboxTestSuite {
 				mbox1, new ParsedMessage(sampleMsg.getBytes(), false), 0, acct1.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+		Integer item = new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 				.getIds(MailItem.Type.MESSAGE).get(0);
 		Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 		assertEquals("Hello World", notifyMsg.getFragment());
@@ -89,7 +90,7 @@ public class ReplyTest extends MailboxTestSuite {
 				mbox1, new ParsedMessage(sampleMsg.getBytes(), false), 0, acct1.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+		Integer item = new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 				.getIds(MailItem.Type.MESSAGE).get(0);
 		Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 		assertEquals("Hello World", notifyMsg.getFragment());

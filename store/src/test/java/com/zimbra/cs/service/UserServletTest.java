@@ -25,6 +25,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.AuthToken;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem.Type;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
@@ -333,7 +334,7 @@ class UserServletTest extends MailboxTestSuite {
 		assertEquals(HttpStatus.SC_OK, part1TextAttachmentHttpResponse.getCode());
 
 		// delete message
-		testAccountMailbox.delete(null, textAttachmentMsgId, Type.MESSAGE);
+		new MailboxItems(testAccountMailbox).delete(null, textAttachmentMsgId, Type.MESSAGE);
 		var httpResponse = getUserServletRequest(
 				server.getURI().toString() + "~/?auth=co&id=" + textAttachmentMsgId + "&part=1");
 

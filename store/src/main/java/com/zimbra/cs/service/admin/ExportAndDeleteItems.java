@@ -22,6 +22,7 @@ import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.admin.message.ExportAndDeleteItemsRequest;
@@ -87,12 +88,12 @@ public class ExportAndDeleteItems extends AdminDocumentHandler {
                             // delete all revisions to make sure we delete all blobs
                             List<MailItem> list = null;
                             try {
-                                list = mbox.getAllRevisions(null, itemId, MailItem.Type.UNKNOWN);
+                                list = new MailboxItems(mbox).getAllRevisions(null, itemId, MailItem.Type.UNKNOWN);
                             } catch (NoSuchItemException ex) {
                                 // exception happens when we try to delete a mail_item which is already in mail_item_dumpster
                                 continue;
                             }
-                            mbox.delete(null, itemId, MailItem.Type.UNKNOWN, null);
+                            new MailboxItems(mbox).delete(null, itemId, MailItem.Type.UNKNOWN, null);
                             break;
                         }
                     }

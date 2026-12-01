@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -174,7 +175,7 @@ class ArchiveFormatterImportIT extends MailboxTestSuite {
     for (Folder folder : new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy()) {
       result.put(
           folder.getPath(),
-          mailbox.listItemIds(null, MailItem.Type.MESSAGE, folder.getId()).size());
+          new MailboxItems(mailbox).listItemIds(null, MailItem.Type.MESSAGE, folder.getId()).size());
     }
     return result;
   }

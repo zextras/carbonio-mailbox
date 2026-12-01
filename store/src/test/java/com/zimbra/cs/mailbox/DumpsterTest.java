@@ -39,12 +39,12 @@ public class DumpsterTest extends MailboxTestSuite {
             opt,
             null);
 
-    mbox.delete(null, msg.mId, MailItem.Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msg.mId, MailItem.Type.MESSAGE);
     msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
     boolean success = false;
     boolean immutableException = false;
     try {
-      mbox.move(null, msg.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
+      new MailboxItems(mbox).move(null, msg.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
       success = true;
     } catch (MailServiceException e) {
       immutableException = MailServiceException.NO_SUCH_MSG.equals(e.getCode());
@@ -69,7 +69,7 @@ public class DumpsterTest extends MailboxTestSuite {
             opt,
             null);
 
-    mbox.delete(null, msg.mId, MailItem.Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msg.mId, MailItem.Type.MESSAGE);
     msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
     try {
       ParsedMessage pm = null;
@@ -117,12 +117,12 @@ public class DumpsterTest extends MailboxTestSuite {
     // make sure they're all grouped in a single conversation
     int convId = msg3.getConversationId();
     assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
-    mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
-    mbox.delete(null, convId, MailItem.Type.CONVERSATION);
+    new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).delete(null, convId, MailItem.Type.CONVERSATION);
     msg3 = (Message) mbox.getItemById(null, msg3.mId, MailItem.Type.MESSAGE, true);
     boolean noSuchObjException = false;
     try {
-      mbox.move(null, msg3.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
+      new MailboxItems(mbox).move(null, msg3.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
       fail("should not be able to move message from a conversation that is already in dumpster");
     } catch (MailServiceException e) {
       noSuchObjException = MailServiceException.NO_SUCH_MSG.equals(e.getCode());
@@ -155,11 +155,11 @@ public class DumpsterTest extends MailboxTestSuite {
     // make sure they're all grouped in a single conversation
     int convId = msg3.getConversationId();
     assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
-    mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
-    mbox.delete(null, convId, MailItem.Type.CONVERSATION);
+    new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).delete(null, convId, MailItem.Type.CONVERSATION);
     boolean noSuchObjException = false;
     try {
-      mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
+      new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
       fail("should not be able to move a conversation that is already in dumpster");
     } catch (MailServiceException e) {
       noSuchObjException = MailServiceException.NO_SUCH_CONV.equals(e.getCode());
@@ -188,9 +188,9 @@ public class DumpsterTest extends MailboxTestSuite {
     }
     boolean noSuchObjException = false;
     // delete the root folder and make sure it and all the leaves are gone
-    mbox.move(null, rootSource.mId, MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
-    mbox.delete(null, subFolder1.mId, MailItem.Type.FOLDER);
-    mbox.delete(null, rootSource.mId, MailItem.Type.FOLDER);
+    new MailboxItems(mbox).move(null, rootSource.mId, MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).delete(null, subFolder1.mId, MailItem.Type.FOLDER);
+    new MailboxItems(mbox).delete(null, rootSource.mId, MailItem.Type.FOLDER);
     try {
       msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
       assertNotNull(msg, "should find the message in dumpster");
@@ -198,7 +198,7 @@ public class DumpsterTest extends MailboxTestSuite {
       fail("should find the message in dumpster");
     }
     try {
-      mbox.move(null, msg.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
+      new MailboxItems(mbox).move(null, msg.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
       fail("should throw NO_SUCH_MSG exception");
     } catch (MailServiceException e) {
       noSuchObjException = MailServiceException.NO_SUCH_MSG.equals(e.getCode());

@@ -40,6 +40,7 @@ import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -488,11 +489,11 @@ public class SendMsg extends MailDocumentHandler {
       ItemId iidDraft, OperationContext octxt, Mailbox localMbox, ZimbraSoapContext zsc) {
     try {
       if (iidDraft.belongsTo(localMbox)) {
-        localMbox.delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
+        new MailboxItems(localMbox).delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
       } else if (iidDraft.isLocal()) {
         Mailbox ownerMbox =
             MailboxManager.getInstance().getMailboxByAccountId(iidDraft.getAccountId());
-        ownerMbox.delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
+        new MailboxItems(ownerMbox).delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
       } else {
         Account target = Provisioning.getInstance().get(Key.AccountBy.id, iidDraft.getAccountId());
         AuthToken at = AuthToken.getCsrfUnsecuredAuthToken(zsc.getAuthToken());

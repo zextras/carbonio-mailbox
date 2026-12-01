@@ -39,7 +39,7 @@ class AddArchiveFolderUtilTest extends MailboxTestSuite {
     // then delete it so each test starts from a clean state where createArchiveSystemFolder runs
     Folder archiveFolder = new MailboxFolders(testMailbox).getFolderById(null, Mailbox.ID_FOLDER_ARCHIVE);
     archiveFolder.attributes &= ~Folder.FOLDER_IS_IMMUTABLE;
-    testMailbox.delete(null, archiveFolder.getId(), MailItem.Type.FOLDER);
+    new MailboxItems(testMailbox).delete(null, archiveFolder.getId(), MailItem.Type.FOLDER);
 
     addArchiveFolderUtil = new AddArchiveFolderUtil(mailbox -> false);
   }

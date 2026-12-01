@@ -39,7 +39,7 @@ public class MailboxTags implements MailboxTagStore {
 
   public List<Tag> getTagList(OperationContext octxt) throws ServiceException {
     List<Tag> tags = new ArrayList<>();
-    for (MailItem item : mbox.getItemList(octxt, MailItem.Type.TAG)) {
+    for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.TAG)) {
       tags.add((Tag) item);
     }
     return tags;

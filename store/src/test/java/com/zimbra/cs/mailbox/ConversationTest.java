@@ -47,7 +47,7 @@ public class ConversationTest extends MailboxTestSuite {
   List<Integer> tombstoneConvs = list.getIds(MailItem.Type.CONVERSATION);
   assertNull(tombstoneConvs, "No conv tombstone yet");
 
-  mbox.move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
+  new MailboxItems(mbox).move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
   new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
   list = new MailboxSync(mbox).getTombstones(modSeq);
   tombstoneConvs = list.getIds(MailItem.Type.CONVERSATION);

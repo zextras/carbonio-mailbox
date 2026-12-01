@@ -24,6 +24,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
 import com.zimbra.soap.mail.message.CreateAppointmentRequest;
@@ -212,7 +213,7 @@ class CreateAppointmentDistributionListTest extends SoapTestSuite {
   }
 
   private static List<MailItem> appointmentsOf(Account account) throws Exception {
-    return mailboxManager.getMailboxByAccount(account).getItemList(null, MailItem.Type.APPOINTMENT);
+    return new MailboxItems(mailboxManager.getMailboxByAccount(account)).getItemList(null, MailItem.Type.APPOINTMENT);
   }
 
   private static DistributionList createDistributionList() throws Exception {

@@ -12,6 +12,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.service.util.ItemId;
@@ -40,7 +41,7 @@ public class SetCustomMetadata extends MailDocumentHandler {
             custom.put(kvp.getKey(), kvp.getValue());
 
         ItemId iid = new ItemId(request.getAttribute(MailConstants.A_ID), zsc);
-        mbox.setCustomData(octxt, iid.getId(), MailItem.Type.UNKNOWN, custom);
+        new MailboxItems(mbox).setCustomData(octxt, iid.getId(), MailItem.Type.UNKNOWN, custom);
 
         Element response = zsc.createElement(MailConstants.SET_METADATA_RESPONSE);
         response.addAttribute(MailConstants.A_ID, ifmt.formatItemId(iid));

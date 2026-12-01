@@ -21,6 +21,7 @@ import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.MPartInfo;
@@ -63,7 +64,7 @@ public class GetShareNotifications extends MailDocumentHandler {
                                     // a new one for the same share.  delete
                                     // this notification and skip to the next one.
                                     sLog.info("deleting stale notification %s", message.getId());
-                                    mbox.delete(octxt, message.getId(), Type.MESSAGE);
+                                    new MailboxItems(mbox).delete(octxt, message.getId(), Type.MESSAGE);
                                     continue;
                                 }
                                 shares.add(shareItemId);
@@ -87,7 +88,7 @@ public class GetShareNotifications extends MailDocumentHandler {
                                 share.addAttribute(MailConstants.A_DATE, message.getDate());
                                 if (sn.isRevoke() || sn.isExpire()) {
                                     // purge revoke/expire notification upon receipt
-                                    mbox.delete(octxt, message.getId(), Type.MESSAGE);
+                                    new MailboxItems(mbox).delete(octxt, message.getId(), Type.MESSAGE);
                                 }
                             }
                         }

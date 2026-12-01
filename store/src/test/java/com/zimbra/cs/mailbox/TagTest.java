@@ -92,7 +92,7 @@ public class TagTest extends MailboxTestSuite {
 		Tag tag = new MailboxTags(mbox).createTag(null, tag2, MailItem.DEFAULT_COLOR);
 		int tagId = tag.getId();
 
-		mbox.rename(null, tag.getId(), tag.getType(), tag3, -1);
+		new MailboxItems(mbox).rename(null, tag.getId(), tag.getType(), tag3, -1);
 		assertEquals(tag3, tag.getName(), "tag rename");
 		mbox.purge(MailItem.Type.TAG);
 		try {
@@ -103,7 +103,7 @@ public class TagTest extends MailboxTestSuite {
 		}
 
 		try {
-			mbox.rename(null, tag.getId(), tag.getType(), tag1, -1);
+			new MailboxItems(mbox).rename(null, tag.getId(), tag.getType(), tag1, -1);
 			fail("failed to detect naming conflict when renaming tag");
 		} catch (MailServiceException e) {
 			assertEquals(MailServiceException.ALREADY_EXISTS, e.getCode(),
@@ -126,7 +126,7 @@ public class TagTest extends MailboxTestSuite {
 
 		// color specified as rgb
 		Color color = new Color(0x668822);
-		mbox.setColor(null, new int[]{tag.getId()}, MailItem.Type.TAG, color);
+		new MailboxItems(mbox).setColor(null, new int[]{tag.getId()}, MailItem.Type.TAG, color);
 		tag = new MailboxTags(mbox).getTagByName(null, tag1);
 		assertEquals(color, tag.getRgbColor(), "tag color " + color);
 
@@ -136,7 +136,7 @@ public class TagTest extends MailboxTestSuite {
 		DbTagTestUtil.debugConsistencyCheck(mbox);
 
 		// color specified as default
-		mbox.setColor(null, new int[]{tag.getId()}, MailItem.Type.TAG, MailItem.DEFAULT_COLOR_RGB);
+		new MailboxItems(mbox).setColor(null, new int[]{tag.getId()}, MailItem.Type.TAG, MailItem.DEFAULT_COLOR_RGB);
 		tag = new MailboxTags(mbox).getTagByName(null, tag1);
 		assertEquals(MailItem.DEFAULT_COLOR, tag.getColor(), "default tag color");
 		assertEquals(MailItem.DEFAULT_COLOR_RGB, tag.getRgbColor(), "default tag color");
@@ -346,7 +346,7 @@ public class TagTest extends MailboxTestSuite {
 		checkItemTags(mbox, msgId2, 0, tag1, tag3);
 		checkThreeTagCounts("add a read message", mbox, 2, 1, 1, 1, 1, 0);
 
-		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
+		new MailboxItems(mbox).delete(null, msgId, MailItem.Type.MESSAGE);
 		checkThreeTagCounts("delete the unread message explicitly", mbox, 1, 0, 0, 0, 1, 0);
 
 		new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_INBOX, true);
@@ -363,7 +363,7 @@ public class TagTest extends MailboxTestSuite {
 		checkItemTags(mbox, msgId4, Flag.BITMASK_UNREAD, tag1, tag3);
 		checkThreeTagCounts("add an unread non-\\Deleted message", mbox, 1, 1, 0, 0, 1, 1);
 
-		mbox.delete(null, msgId3, MailItem.Type.MESSAGE);
+		new MailboxItems(mbox).delete(null, msgId3, MailItem.Type.MESSAGE);
 		checkThreeTagCounts("delete the unread \\Deleted message explicitly", mbox, 1, 1, 0, 0, 1, 1);
 
 		new MailboxTags(mbox).alterTag(null, msgId4, MailItem.Type.MESSAGE, Flag.FlagInfo.DELETED, true, null);
@@ -389,7 +389,7 @@ public class TagTest extends MailboxTestSuite {
 		new MailboxTags(mbox).alterTag(null, msg5.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);
 		checkThreeTagCounts("mark root read", mbox, 1, 0, 1, 1, 2, 1);
 
-		mbox.delete(null, msg6.getConversationId(), MailItem.Type.CONVERSATION);
+		new MailboxItems(mbox).delete(null, msg6.getConversationId(), MailItem.Type.CONVERSATION);
 		checkThreeTagCounts("delete the entire conversation", mbox, 0, 0, 0, 0, 0, 0);
 	}
 
@@ -531,7 +531,7 @@ public class TagTest extends MailboxTestSuite {
 
 		// need full perms to rename a tag
 		try {
-			mbox.rename(octxt2, tagId1, MailItem.Type.TAG, tag4);
+			new MailboxItems(mbox).rename(octxt2, tagId1, MailItem.Type.TAG, tag4);
 			fail("renamed tag without permissions");
 		} catch (ServiceException e) {
 			assertEquals(ServiceException.PERM_DENIED, e.getCode(), "unexpected error when renaming tag");
@@ -539,7 +539,7 @@ public class TagTest extends MailboxTestSuite {
 
 		// need full perms to delete a tag
 		try {
-			mbox.delete(octxt2, tagId1, MailItem.Type.TAG);
+			new MailboxItems(mbox).delete(octxt2, tagId1, MailItem.Type.TAG);
 			fail("deleted tag without permissions");
 		} catch (ServiceException e) {
 			assertEquals(ServiceException.PERM_DENIED, e.getCode(), "unexpected error when deleting tag");

@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -262,7 +263,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		custom.put(
 				CalDavDataImport.CUSTOM_METADATA_KEY_LAST_SUCCESSFUL_SYNC_MS,
 				String.valueOf(expectedSyncEpochMillis));
-		mbox.setCustomData(null, calFolder.getId(), MailItem.Type.FOLDER, custom);
+		new MailboxItems(mbox).setCustomData(null, calFolder.getId(), MailItem.Type.FOLDER, custom);
 
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
 		request
@@ -305,7 +306,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		custom.put(
 				CalDavDataImport.CUSTOM_METADATA_KEY_LAST_SUCCESSFUL_SYNC_MS,
 				String.valueOf(expectedSyncEpochMillis));
-		mbox.setCustomData(null, calFolder.getId(), MailItem.Type.FOLDER, custom);
+		new MailboxItems(mbox).setCustomData(null, calFolder.getId(), MailItem.Type.FOLDER, custom);
 
 		Element notify = new Element.XMLElement("notify");
 		Element folderElem = ToXML.encodeFolder(
@@ -643,7 +644,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		assertNull(leaf, "leaf node not present");
 
 		// broken link
-		mbox2.delete(null, folderId, MailItem.Type.FOLDER);
+		new MailboxItems(mbox2).delete(null, folderId, MailItem.Type.FOLDER);
 
 		response = new GetFolder().handle(request, ServiceTestUtil.getRequestContext(acct));
 

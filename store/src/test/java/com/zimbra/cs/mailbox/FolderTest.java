@@ -100,11 +100,11 @@ class FolderTest extends MailboxTestSuite {
   modseq = checkMODSEQ("mark read", mbox, folderId, modseq);
 
   // move message out of folder
-  mbox.move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
+  new MailboxItems(mbox).move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
   modseq = checkMODSEQ("move msg out", mbox, folderId, modseq);
 
   // move message back into folder
-  mbox.move(null, msgId, MailItem.Type.MESSAGE, folderId);
+  new MailboxItems(mbox).move(null, msgId, MailItem.Type.MESSAGE, folderId);
   modseq = checkMODSEQ("move msg in", mbox, folderId, modseq);
 
   // mark message answered
@@ -112,11 +112,11 @@ class FolderTest extends MailboxTestSuite {
   modseq = checkMODSEQ("mark answered", mbox, folderId, modseq);
 
   // move virtual conversation out of folder
-  mbox.move(null, -msgId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
+  new MailboxItems(mbox).move(null, -msgId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
   modseq = checkMODSEQ("move vconv out", mbox, folderId, modseq);
 
   // move virtual conversation back into folder
-  mbox.move(null, -msgId, MailItem.Type.CONVERSATION, folderId);
+  new MailboxItems(mbox).move(null, -msgId, MailItem.Type.CONVERSATION, folderId);
   checkMODSEQ("move vconv in", mbox, folderId, modseq);
 
   // add a draft reply to the message (don't care about modseq change)
@@ -126,11 +126,11 @@ class FolderTest extends MailboxTestSuite {
 
   // move conversation out of folder
   int convId = new MailboxMail(mbox).getMessageById(null, msgId).getConversationId();
-  mbox.move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
+  new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_INBOX);
   modseq = checkMODSEQ("move conv out", mbox, folderId, modseq);
 
   // move conversation back into folder
-  mbox.move(null, convId, MailItem.Type.CONVERSATION, folderId);
+  new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, folderId);
   checkMODSEQ("move conv in", mbox, folderId, modseq);
 
   // tag message
@@ -140,7 +140,7 @@ class FolderTest extends MailboxTestSuite {
   modseq = checkMODSEQ("add tag", mbox, folderId, modseq);
 
   // rename tag
-  mbox.rename(null, tag.getId(), MailItem.Type.TAG, "blaggity", Mailbox.ID_AUTO_INCREMENT);
+  new MailboxItems(mbox).rename(null, tag.getId(), MailItem.Type.TAG, "blaggity", Mailbox.ID_AUTO_INCREMENT);
   modseq = checkMODSEQ("rename tag", mbox, folderId, modseq);
 
   // untag message
@@ -152,11 +152,11 @@ class FolderTest extends MailboxTestSuite {
   modseq = checkMODSEQ("re-add tag", mbox, folderId, modseq);
 
   // delete tag
-  mbox.delete(null, tag.getId(), MailItem.Type.TAG);
+  new MailboxItems(mbox).delete(null, tag.getId(), MailItem.Type.TAG);
   modseq = checkMODSEQ("tag delete", mbox, folderId, modseq);
 
   // hard delete message
-  mbox.delete(null, msgId, MailItem.Type.MESSAGE);
+  new MailboxItems(mbox).delete(null, msgId, MailItem.Type.MESSAGE);
   checkMODSEQ("hard delete", mbox, folderId, modseq);
  }
 
@@ -205,7 +205,7 @@ class FolderTest extends MailboxTestSuite {
   assertDoesNotThrow(() -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test2"));
 
   // delete the root folder and make sure it and all the leaves are gone
-  mbox.delete(null, root.mId, MailItem.Type.FOLDER);
+  new MailboxItems(mbox).delete(null, root.mId, MailItem.Type.FOLDER);
 
   assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderByPath(null, "/Root"));
   assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test1"));
@@ -222,7 +222,7 @@ class FolderTest extends MailboxTestSuite {
   int parentId = parent.getId();
   Folder child = new MailboxFolders(mbox).createFolder(null, "deleteParent-child", parent.getId(), new Folder.FolderOptions());
   int childId = child.getId();
-  mbox.delete(null, parent.getId(), parent.getType());
+  new MailboxItems(mbox).delete(null, parent.getId(), parent.getType());
 
   // Look up parent by id
   assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderById(null, parentId),
@@ -339,7 +339,7 @@ class FolderTest extends MailboxTestSuite {
   }
 
   if (top != null) {
-    mbox.delete(null, top.getId(), top.getType());
+    new MailboxItems(mbox).delete(null, top.getId(), top.getType());
   }
  }
 
@@ -361,8 +361,8 @@ class FolderTest extends MailboxTestSuite {
   ZimbraLog.test.debug("Created message 3, id=" + m3.getId());
 
   Folder f = new MailboxFolders(mbox).createFolder(null, name, Mailbox.ID_FOLDER_INBOX, new Folder.FolderOptions());
-  mbox.move(null, m1.getId(), m1.getType(), f.getId());
-  mbox.move(null, m2.getId(), m2.getType(), f.getId());
+  new MailboxItems(mbox).move(null, m1.getId(), m1.getType(), f.getId());
+  new MailboxItems(mbox).move(null, m2.getId(), m2.getType(), f.getId());
 
   // Verify conversation size
   Conversation conv = new MailboxMail(mbox).getConversationById(null, m1.getConversationId());
@@ -370,7 +370,7 @@ class FolderTest extends MailboxTestSuite {
   assertEquals(3, conv.getSize(), "Conversation size before folder delete");
 
   // Delete the folder and confirm that the conversation size was decremented
-  mbox.delete(null, f.getId(), f.getType());
+  new MailboxItems(mbox).delete(null, f.getId(), f.getType());
   conv = new MailboxMail(mbox).getConversationById(null, convId);
   assertEquals(1, conv.getSize(), "Conversation size after folder delete");
  }
@@ -403,7 +403,7 @@ class FolderTest extends MailboxTestSuite {
   new MailboxFolders(mbox).createFolder(null, "/f1-hierarchy/f2/f3", new Folder.FolderOptions());
   assertEquals(3, f1.getSubfolderHierarchy().size(), "Hierarchy size before delete");
 
-  mbox.delete(null, f2.getId(), f2.getType());
+  new MailboxItems(mbox).delete(null, f2.getId(), f2.getType());
   f1 = new MailboxFolders(mbox).getFolderById(null, f1.getId());
   List<Folder> hierarchy = f1.getSubfolderHierarchy();
   assertEquals(1, hierarchy.size(), "Hierarchy size after delete");

@@ -18,6 +18,7 @@ import com.zimbra.client.ZMailbox.SharedItemBy;
 import com.zimbra.client.ZMailbox.ZApptSummaryResult;
 import com.zimbra.client.ZMailbox.ZSearchGalResult;
 import com.zimbra.client.ZMailboxFolders;
+import com.zimbra.client.ZMailboxItems;
 import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZMessage.ZMimePart;
 import com.zimbra.client.ZTag.Color;
@@ -1782,7 +1783,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.deleteIdentity(args[0]);
         break;
       case DELETE_ITEM:
-        mMbox.deleteItem(id(args[0]), param(args, 1));
+        new ZMailboxItems(mMbox).deleteItem(id(args[0]), param(args, 1));
         break;
       case DELETE_MESSAGE:
         mMbox.deleteMessage(id(args[0]));
@@ -1794,7 +1795,7 @@ public class ZMailboxUtil implements DebugListener {
         new ZMailboxTags(mMbox).deleteTag(lookupTag(args[0]).getId());
         break;
       case DUMPSTER_DELETE_ITEM:
-        mMbox.dumpsterDeleteItem(id(args[0]));
+        new ZMailboxItems(mMbox).dumpsterDeleteItem(id(args[0]));
         break;
       case EMPTY_DUMPSTER:
         mMbox.emptyDumpster();
@@ -1812,7 +1813,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.flagConversation(id(args[0]), paramb(args, 1, true), param(args, 2));
         break;
       case FLAG_ITEM:
-        mMbox.flagItem(id(args[0]), paramb(args, 1, true), param(args, 2));
+        new ZMailboxItems(mMbox).flagItem(id(args[0]), paramb(args, 1, true), param(args, 2));
         break;
       case FLAG_MESSAGE:
         mMbox.flagMessage(id(args[0]), paramb(args, 1, true));
@@ -1886,7 +1887,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.markConversationRead(id(args[0]), paramb(args, 1, true), param(args, 2));
         break;
       case MARK_ITEM_READ:
-        mMbox.markItemRead(id(args[0]), paramb(args, 1, true), param(args, 2));
+        new ZMailboxItems(mMbox).markItemRead(id(args[0]), paramb(args, 1, true), param(args, 2));
         break;
       case MARK_FOLDER_READ:
         new ZMailboxFolders(mMbox).markFolderRead(lookupFolderId(args[0]));
@@ -1935,7 +1936,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.modifyIdentity(new ZIdentity(args[0], getMultiMap(args, 1)));
         break;
       case MODIFY_ITEM_FLAGS:
-        mMbox.updateItem(id(args[0]), null, null, args[1], null);
+        new ZMailboxItems(mMbox).updateItem(id(args[0]), null, null, args[1], null);
         break;
       case MODIFY_MOUNTPOINT_ENABLE_SHARED_REMINDER:
         mMbox.enableSharedReminder(lookupFolderId(args[0]), paramb(args, 1, false));
@@ -1950,7 +1951,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.moveConversation(id(args[0]), lookupFolderId(param(args, 1)), param(args, 2));
         break;
       case MOVE_ITEM:
-        mMbox.moveItem(id(args[0]), lookupFolderId(param(args, 1)), param(args, 2));
+        new ZMailboxItems(mMbox).moveItem(id(args[0]), lookupFolderId(param(args, 1)), param(args, 2));
         break;
       case MOVE_MESSAGE:
         mMbox.moveMessage(id(args[0]), lookupFolderId(param(args, 1)));
@@ -1965,7 +1966,7 @@ public class ZMailboxUtil implements DebugListener {
         doPostRestURL(args);
         break;
       case RECOVER_ITEM:
-        mMbox.recoverItem(id(args[0]), lookupFolderId(param(args, 1)));
+        new ZMailboxItems(mMbox).recoverItem(id(args[0]), lookupFolderId(param(args, 1)));
         break;
       case RENAME_FOLDER:
         new ZMailboxFolders(mMbox).renameFolder(lookupFolderId(args[0]), args[1]);
@@ -1999,7 +2000,7 @@ public class ZMailboxUtil implements DebugListener {
             id(args[0]), lookupTag(args[1]).getId(), paramb(args, 2, true), param(args, 3));
         break;
       case TAG_ITEM:
-        mMbox.tagItem(
+        new ZMailboxItems(mMbox).tagItem(
             id(args[0]), lookupTag(args[1]).getId(), paramb(args, 2, true), param(args, 3));
         break;
       case TAG_MESSAGE:

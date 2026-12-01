@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -60,13 +61,13 @@ public class ContactActionHelper extends ItemActionHelper {
             }
 
             if (mIidFolder.getId() > 0) {
-                getMailbox().move(getOpCtxt(), itemIds, type, mIidFolder.getId(), mTargetConstraint);
+                new MailboxItems(getMailbox()).move(getOpCtxt(), itemIds, type, mIidFolder.getId(), mTargetConstraint);
             }
             if (mTags != null || mFlags != null) {
                 new MailboxTags(getMailbox()).setTags(getOpCtxt(), itemIds, type, Flag.toBitmask(mFlags), mTags, mTargetConstraint);
             }
             if (mColor != null) {
-                getMailbox().setColor(getOpCtxt(), itemIds, type, mColor);
+                new MailboxItems(getMailbox()).setColor(getOpCtxt(), itemIds, type, mColor);
             }
             if (mParsedContact != null) {
                 for (int id : itemIds) {

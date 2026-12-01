@@ -7,6 +7,7 @@ import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.ModifyCalendarGroupRequest;
@@ -64,7 +65,7 @@ public class ModifyCalendarGroup extends MailDocumentHandler {
   }
 
   private static void modifyListCalendar(OperationContext octxt, Mailbox mbox, int groupId, List<String> calendarIds) throws ServiceException {
-    mbox.setCustomData(octxt, groupId, MailItem.Type.FOLDER, encodeCalendarIds(new HashSet<>(calendarIds)));
+    new MailboxItems(mbox).setCustomData(octxt, groupId, MailItem.Type.FOLDER, encodeCalendarIds(new HashSet<>(calendarIds)));
   }
 
   private boolean haveNoIds(List<String> calendarIds) {

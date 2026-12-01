@@ -11,6 +11,7 @@ import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import io.vavr.control.Try;
@@ -99,7 +100,7 @@ public class DeleteCalendar extends ItemAction {
     }
 
     private void updateCalendarList(Mailbox mbox, OperationContext octxt, Folder group, List<String> calendarList) throws ServiceException {
-        mbox.setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
+        new MailboxItems(mbox).setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
     }
 
 

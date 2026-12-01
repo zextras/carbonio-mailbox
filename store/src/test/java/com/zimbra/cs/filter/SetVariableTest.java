@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -1162,7 +1163,7 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       int index = 0;
       Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
       for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
@@ -1216,7 +1217,7 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
       boolean matchFound = false;
       for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -1271,7 +1272,7 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
       String newSubject = "";
       for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -1744,7 +1745,7 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       Message mdnMsg = new MailboxMail(mbox).getMessageById(null, itemId);
       for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
         Header temp = e.nextElement();
@@ -1852,7 +1853,7 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       String value = "";
       int totalNewHeader = 0;
       Message msg = new MailboxMail(mbox).getMessageById(null, itemId);

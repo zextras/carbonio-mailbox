@@ -10,6 +10,7 @@ import java.util.Arrays;
 
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
@@ -121,7 +122,7 @@ public class MoveItem extends RedoableOp {
             }
 
             // No extra checking needed because Mailbox.move() is already idempotent.
-            mbox.move(getOperationContext(), mIds, type, mDestId, tcon);
+            new MailboxItems(mbox).move(getOperationContext(), mIds, type, mDestId, tcon);
     }
 
     @Override

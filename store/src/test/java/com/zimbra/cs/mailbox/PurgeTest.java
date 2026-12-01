@@ -477,7 +477,7 @@ class PurgeTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             subject,
             System.currentTimeMillis() - (36 * Constants.MILLIS_PER_HOUR));
-    mbox.move(null, kept.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_SPAM);
+    new MailboxItems(mbox).move(null, kept.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_SPAM);
 
     // Validate dates
     long cutoff = System.currentTimeMillis() - Constants.MILLIS_PER_DAY;
@@ -508,7 +508,7 @@ class PurgeTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             subject,
             System.currentTimeMillis() - (36 * Constants.MILLIS_PER_HOUR));
-    mbox.move(null, kept.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).move(null, kept.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
 
     // Validate dates
     long cutoff = System.currentTimeMillis() - Constants.MILLIS_PER_DAY;
@@ -565,7 +565,7 @@ class PurgeTest extends MailboxTestSuite {
             mbox, f.getId(), subject, System.currentTimeMillis() - Constants.MILLIS_PER_DAY);
 
     // move the folder to trash
-    mbox.move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
 
     // Run purge and verify results
     new MailboxRetention(mbox).purgeMessages(null);
@@ -591,7 +591,7 @@ class PurgeTest extends MailboxTestSuite {
             mbox, f.getId(), subject, System.currentTimeMillis() - Constants.MILLIS_PER_DAY);
 
     // move the folder to trash
-    mbox.move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
+    new MailboxItems(mbox).move(null, f.getId(), MailItem.Type.FOLDER, Mailbox.ID_FOLDER_TRASH);
 
     // Run purge and verify results
     new MailboxRetention(mbox).purgeMessages(null);

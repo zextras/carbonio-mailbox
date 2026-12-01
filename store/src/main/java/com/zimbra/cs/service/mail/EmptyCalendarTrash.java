@@ -11,6 +11,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.FolderActionEmptyOpTypes;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.soap.ZimbraSoapContext;
@@ -64,7 +65,7 @@ public class EmptyCalendarTrash extends ItemAction {
     }
 
     private void updateCalendarList(Mailbox mbox, OperationContext octxt, Folder group, List<String> calendarList) throws ServiceException {
-        mbox.setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
+        new MailboxItems(mbox).setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
     }
 
 

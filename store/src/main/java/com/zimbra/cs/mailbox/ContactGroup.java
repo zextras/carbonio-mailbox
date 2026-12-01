@@ -864,7 +864,7 @@ public class ContactGroup {
         }
         
         public void handle() throws ServiceException {
-            for (MailItem item : mbox.getItemList(octxt, MailItem.Type.CONTACT, -1)) {
+            for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.CONTACT, -1)) {
                 Contact contact = (Contact) item;
                 try {
                     migrate(contact);

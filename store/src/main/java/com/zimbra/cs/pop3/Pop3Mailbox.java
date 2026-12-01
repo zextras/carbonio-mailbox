@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -204,10 +205,10 @@ final class Pop3Mailbox {
                             break;
                         case trash: // Move DELE'ed messages to Trash, and flag them as POPED and READ.
                             updateFlags(mbox, p3msg.getId(), true, true);
-                            mbox.move(opContext, p3msg.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
+                            new MailboxItems(mbox).move(opContext, p3msg.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
                             break;
                         case delete: // Hard-delete DELE'ed messages.
-                            mbox.delete(opContext, p3msg.getId(), MailItem.Type.MESSAGE);
+                            new MailboxItems(mbox).delete(opContext, p3msg.getId(), MailItem.Type.MESSAGE);
                             break;
                         default:
                             assert false : deleteOption;

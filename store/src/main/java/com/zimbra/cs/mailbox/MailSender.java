@@ -452,7 +452,7 @@ public class MailSender {
     public void rollback() {
       try {
         if (mbox != null) {
-          mbox.delete(null, msgId.getId(), MailItem.Type.MESSAGE);
+          new MailboxItems(mbox).delete(null, msgId.getId(), MailItem.Type.MESSAGE);
         } else {
           zmbox.deleteMessage("" + msgId);
         }

@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -319,10 +320,10 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		// message should not be stored in inbox
 		assertNull(
-				mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
+				new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
 
 		// message should be stored in foo
-		Integer item = mbox
+		Integer item = new MailboxItems(mbox)
 				.getItemIds(null,
 						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 				.getIds(MailItem.Type.MESSAGE).get(0);
@@ -475,7 +476,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 
-		Integer itemId = mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+		Integer itemId = new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 				.get(0);
 		Message message = new MailboxMail(mbox).getMessageById(null, itemId);
 		String[] tags = message.getTags();

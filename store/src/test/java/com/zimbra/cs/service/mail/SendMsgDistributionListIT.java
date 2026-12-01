@@ -26,6 +26,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -212,8 +213,8 @@ class SendMsgDistributionListIT extends MailboxTestSuite {
   }
 
   private static List<MailItem> sentMessagesOf(Account account) throws Exception {
-    return MailboxManager.getInstance()
-        .getMailboxByAccount(account)
+    return new MailboxItems(MailboxManager.getInstance()
+        .getMailboxByAccount(account))
         .getItemList(null, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_SENT);
   }
 

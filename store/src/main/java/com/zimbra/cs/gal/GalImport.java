@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -115,7 +116,7 @@ public class GalImport extends MailItemImport {
             deletedIds[i++] = dsItem.itemId;
         }
         try {
-            mbox.delete(octxt, deletedIds, MailItem.Type.CONTACT, null);
+            new MailboxItems(mbox).delete(octxt, deletedIds, MailItem.Type.CONTACT, null);
         } catch (ServiceException e) {
             ZimbraLog.gal.warn("Ignoring error deleting gal contacts", e);
         }

@@ -38,6 +38,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -275,7 +276,7 @@ public class FolderAction extends ItemAction {
                     Provisioning.getInstance().getAccountByMailbox(mbox));
             }
             if (color >= 0) {
-                mbox.setColor(octxt, iid.getId(), MailItem.Type.FOLDER, color);
+                new MailboxItems(mbox).setColor(octxt, iid.getId(), MailItem.Type.FOLDER, color);
             }
             if (acl != null) {
                 new MailboxFolders(mbox).setPermissions(octxt, iid.getId(), acl);
@@ -287,9 +288,9 @@ public class FolderAction extends ItemAction {
                 new MailboxFolders(mbox).setFolderDefaultView(octxt, iid.getId(), MailItem.Type.of(view));
             }
             if (newName != null) {
-                mbox.rename(octxt, iid.getId(), MailItem.Type.FOLDER, newName, iidFolder.getId());
+                new MailboxItems(mbox).rename(octxt, iid.getId(), MailItem.Type.FOLDER, newName, iidFolder.getId());
             } else if (iidFolder.getId() > 0) {
-                mbox.move(octxt, iid.getId(), MailItem.Type.FOLDER, iidFolder.getId(), null);
+                new MailboxItems(mbox).move(octxt, iid.getId(), MailItem.Type.FOLDER, iidFolder.getId(), null);
             }
         } else if (operation.equals(OP_SYNCON) || operation.equals(OP_SYNCOFF)) {
             new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, operation.equals(OP_SYNCON), null);

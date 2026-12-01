@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -104,7 +105,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     @Override
     public void discard() throws ServiceException {
         ZimbraLog.filter.info("Discarding existing message with id %d.", messageId);
-        mailbox.delete(octxt, messageId, MailItem.Type.MESSAGE);
+        new MailboxItems(mailbox).delete(octxt, messageId, MailItem.Type.MESSAGE);
         filtered = true;
     }
 
@@ -161,7 +162,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         if (isLocalExistingFolder(folderPath)) {
             // Copy item into to a local folder.
             Folder target = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
-            Message newMsg = (Message) mailbox.copy(octxt, messageId, MailItem.Type.MESSAGE, target.getId());
+            Message newMsg = (Message) new MailboxItems(mailbox).copy(octxt, messageId, MailItem.Type.MESSAGE, target.getId());
             filtered = true;
             filed = true;
 
@@ -240,7 +241,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     public void afterFiltering() throws ServiceException {
         if (filed && !kept) {
             ZimbraLog.filter.info("Deleting original message %d after filing to another folder.", messageId);
-            mailbox.delete(octxt, messageId, MailItem.Type.MESSAGE);
+            new MailboxItems(mailbox).delete(octxt, messageId, MailItem.Type.MESSAGE);
         }
     }
 

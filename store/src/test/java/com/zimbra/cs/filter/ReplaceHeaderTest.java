@@ -27,6 +27,7 @@ import com.zimbra.cs.filter.jsieve.EditHeaderExtension;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -200,7 +201,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String newSubject = "";
@@ -239,7 +240,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -280,7 +281,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -321,7 +322,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -362,7 +363,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage()
@@ -401,7 +402,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -438,7 +439,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -475,7 +476,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -513,7 +514,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -551,7 +552,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int headerCount = 0;
@@ -595,7 +596,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String subjectValue = "";
@@ -632,7 +633,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg2.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String headerValue = "";
@@ -679,7 +680,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg3.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String headerValue = "";
@@ -741,7 +742,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg4.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String headerValue = "";
@@ -779,7 +780,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg5.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String headerValue = "";
@@ -826,7 +827,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String newSubject = "";
@@ -865,7 +866,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg6.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String newSubject = "";
@@ -1000,7 +1001,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							getSampleBaseMsg8(acct1).getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 6;
@@ -1058,7 +1059,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String match = "";
@@ -1097,7 +1098,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String match = "";
@@ -1136,7 +1137,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean found = false;
@@ -1174,7 +1175,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean found = false;
@@ -1212,7 +1213,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean found = false;
@@ -1250,7 +1251,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean found = false;
@@ -1288,7 +1289,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean found = false;
@@ -1327,7 +1328,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1374,7 +1375,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchNotFound = false;
@@ -1427,7 +1428,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -1481,7 +1482,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			assertEquals("text/plain; charset=\"ISO-2022-JP\"",
@@ -1516,7 +1517,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String subjectValue = null;
@@ -1574,7 +1575,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1608,7 +1609,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1645,7 +1646,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1682,7 +1683,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String newSubject = "";
@@ -1716,7 +1717,7 @@ public class ReplaceHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			String[] headers = message.getMimeMessage().getHeader("X-Header-With-Control-Chars2");

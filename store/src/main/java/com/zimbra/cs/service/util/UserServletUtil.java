@@ -35,6 +35,7 @@ import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -58,7 +59,7 @@ public class UserServletUtil {
         for (UserServletContext.Item item : context.requestedItems) {
             try {
                 if (item.versioned)
-                    item.mailItem = context.targetMailbox.getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver, context.fromDumpster);
+                    item.mailItem = new MailboxItems(context.targetMailbox).getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver, context.fromDumpster);
                 else
                     item.mailItem = context.targetMailbox.getItemById(context.opContext, item.id, MailItem.Type.UNKNOWN, context.fromDumpster);
             } catch (NoSuchItemException x) {
@@ -136,7 +137,7 @@ public class UserServletUtil {
         if (FormatType.IFB.equals(context.format)) {
             try {
                 // Do the get as mailbox owner to circumvent ACL system.
-                context.target = mbox.getItemByPath(null, context.itemPath);
+                context.target = new MailboxItems(mbox).getItemByPath(null, context.itemPath);
             } catch (ServiceException e) {
                 if (!(e instanceof NoSuchItemException))
                     throw e;
@@ -145,7 +146,7 @@ public class UserServletUtil {
             // first, try the full requested path
             ServiceException failure = null;
             try {
-                context.target = mbox.getItemByPath(context.opContext, context.itemPath);
+                context.target = new MailboxItems(mbox).getItemByPath(context.opContext, context.itemPath);
             } catch (ServiceException e) {
                 if (!(e instanceof NoSuchItemException) && !e.getCode().equals(ServiceException.PERM_DENIED))
                     throw e;
@@ -187,9 +188,9 @@ public class UserServletUtil {
                         }
                         if (context.formatter != null && !context.formatter.requiresAuth()) {
                             // Do the get as mailbox owner to circumvent ACL system.
-                            context.target = mbox.getItemByPath(null, unsuffixedPath);
+                            context.target = new MailboxItems(mbox).getItemByPath(null, unsuffixedPath);
                         } else {
-                            context.target = mbox.getItemByPath(context.opContext, unsuffixedPath);        
+                            context.target = new MailboxItems(mbox).getItemByPath(context.opContext, unsuffixedPath);        
                         }
                         context.itemPath = unsuffixedPath;
                     } catch (ServiceException e) { }

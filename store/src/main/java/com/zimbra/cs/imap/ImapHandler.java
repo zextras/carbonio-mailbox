@@ -98,6 +98,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.mailclient.imap.IDInfo;
@@ -2858,7 +2859,7 @@ public abstract class ImapHandler {
         for (Tag ltag : ltags) {
             try {
                 // notification will update mTags hash
-                ltag.getMailbox().delete(getContext(), ltag.getId(), ltag.getType(), null);
+                new MailboxItems(ltag.getMailbox()).delete(getContext(), ltag.getId(), ltag.getType(), null);
             } catch (ServiceException e) {
                 ZimbraLog.imap.warn("failed to delete tag: " + ltag.getName(), e);
             }

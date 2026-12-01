@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -82,7 +83,7 @@ public abstract class DataSourcePurge {
                 Threader threader = pm.getThreader(mbox);
                 threader.storePurgedConversationHashes(convId, dataSourceId);
                 new MailboxMail(mbox).purgeDataSourceMessage(octxt, msg, dataSourceId);
-                mbox.delete(null, msg.getId(), MailItem.Type.MESSAGE);
+                new MailboxItems(mbox).delete(null, msg.getId(), MailItem.Type.MESSAGE);
             }
         }
     }
@@ -105,7 +106,7 @@ public abstract class DataSourcePurge {
             throw ServiceException.FAILURE("can only purge messages and conversations", null);
         }
         DbDataSource.moveToPurgedConversations(mbox, item, dataSourceId);
-        mbox.delete(null, item.getId(), type);
+        new MailboxItems(mbox).delete(null, item.getId(), type);
     }
 
     private String dataSourcePurgeQueueKey(List<DataSource> dataSources) {

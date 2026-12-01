@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.AuthProvider;
 import com.zimbra.soap.JaxbUtil;
@@ -102,18 +103,18 @@ public class SearchAction extends MailDocumentHandler {
       String id = searchHit.getId();
       if ("message".equalsIgnoreCase(searchRequest.getSearchTypes())
           && folder.getDefaultView() == MailItem.Type.MESSAGE) {
-        mbox.move(octxt, Integer.parseInt(id), MailItem.Type.MESSAGE, folder.getId());
+        new MailboxItems(mbox).move(octxt, Integer.parseInt(id), MailItem.Type.MESSAGE, folder.getId());
       } else if ("appointment".equalsIgnoreCase(searchRequest.getSearchTypes())
           && folder.getDefaultView() == MailItem.Type.APPOINTMENT) {
-        mbox.move(octxt, Integer.parseInt(id), MailItem.Type.APPOINTMENT, folder.getId());
+        new MailboxItems(mbox).move(octxt, Integer.parseInt(id), MailItem.Type.APPOINTMENT, folder.getId());
       } else if ("contact".equalsIgnoreCase(searchRequest.getSearchTypes())
           && folder.getDefaultView() == MailItem.Type.CONTACT) {
-        mbox.move(octxt, Integer.parseInt(id), MailItem.Type.CONTACT, folder.getId());
+        new MailboxItems(mbox).move(octxt, Integer.parseInt(id), MailItem.Type.CONTACT, folder.getId());
       } else if ("conversation".equalsIgnoreCase(searchRequest.getSearchTypes())
           && folder.getDefaultView() == MailItem.Type.CONVERSATION) {
-        mbox.move(octxt, Integer.parseInt(id), MailItem.Type.CONVERSATION, folder.getId());
+        new MailboxItems(mbox).move(octxt, Integer.parseInt(id), MailItem.Type.CONVERSATION, folder.getId());
       } else if (folder.getDefaultView() == MailItem.Type.UNKNOWN) {
-        mbox.move(octxt, Integer.parseInt(id), MailItem.Type.UNKNOWN, folder.getId());
+        new MailboxItems(mbox).move(octxt, Integer.parseInt(id), MailItem.Type.UNKNOWN, folder.getId());
       } else {
         throw ServiceException.INVALID_REQUEST(
             "Target folder type does not match search item type", null);

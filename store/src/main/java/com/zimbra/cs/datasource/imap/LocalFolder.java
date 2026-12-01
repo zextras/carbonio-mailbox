@@ -17,6 +17,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -63,7 +64,7 @@ final class LocalFolder {
         } catch (MailServiceException.NoSuchItemException e) {
             return;
         }
-        mbox.delete(null, folder.getId(), folder.getType());
+        new MailboxItems(mbox).delete(null, folder.getId(), folder.getType());
     }
 
     public void create() throws ServiceException {
@@ -125,7 +126,7 @@ final class LocalFolder {
     public void deleteMessage(int id) throws ServiceException {
         debug("deleting message with id %d", id);
         try {
-            mbox.delete(null, id, MailItem.Type.UNKNOWN);
+            new MailboxItems(mbox).delete(null, id, MailItem.Type.UNKNOWN);
         } catch (MailServiceException.NoSuchItemException e) {
             debug("message with id %d not found", id);
         }
@@ -136,7 +137,7 @@ final class LocalFolder {
     }
 
     public Set<Integer> getMessageIds() throws ServiceException {
-        return new HashSet<>(mbox.listItemIds(null, MailItem.Type.MESSAGE, folder.getId()));
+        return new HashSet<>(new MailboxItems(mbox).listItemIds(null, MailItem.Type.MESSAGE, folder.getId()));
     }
 
     public Folder getFolder() throws ServiceException {

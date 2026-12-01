@@ -37,6 +37,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -240,7 +241,7 @@ public class SoapSession extends Session {
       try {
         Set<Integer> ids = new HashSet<>();
         OperationContext octxt = new OperationContext(getAuthenticatedAccountId());
-        for (MailItem item : parentMbox.getItemList(octxt, MailItem.Type.MOUNTPOINT)) {
+        for (MailItem item : new MailboxItems(parentMbox).getItemList(octxt, MailItem.Type.MOUNTPOINT)) {
           if (item instanceof Mountpoint mountpoint
               && mTargetAccountId.equalsIgnoreCase(mountpoint.getOwnerId())) {
             ids.add(mountpoint.getRemoteId());

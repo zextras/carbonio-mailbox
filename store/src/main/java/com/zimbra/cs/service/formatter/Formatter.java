@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.service.UserServletContext;
 import com.zimbra.cs.service.UserServletException;
 import com.zimbra.cs.service.formatter.FormatterFactory.FormatType;
@@ -261,7 +262,7 @@ public abstract class Formatter {
         return new MailboxContact(context.targetMailbox).getContactList(
             context.opContext, folder.getId(), SortBy.NAME_ASC);
       default:
-        return context.targetMailbox.getItemList(
+        return new MailboxItems(context.targetMailbox).getItemList(
             context.opContext, MailItem.Type.MESSAGE, folder.getId(), context.sortBy);
     }
   }

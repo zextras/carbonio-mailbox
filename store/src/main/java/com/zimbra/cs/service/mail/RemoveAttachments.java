@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -200,10 +201,10 @@ public class RemoveAttachments extends MailDocumentHandler {
             // Activesync fails to add new mail_item as it has all the details of old mail_item, so it considers it as a change in mail_item Bug:102084
             // Hence, set previous folder field to the mail_item with dummy folder, because of which activesync code thinks it is moved item and adds it on device.
             String prevFolders = msg.getModifiedSequence() + ":" + Mailbox.ID_FOLDER_USER_ROOT;
-            mbox.setPreviousFolder(octxt, msg.getId(), prevFolders);
+            new MailboxItems(mbox).setPreviousFolder(octxt, msg.getId(), prevFolders);
             msg.getUnderlyingData().setPrevFolders(prevFolders);
             // and clean up the existing message...
-            mbox.delete(octxt, itemId, MailItem.Type.MESSAGE);
+            new MailboxItems(mbox).delete(octxt, itemId, MailItem.Type.MESSAGE);
         }
         return msg;
     }

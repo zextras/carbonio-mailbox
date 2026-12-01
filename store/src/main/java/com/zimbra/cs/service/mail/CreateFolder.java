@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -103,7 +104,7 @@ public class CreateFolder extends MailDocumentHandler {
             } catch (ServiceException e) {
                 try {
                     // roll back folder creation
-                    mbox.delete(null, folder.getId(), MailItem.Type.FOLDER);
+                    new MailboxItems(mbox).delete(null, folder.getId(), MailItem.Type.FOLDER);
                 } catch (ServiceException nse) {
                     ZimbraLog.soap.warn("error ignored while rolling back folder create", nse);
                 }
@@ -119,7 +120,7 @@ public class CreateFolder extends MailDocumentHandler {
 
     private void rollbackFolder(Folder folder) {
         try {
-            folder.getMailbox().delete(null, folder.getId(), MailItem.Type.FOLDER);
+            new MailboxItems(folder.getMailbox()).delete(null, folder.getId(), MailItem.Type.FOLDER);
         } catch (ServiceException nse) {
             ZimbraLog.mailbox.warn("error ignored while rolling back folder create", nse);
         }

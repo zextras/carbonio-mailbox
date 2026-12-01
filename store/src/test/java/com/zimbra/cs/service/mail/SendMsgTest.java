@@ -29,6 +29,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
@@ -212,7 +213,7 @@ public class SendMsgTest extends MailboxTestSuite {
     new SendMsg().handle(request, ServiceTestUtil.getRequestContext(sender));
 
     mbox = mailboxManager.getMailboxByAccount(receiver);
-    Message msg = (Message) mbox.getItemList(null, MailItem.Type.MESSAGE).get(0);
+    Message msg = (Message) new MailboxItems(mbox).getItemList(null, MailItem.Type.MESSAGE).get(0);
     MimeMessage mm = msg.getMimeMessage();
     assertEquals(
         "multipart/alternative",

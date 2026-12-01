@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -58,7 +59,7 @@ public class SearchActionTest extends MailboxTestSuite {
             .setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_MUTED);
     new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
-    TypedIdList ids = mbox.getItemIds(null, 2);
+    TypedIdList ids = new MailboxItems(mbox).getItemIds(null, 2);
     assertEquals(2, ids.size());
     SearchRequest sRequest = new SearchRequest();
     sRequest.setSearchTypes("conversation");
@@ -77,12 +78,12 @@ public class SearchActionTest extends MailboxTestSuite {
     SearchAction.performAction(bAction, sRequest, searchHits, mbox, null);
     // check inbox contains only 1 unmatched mail item after move
     List<MailItem> mailItems =
-        mbox.getItemList(null, MailItem.Type.MESSAGE, 2, com.zimbra.cs.index.SortBy.DATE_DESC);
+        new MailboxItems(mbox).getItemList(null, MailItem.Type.MESSAGE, 2, com.zimbra.cs.index.SortBy.DATE_DESC);
     assertEquals(1, mailItems.size());
     assertEquals("unmatched subject", mailItems.get(0).getSubject());
     // check trash contains mail item having 'test subject' after move
     mailItems =
-        mbox.getItemList(null, MailItem.Type.MESSAGE, 3, com.zimbra.cs.index.SortBy.DATE_DESC);
+        new MailboxItems(mbox).getItemList(null, MailItem.Type.MESSAGE, 3, com.zimbra.cs.index.SortBy.DATE_DESC);
     assertEquals(1, mailItems.size());
     assertEquals("test subject", mailItems.get(0).getSubject());
   }
@@ -100,7 +101,7 @@ public class SearchActionTest extends MailboxTestSuite {
         new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     Message message2 =
         new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("unmatched subject"), dopt, null);
-    TypedIdList ids = mbox.getItemIds(null, 2);
+    TypedIdList ids = new MailboxItems(mbox).getItemIds(null, 2);
     assertEquals(2, ids.size());
     assertEquals(true, message1.isUnread());
     assertEquals(true, message2.isUnread());

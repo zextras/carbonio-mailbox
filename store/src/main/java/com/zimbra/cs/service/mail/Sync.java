@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -215,7 +216,7 @@ public class Sync extends MailDocumentHandler {
       if (folder.getId() == Mailbox.ID_FOLDER_TAGS) {
         initialTagSync(f, octxt, ifmt, mbox);
       } else {
-        TypedIdList idList = mbox.getItemIds(octxt, folder.getId());
+        TypedIdList idList = new MailboxItems(mbox).getItemIds(octxt, folder.getId());
         initialMsgSync(f, idList, octxt, mbox, folder, messageSyncStart);
         initialItemSync(f, MailConstants.E_CONTACT, idList.getIds(MailItem.Type.CONTACT));
         initialCalendarSync(f, idList, octxt, mbox, folder, calendarStart);

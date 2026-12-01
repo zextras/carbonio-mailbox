@@ -48,7 +48,7 @@ public class MailboxRetention {
     boolean success = false;
     try {
       mbox.beginTransaction("recover[]", octxt, redoRecorder);
-      List<MailItem> result = mbox.copyInternal(itemIds, type, folderId, true);
+      List<MailItem> result = new MailboxItems(mbox).copyInternal(itemIds, type, folderId, true);
       deleteFromDumpster(itemIds);
       success = true;
       return result;

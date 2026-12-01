@@ -12,6 +12,7 @@ import java.util.Map;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.MailboxRetention;
@@ -138,7 +139,7 @@ public class CopyItem extends RedoableOp {
         }
         try {
             if (!mFromDumpster)
-                mbox.copy(getOperationContext(), itemIds, type, mDestFolderId);
+                new MailboxItems(mbox).copy(getOperationContext(), itemIds, type, mDestFolderId);
             else
                 new MailboxRetention(mbox).recover(getOperationContext(), itemIds, type, mDestFolderId);
         } catch (MailServiceException e) {

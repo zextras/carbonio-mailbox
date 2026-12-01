@@ -242,7 +242,7 @@ public class MailboxImap implements MailboxImapStore {
             itemIds[pos] = integer;
             pos++;
           }
-          mbox.delete(null, itemIds, MailItem.Type.UNKNOWN, null);
+          new MailboxItems(mbox).delete(null, itemIds, MailItem.Type.UNKNOWN, null);
           ZimbraLog.purge.debug("Batch %d - Finished", batch);
         }
       } while (!(itemIdsWithDeletedFlag.size() < purgeBatchSize));
@@ -363,7 +363,7 @@ public class MailboxImap implements MailboxImapStore {
         String newUuid =
             redoPlayer == null ? UUIDUtil.generateUUID() : redoPlayer.getDestUuid(srcId);
 
-        mbox.trainSpamFilter(octxt, item, target, "imap copy");
+        new MailboxItems(mbox).trainSpamFilter(octxt, item, target, "imap copy");
 
         MailItem copy = item.icopy(target, newId, newUuid);
         result.add(copy);

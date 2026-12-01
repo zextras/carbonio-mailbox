@@ -98,7 +98,7 @@ public final class MailboxTest extends MailboxTestSuite {
 				null, new ParsedMessage("From: test4-1@sub4.zimbra.com".getBytes(), false), dopt, null);
 		mbox.index.indexDeferredItems();
 
-		List<BrowseTerm> terms = mbox.browse(null, Mailbox.BrowseBy.domains, null, 100);
+		List<BrowseTerm> terms = new MailboxItems(mbox).browse(null, Mailbox.BrowseBy.domains, null, 100);
 		assertEquals("sub1.zimbra.com", terms.get(0).getText());
 		assertEquals("sub2.zimbra.com", terms.get(1).getText());
 		assertEquals("sub3.zimbra.com", terms.get(2).getText());
@@ -244,7 +244,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		}
 
 		// delete the message and check that it generated a tombstone
-		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
+		new MailboxItems(mbox).delete(null, msgId, MailItem.Type.MESSAGE);
 		int changeId3 = mbox.getLastChangeID();
 		assertTrue(new MailboxSync(mbox).getTombstones(changeId2).contains(msgId), "deleted item in tombstones");
 		assertTrue(new MailboxSync(mbox).getTombstones(changeId3).isEmpty(), "no changes since delete");
@@ -396,7 +396,7 @@ public final class MailboxTest extends MailboxTestSuite {
 			ModificationKey mkey = new ModificationKey(m);
 
 			ml.clear();
-			mbox.delete(null, f.getId(), MailItem.Type.FOLDER);
+			new MailboxItems(mbox).delete(null, f.getId(), MailItem.Type.FOLDER);
 
 			assertNull(ml.getPms().created, "no creates after delete");
 
@@ -450,7 +450,7 @@ public final class MailboxTest extends MailboxTestSuite {
 
 		mbox.index.indexDeferredItems();
 
-		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
+		new MailboxItems(mbox).delete(null, msgId, MailItem.Type.MESSAGE);
 		new MailboxRetention(mbox).recover(null, new int[]{msgId}, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
 	}
 

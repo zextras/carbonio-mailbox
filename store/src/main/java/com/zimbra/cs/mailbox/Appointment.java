@@ -3085,7 +3085,7 @@ public final class Appointment extends MailItem {
       String prevFolders =
           StringUtil.isNullOrEmpty(this.getPrevFolders()) ? "" : this.getPrevFolders() + ";";
       prevFolders = prevFolders + (this.getModifiedSequence() + 2) + ":" + Mailbox.ID_FOLDER_TRASH;
-      this.mMailbox.setPreviousFolder(octxt, mId, prevFolders);
+      new MailboxItems(this.mMailbox).setPreviousFolder(octxt, mId, prevFolders);
       this.mData.setPrevFolders(prevFolders);
     }
 

@@ -33,7 +33,7 @@ public class CalendarFolders {
     mbox.lock.lock();
     try {
       List<Mountpoint> calFolders = Lists.newArrayList();
-      for (MailItem item : mbox.getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
         if (((Mountpoint) item).isCalendar()) {
           calFolders.add((Mountpoint) item);
         }
@@ -49,12 +49,12 @@ public class CalendarFolders {
     mbox.lock.lock(false);
     try {
       List<Folder> calFolders = Lists.newArrayList();
-      for (MailItem item : mbox.getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
         if (((Folder) item).isCalendar()) {
           calFolders.add((Folder) item);
         }
       }
-      for (MailItem item : mbox.getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.MOUNTPOINT, -1, sort)) {
         if (((Folder) item).isCalendar()) {
           calFolders.add((Folder) item);
         }
@@ -70,7 +70,7 @@ public class CalendarFolders {
     mbox.lock.lock(false);
     try {
       List<Folder> calFolders = new ArrayList<>();
-      for (MailItem item : mbox.getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
         if (((Folder) item).isCalendarGroup()) {
           calFolders.add((Folder) item);
         }

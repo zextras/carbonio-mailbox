@@ -30,6 +30,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -473,7 +474,7 @@ public class UrlNamespace {
     }
     // check for named items (folders, documents)
     try {
-      return getResourceFromMailItem(ctxt, mbox.getItemByPath(octxt, path));
+      return getResourceFromMailItem(ctxt, new MailboxItems(mbox).getItemByPath(octxt, path));
     } catch (MailServiceException.NoSuchItemException e) {
     }
 

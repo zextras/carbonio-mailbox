@@ -88,13 +88,10 @@ import com.zimbra.soap.mail.message.GetLastItemIdInMailboxRequest;
 import com.zimbra.soap.mail.message.GetLastItemIdInMailboxResponse;
 import com.zimbra.soap.mail.message.GetOutgoingFilterRulesRequest;
 import com.zimbra.soap.mail.message.GetOutgoingFilterRulesResponse;
-import com.zimbra.soap.mail.message.ItemActionRequest;
-import com.zimbra.soap.mail.message.ItemActionResponse;
 import com.zimbra.soap.mail.message.ModifyContactRequest;
 import com.zimbra.soap.mail.message.ModifyFilterRulesRequest;
 import com.zimbra.soap.mail.message.ModifyOutgoingFilterRulesRequest;
 import com.zimbra.soap.mail.message.NoOpRequest;
-import com.zimbra.soap.mail.type.ActionSelector;
 import com.zimbra.soap.mail.type.CalendarItemInfo;
 import com.zimbra.soap.mail.type.ContactSpec;
 import com.zimbra.soap.mail.type.Folder;
@@ -1842,142 +1839,6 @@ public class ZMailbox implements MailboxStore {
       actionEl.addAttribute(MailConstants.A_TARGET_CONSTRAINT, constraints);
     }
     return actionEl;
-  }
-
-  /**
-   * hard delete item(s).
-   *
-   * @param ids list of item ids to act on
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items. A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult deleteItem(String ids, String targetConstraints) throws ServiceException {
-    return doAction(itemAction("delete", ids, targetConstraints));
-  }
-
-  /**
-   * permanently delete item(s) from the dumpster
-   *
-   * @param ids list of item ids to act on
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult dumpsterDeleteItem(String ids) throws ServiceException {
-    return doAction(itemAction("dumpsterdelete", ids, null));
-  }
-
-  /**
-   * mark item as read/unread
-   *
-   * @param ids list of ids to act on
-   * @param read mark read (TRUE) or unread (FALSE)
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items. A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult markItemRead(String ids, boolean read, String targetConstraints)
-      throws ServiceException {
-    return doAction(itemAction(read ? "read" : "!read", ids, targetConstraints));
-  }
-
-  /**
-   * flag/unflag items
-   *
-   * @param ids list of ids to act on
-   * @param flag flag (TRUE) or unflag (FALSE)
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items. A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult flagItem(String ids, boolean flag, String targetConstraints)
-      throws ServiceException {
-    return doAction(itemAction(flag ? "flag" : "!flag", ids, targetConstraints));
-  }
-
-  /**
-   * tag/untag items
-   *
-   * @param ids list of ids to act on
-   * @param tagId id of tag to tag/untag with
-   * @param tag tag (TRUE) or untag (FALSE)
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items. A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult tagItem(String ids, String tagId, boolean tag, String targetConstraints)
-      throws ServiceException {
-    return doAction(
-        itemAction(tag ? "tag" : "!tag", ids, targetConstraints)
-            .addAttribute(MailConstants.A_TAG, tagId));
-  }
-
-  /**
-   * move conversations
-   *
-   * @param ids list of item ids to act on
-   * @param destFolderId id of destination folder
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult moveItem(String ids, String destFolderId, String targetConstraints)
-      throws ServiceException {
-    return doAction(
-        itemAction("move", ids, targetConstraints)
-            .addAttribute(MailConstants.A_FOLDER, destFolderId));
-  }
-
-  /**
-   * update items(s)
-   *
-   * @param ids list of items to act on
-   * @param destFolderId optional destination folder
-   * @param tagList optional new list of tag ids
-   * @param flags optional new value for flags
-   * @param targetConstraints list of characters comprised of TC_INCLUDE_* strings. Constrains the
-   *     set of affected items A leading '-' means to negate the constraint(s). Use null for no
-   *     constraints.
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult updateItem(
-      String ids, String destFolderId, String tagList, String flags, String targetConstraints)
-      throws ServiceException {
-    Element actionEl = itemAction("update", ids, targetConstraints);
-    if (destFolderId != null && destFolderId.length() > 0) {
-      actionEl.addAttribute(MailConstants.A_FOLDER, destFolderId);
-    }
-    if (tagList != null) {
-      actionEl.addAttribute(MailConstants.A_TAGS, tagList);
-    }
-    if (flags != null) {
-      actionEl.addAttribute(MailConstants.A_FLAGS, flags);
-    }
-    return doAction(actionEl);
-  }
-
-  /**
-   * recover items from the dumpster to the specified folder
-   *
-   * @param ids list of item ids to act on
-   * @param destFolderId id of destination folder
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult recoverItem(String ids, String destFolderId) throws ServiceException {
-    return doAction(
-        itemAction("recover", ids, null).addAttribute(MailConstants.A_FOLDER, destFolderId));
   }
 
   /* ------------------------------------------------- */
@@ -3735,16 +3596,6 @@ public class ZMailbox implements MailboxStore {
     } catch (URISyntaxException e) {
       throw ZClientException.CLIENT_ERROR("invalid URL: " + resolvedUrl, e);
     }
-  }
-
-  public ItemActionResponse copyItemAction(ItemIdentifier targetFolder, List<ItemIdentifier> idList)
-      throws ServiceException {
-    String ids = Joiner.on(',').join(idList);
-    ActionSelector action = ActionSelector.createForIdsAndOperation(ids, MailConstants.OP_COPY);
-    action.setFolder(targetFolder.toString(this.getAccountId()));
-    action.setNewlyCreatedIds(true);
-    ItemActionRequest req = new ItemActionRequest(action);
-    return invokeJaxb(req);
   }
 
   private void lock() {

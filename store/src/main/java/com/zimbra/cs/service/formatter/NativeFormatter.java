@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.MPartInfo;
@@ -435,7 +436,7 @@ public final class NativeFormatter extends Formatter {
             pd = new ParsedDocument(blob, filename, contentType, System.currentTimeMillis(), creator,
                     context.req.getHeader("X-Zimbra-Description"), true);
 
-            item = mbox.getItemByPath(context.opContext, filename, folder.getId());
+            item = new MailboxItems(mbox).getItemByPath(context.opContext, filename, folder.getId());
             // XXX: should we just overwrite here instead?
             // scan upload for viruses
             StringBuffer info = new StringBuffer();

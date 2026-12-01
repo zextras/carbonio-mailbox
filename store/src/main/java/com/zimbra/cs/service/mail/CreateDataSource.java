@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.admin.type.DataSourceType;
 import java.util.HashMap;
@@ -128,7 +129,7 @@ public class CreateDataSource extends MailDocumentHandler {
     } catch (ServiceException e) {
       if (returnFolderId) {
         // we should delete the auto-created folder
-        mbox.delete(null, folderId, MailItem.Type.FOLDER);
+        new MailboxItems(mbox).delete(null, folderId, MailItem.Type.FOLDER);
       }
       throw e;
     }

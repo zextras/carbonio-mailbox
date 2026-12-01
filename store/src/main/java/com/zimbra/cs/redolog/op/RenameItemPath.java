@@ -9,6 +9,7 @@ import java.io.IOException;
 
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -107,6 +108,6 @@ public class RenameItemPath extends RedoableOp {
     @Override
     public void redo() throws Exception {
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mailbox.rename(getOperationContext(), mId, type, mPath);
+        new MailboxItems(mailbox).rename(getOperationContext(), mId, type, mPath);
     }
 }

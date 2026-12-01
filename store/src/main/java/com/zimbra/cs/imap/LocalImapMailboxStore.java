@@ -138,7 +138,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     public void deleteMessages(OperationContext octxt, List<Integer> ids) {
         for (int id : ids) {
             try {
-                mailbox.delete(octxt, id, MailItem.Type.MESSAGE);
+                new MailboxItems(mailbox).delete(octxt, id, MailItem.Type.MESSAGE);
             } catch (ServiceException e) {
                 ZimbraLog.imap.warn("failed to delete message: %s", id);
             }

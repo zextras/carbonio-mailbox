@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -512,7 +513,7 @@ public class SendInviteReply extends CalendarRequest {
           // have rights on Inbox and Trash folders.
           octxt = new OperationContext(mbox);
         }
-        mbox.move(octxt, inviteMsgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
+        new MailboxItems(mbox).move(octxt, inviteMsgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
       } catch (MailServiceException.NoSuchItemException nsie) {
         ZimbraLog.calendar.debug("can't move nonexistent invite to Trash: " + inviteMsgId);
       }

@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -86,7 +87,7 @@ public class CalDavDataImport extends MailItemImport {
     try {
       CustomMetadata custom = new CustomMetadata(CUSTOM_METADATA_SECTION);
       custom.put(CUSTOM_METADATA_KEY_LAST_SUCCESSFUL_SYNC_MS, String.valueOf(System.currentTimeMillis()));
-      mbox.setCustomData(octxt, folderId, MailItem.Type.FOLDER, custom);
+      new MailboxItems(mbox).setCustomData(octxt, folderId, MailItem.Type.FOLDER, custom);
     } catch (ServiceException e) {
       ZimbraLog.datasource.warn(
           "Unable to persist CalDAV last successful sync timestamp for folder %d", folderId, e);
@@ -321,7 +322,7 @@ public class CalDavDataImport extends MailItemImport {
       if (!fname.equals(name)) {
         ZimbraLog.datasource.warn("renaming folder %s to %s", fname, name);
         try {
-          mbox.rename(octxt, f.itemId, MailItem.Type.FOLDER, name, folder.getFolderId());
+          new MailboxItems(mbox).rename(octxt, f.itemId, MailItem.Type.FOLDER, name, folder.getFolderId());
         } catch (ServiceException e) {
           ZimbraLog.datasource.warn("folder rename failed", e);
         }
@@ -346,7 +347,7 @@ public class CalDavDataImport extends MailItemImport {
       if (!fids.isEmpty()) {
         DbDataSource.deleteMappings(ds, fids);
         try {
-          mbox.delete(octxt, fidArray, MailItem.Type.FOLDER, null);
+          new MailboxItems(mbox).delete(octxt, fidArray, MailItem.Type.FOLDER, null);
         } catch (ServiceException e) {
           ZimbraLog.datasource.warn("folder delete failed", e);
         }
@@ -593,7 +594,7 @@ public class CalDavDataImport extends MailItemImport {
         mi = null;
       }
       try {
-        mbox.delete(octxt, item.itemId, MailItem.Type.UNKNOWN);
+        new MailboxItems(mbox).delete(octxt, item.itemId, MailItem.Type.UNKNOWN);
       } catch (ServiceException se) {
         ZimbraLog.datasource.warn(
             "Error deleting remotely deleted item %d (%s)", item.itemId, dsItem.remoteId);

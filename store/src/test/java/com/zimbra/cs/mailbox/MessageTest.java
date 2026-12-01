@@ -150,7 +150,7 @@ public final class MessageTest extends MailboxTestSuite {
         mbox.index.search(SoapProtocol.Soap12, new OperationContext(mbox), params);
     assertFalse(result.hasNext());
 
-    mbox.move(
+    new MailboxItems(mbox).move(
         new OperationContext(mbox), msg.getId(), MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
     MailboxTestUtil.index(mbox);
 

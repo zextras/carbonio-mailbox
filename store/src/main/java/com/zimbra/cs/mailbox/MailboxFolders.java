@@ -109,7 +109,7 @@ public class MailboxFolders implements MailboxFolderStore {
    * @throws NoSuchItemException if the folder does not exist
    */
   public Folder getFolderByUuid(OperationContext octxt, String uuid) throws ServiceException {
-    return (Folder) mbox.getItemByUuid(octxt, uuid, MailItem.Type.FOLDER);
+    return (Folder) new MailboxItems(mbox).getItemByUuid(octxt, uuid, MailItem.Type.FOLDER);
   }
 
   /**
@@ -229,7 +229,7 @@ public class MailboxFolders implements MailboxFolderStore {
 
   public List<Folder> getFolderList(OperationContext octxt, SortBy sort) throws ServiceException {
     List<Folder> folders = new ArrayList<>();
-    for (MailItem item : mbox.getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
+    for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.FOLDER, -1, sort)) {
       folders.add((Folder) item);
     }
     return folders;
@@ -246,7 +246,7 @@ public class MailboxFolders implements MailboxFolderStore {
   public List<Folder> getFolderList(OperationContext octxt, SortBy sort, int folderId)
       throws ServiceException {
     List<Folder> folders = new ArrayList<>();
-    for (MailItem item : mbox.getItemList(octxt, MailItem.Type.FOLDER, folderId, sort)) {
+    for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.FOLDER, folderId, sort)) {
       folders.add((Folder) item);
     }
     return folders;
@@ -789,7 +789,7 @@ public class MailboxFolders implements MailboxFolderStore {
     boolean isCalendar = folder.getDefaultView() == MailItem.Type.APPOINTMENT;
     Set<Integer> toRemove = new HashSet<>();
     if (subscription && isCalendar) {
-      toRemove.addAll(mbox.listItemIds(octxt, Type.UNKNOWN, folder.getId()));
+      toRemove.addAll(new MailboxItems(mbox).listItemIds(octxt, Type.UNKNOWN, folder.getId()));
     }
 
     // if there's nothing to add, we can short-circuit here
@@ -852,14 +852,14 @@ public class MailboxFolders implements MailboxFolderStore {
                 // be imported cleanly.  Appointment in trash/spam is effectively non-existent,
                 // because
                 // it will eventually get purged.
-                mbox.delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
+                new MailboxItems(mbox).delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
                 importIt = true;
               } else {
                 Invite[] oldInvites = calItem.getInvites();
                 if (oldInvites.length == 0) {
                   // Something is seriously wrong with the existing calendar item.  Delete it so
                   // new invite will import cleanly
-                  mbox.delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
+                  new MailboxItems(mbox).delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
                   importIt = true;
                 } else {
                   // Don't import if item is in a different folder.  It might be a regular
@@ -931,7 +931,7 @@ public class MailboxFolders implements MailboxFolderStore {
     }
     // Delete calendar items that have been deleted in the source feed.
     for (int i : toRemove) {
-      mbox.delete(octxtNoConflicts, i, MailItem.Type.UNKNOWN);
+      new MailboxItems(mbox).delete(octxtNoConflicts, i, MailItem.Type.UNKNOWN);
     }
 
     // update the subscription to avoid downloading items twice
@@ -1062,7 +1062,7 @@ public class MailboxFolders implements MailboxFolderStore {
           if (!folderIds.isEmpty()) {
             mbox.lock.lock();
             try {
-                mbox.delete(
+                new MailboxItems(mbox).delete(
                   octxt,
                     Ints.toArray(folderIds),
                   MailItem.Type.FOLDER,
@@ -1342,12 +1342,12 @@ public class MailboxFolders implements MailboxFolderStore {
   @Override
   public void renameFolder(OpContext octxt, FolderStore folder, String path)
       throws ServiceException {
-    mbox.rename((OperationContext) octxt, ((Folder) folder).getId(), MailItem.Type.FOLDER, path);
+    new MailboxItems(mbox).rename((OperationContext) octxt, ((Folder) folder).getId(), MailItem.Type.FOLDER, path);
   }
 
   @Override
   public void deleteFolder(OpContext octxt, String itemId) throws ServiceException {
-    mbox.delete((OperationContext) octxt, Integer.parseInt(itemId), MailItem.Type.FOLDER);
+    new MailboxItems(mbox).delete((OperationContext) octxt, Integer.parseInt(itemId), MailItem.Type.FOLDER);
   }
 
   @Override

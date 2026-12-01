@@ -50,7 +50,7 @@ public class MailboxContact {
   public List<Contact> getContactList(OperationContext octxt, int folderId, SortBy sort)
       throws ServiceException {
     List<Contact> contacts = new ArrayList<>();
-    for (MailItem item : mbox.getItemList(octxt, MailItem.Type.CONTACT, folderId, sort)) {
+    for (MailItem item : new MailboxItems(mbox).getItemList(octxt, MailItem.Type.CONTACT, folderId, sort)) {
       contacts.add((Contact) item);
     }
     return contacts;

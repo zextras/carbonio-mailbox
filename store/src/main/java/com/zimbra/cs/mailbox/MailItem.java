@@ -2780,7 +2780,7 @@ public abstract sealed class MailItem
       }
 
       try {
-        MailItem conflict = mMailbox.getItemByPath(null, name, target.getId());
+        MailItem conflict = new MailboxItems(mMailbox).getItemByPath(null, name, target.getId());
         if (conflict != null && conflict != this) {
           throw MailServiceException.ALREADY_EXISTS(name);
         }

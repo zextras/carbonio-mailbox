@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -110,7 +111,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean headerDeleted = true;
@@ -166,7 +167,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -204,7 +205,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, account.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -246,7 +247,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -290,7 +291,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -330,7 +331,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -370,7 +371,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, account.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -411,7 +412,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -452,7 +453,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, account.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -492,7 +493,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -534,7 +535,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, account.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -584,7 +585,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -634,7 +635,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -687,7 +688,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -726,7 +727,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -765,7 +766,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 
@@ -817,7 +818,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
@@ -855,7 +856,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -894,7 +895,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -936,7 +937,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -974,7 +975,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			int indexMatch = 0;
@@ -1018,7 +1019,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1066,7 +1067,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean isDeleted = true;
@@ -1110,7 +1111,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1165,7 +1166,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, account.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			assertNotNull(message.getMimeMessage().getHeader("Content-Type"));
@@ -1199,7 +1200,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1233,7 +1234,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1266,7 +1267,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 			RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox1), mbox1,
 					new ParsedMessage(sampleBaseMsg.getBytes(), false), 0, acct1.getName(), null,
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;
@@ -1304,7 +1305,7 @@ public class DeleteHeaderTest extends MailboxTestSuite {
 							sampleBaseMsg.getBytes(), false), 0, acct1.getName(),
 					null, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
 			boolean matchFound = false;

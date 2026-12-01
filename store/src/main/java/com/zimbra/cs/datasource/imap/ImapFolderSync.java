@@ -42,6 +42,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Threader;
@@ -213,9 +214,9 @@ class ImapFolderSync {
     }
 
     private void deleteAllMessagesExcept(Collection<Integer> messageIdsToPreserve) throws ServiceException {
-        List<Integer> messageIds = mailbox.listItemIds(mailbox.getOperationContext(), MailItem.Type.MESSAGE, tracker.getItemId());
+        List<Integer> messageIds = new MailboxItems(mailbox).listItemIds(mailbox.getOperationContext(), MailItem.Type.MESSAGE, tracker.getItemId());
         messageIds.removeAll(messageIdsToPreserve);
-        mailbox.delete(mailbox.getOperationContext(), Ints.toArray(messageIds), MailItem.Type.MESSAGE, null);
+        new MailboxItems(mailbox).delete(mailbox.getOperationContext(), Ints.toArray(messageIds), MailItem.Type.MESSAGE, null);
     }
 
     private ImapFolder createRemoteFolderAndTracker(Folder folder) throws IOException, ServiceException {
@@ -1062,7 +1063,7 @@ class ImapFolderSync {
 
     private void moveMessages() throws IOException, ServiceException {
         Collection<DataSourceItem> mappings = tracker.getMappings();
-        List<Integer> allIds = mailbox.listItemIds(mailbox.getOperationContext(),
+        List<Integer> allIds = new MailboxItems(mailbox).listItemIds(mailbox.getOperationContext(),
                 MailItem.Type.MESSAGE, tracker.getItemId());
         Integer[] sortedIds = allIds.toArray(new Integer[0]);
 

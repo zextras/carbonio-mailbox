@@ -17,6 +17,7 @@ import com.zimbra.cs.dav.DavContext;
 import com.zimbra.cs.dav.property.ResourceProperty;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.service.AuthProvider;
@@ -35,7 +36,7 @@ public abstract class AbstractProxyProperty extends ResourceProperty {
     ArrayList<Pair<Mountpoint, ZFolder>> mps = new ArrayList<>();
     try {
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-      for (MailItem item : mbox.getItemList(ctxt.getOperationContext(), MailItem.Type.MOUNTPOINT)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(ctxt.getOperationContext(), MailItem.Type.MOUNTPOINT)) {
         Mountpoint mp = (Mountpoint) item;
         // skip non-calendar mountpoints
         if (mp.getDefaultView() != MailItem.Type.APPOINTMENT) {

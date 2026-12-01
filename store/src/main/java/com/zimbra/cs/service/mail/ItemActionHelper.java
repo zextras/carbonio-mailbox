@@ -41,6 +41,7 @@ import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxRetention;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -627,11 +628,11 @@ public class ItemActionHelper {
         new MailboxTags(getMailbox()).alterTag(getOpCtxt(), ids, type, mTagName, mFlagValue, mTargetConstraint);
         break;
       case COLOR:
-        getMailbox().setColor(getOpCtxt(), ids, type, mColor);
+        new MailboxItems(getMailbox()).setColor(getOpCtxt(), ids, type, mColor);
         break;
       case HARD_DELETE:
         List<Integer> nonExistentItems = new ArrayList<>();
-        getMailbox().delete(getOpCtxt(), ids, type, mTargetConstraint, nonExistentItems);
+        new MailboxItems(getMailbox()).delete(getOpCtxt(), ids, type, mTargetConstraint, nonExistentItems);
         List<String> nonExistentIds = new ArrayList<>();
         for (Integer id : nonExistentItems) {
           nonExistentIds.add(id.toString());
@@ -646,10 +647,10 @@ public class ItemActionHelper {
         break;
       case SPAM:
       case MOVE:
-        getMailbox().move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
+        new MailboxItems(getMailbox()).move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
         break;
       case COPY:
-        List<MailItem> copies = getMailbox().copy(getOpCtxt(), ids, type, mIidFolder.getId());
+        List<MailItem> copies = new MailboxItems(getMailbox()).copy(getOpCtxt(), ids, type, mIidFolder.getId());
         List<String> createdIds = new ArrayList<>(ids.length);
         for (MailItem item : copies) {
           createdIds.add(mIdFormatter.formatItemId(item));
@@ -658,16 +659,16 @@ public class ItemActionHelper {
         break;
       case RENAME:
         for (int id : ids) {
-          getMailbox().rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
+          new MailboxItems(getMailbox()).rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
         }
         break;
       case UPDATE:
         if (mName != null) {
           for (int id : ids) {
-            getMailbox().rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
+            new MailboxItems(getMailbox()).rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
           }
         } else if (mIidFolder != null && mIidFolder.getId() > 0) {
-          getMailbox().move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
+          new MailboxItems(getMailbox()).move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
         }
         if (mTags != null || mFlags != null) {
           Integer flagMask = null;
@@ -687,17 +688,17 @@ public class ItemActionHelper {
           new MailboxTags(getMailbox()).setTags(getOpCtxt(), ids, type, flagMask, mTags, mTargetConstraint);
         }
         if (mColor != null) {
-          getMailbox().setColor(getOpCtxt(), ids, type, mColor);
+          new MailboxItems(getMailbox()).setColor(getOpCtxt(), ids, type, mColor);
         }
         break;
       case LOCK:
         for (int id : ids) {
-          getMailbox().lock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
+          new MailboxItems(getMailbox()).lock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
         }
         break;
       case UNLOCK:
         for (int id : ids) {
-          getMailbox().unlock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
+          new MailboxItems(getMailbox()).unlock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
         }
         break;
       default:
@@ -984,11 +985,11 @@ public class ItemActionHelper {
           List<Integer> nonExistentItems = new ArrayList<>();
 
           if (msgs == null) {
-            mMailbox.delete(
+            new MailboxItems(mMailbox).delete(
                 mOpCtxt, new int[] {item.getId()}, item.getType(), null, nonExistentItems);
           } else {
             for (Message msg : msgs) {
-              mMailbox.delete(
+              new MailboxItems(mMailbox).delete(
                   mOpCtxt, new int[] {msg.getId()}, msg.getType(), null, nonExistentItems);
             }
           }

@@ -17,6 +17,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -387,7 +388,7 @@ final class EscapeSequencesTest extends MailboxTestSuite {
 					acct1.getName(), env, new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 
-			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer item = new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
 			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 
@@ -442,7 +443,7 @@ final class EscapeSequencesTest extends MailboxTestSuite {
 					account.getName(), null,
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
-			Integer itemId = mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer itemId = new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
 			Message message = new MailboxMail(mbox).getMessageById(null, itemId);
 			for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();

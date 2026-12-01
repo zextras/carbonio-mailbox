@@ -44,6 +44,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Alarm;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -1626,7 +1627,7 @@ public class CalendarUtils {
           items[i] = id;
           i++;
         }
-        mbox.move(null, items, type, targetId, null);
+        new MailboxItems(mbox).move(null, items, type, targetId, null);
       }
     }
   }
