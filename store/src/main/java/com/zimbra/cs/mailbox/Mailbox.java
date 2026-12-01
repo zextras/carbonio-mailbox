@@ -2537,9 +2537,9 @@ public class Mailbox implements MailboxStore {
       beginTransaction("reanalyze", null);
       MailItem item;
       try {
-        item = getItemById(id, type, false);
+        item = getItemById(id, type);
       } catch (NoSuchItemException e) { // fallback to dumpster
-        item = getItemById(id, type, true);
+        item = getDumpsterItemById(id, type);
       }
       item.reanalyze(data, size);
       success = true;
@@ -2811,17 +2811,11 @@ public class Mailbox implements MailboxStore {
    */
   public MailItem getItemById(OperationContext octxt, int id, MailItem.Type type)
       throws ServiceException {
-    return getItemById(octxt, id, type, false);
-  }
-
-  public MailItem getItemById(
-      OperationContext octxt, int id, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
     boolean success = false;
     try {
       // tag/folder caches are populated in beginTransaction...
       beginReadTransaction("getItemById", octxt);
-      MailItem item = checkAccess(getItemById(id, type, fromDumpster));
+      MailItem item = checkAccess(getItemById(id, type));
       success = true;
       return item;
     } finally {
@@ -2829,8 +2823,17 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  MailItem getItemById(int id, MailItem.Type type) throws ServiceException {
-    return getItemById(id, type, false);
+  public MailItem getDumpsterItemById(OperationContext octxt, int id, MailItem.Type type)
+      throws ServiceException {
+    boolean success = false;
+    try {
+      beginReadTransaction("getItemById", octxt);
+      MailItem item = checkAccess(getDumpsterItemById(id, type));
+      success = true;
+      return item;
+    } finally {
+      endTransaction(success);
+    }
   }
 
   // Returns true if the item in dumpster is visible to the user.
@@ -2847,26 +2850,26 @@ public class Mailbox implements MailboxStore {
     return true;
   }
 
-  MailItem getItemById(int id, MailItem.Type type, boolean fromDumpster) throws ServiceException {
-    if (fromDumpster) {
-      MailItem item = null;
-      try {
-        item = MailItem.getById(this, id, type, true);
-        if (item != null && !isVisibleInDumpster(item)) {
-          item = null;
-        }
-      } catch (NoSuchItemException e) {
+  MailItem getDumpsterItemById(int id, MailItem.Type type) throws ServiceException {
+    MailItem item = null;
+    try {
+      item = MailItem.getById(this, id, type, true);
+      if (item != null && !isVisibleInDumpster(item)) {
+        item = null;
       }
-      // Both truly non-existent case and age-filtered case throw
-      // noSuchItem exception here. This way the client
-      // can't distinguish the two cases from the stack trace in the soap
-      // fault.
-      if (item == null) {
-        throw MailItem.noSuchItem(id, type);
-      }
-      return item;
+    } catch (NoSuchItemException e) {
     }
+    // Both truly non-existent case and age-filtered case throw
+    // noSuchItem exception here. This way the client
+    // can't distinguish the two cases from the stack trace in the soap
+    // fault.
+    if (item == null) {
+      throw MailItem.noSuchItem(id, type);
+    }
+    return item;
+  }
 
+  MailItem getItemById(int id, MailItem.Type type) throws ServiceException {
     // try the cache first
     MailItem item = getCachedItem(id, type);
     if (item != null) {
@@ -2930,27 +2933,7 @@ public class Mailbox implements MailboxStore {
     return item;
   }
 
-  MailItem getItemByUuid(String uuid, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
-    if (fromDumpster) {
-      MailItem item = null;
-      try {
-        item = MailItem.getByUuid(this, uuid, type, true);
-        if (item != null && !isVisibleInDumpster(item)) {
-          item = null;
-        }
-      } catch (NoSuchItemException e) {
-      }
-      // Both truly non-existent case and age-filtered case throw
-      // noSuchItem exception here. This way the client
-      // can't distinguish the two cases from the stack trace in the soap
-      // fault.
-      if (item == null) {
-        throw MailItem.noSuchItemUuid(uuid, type);
-      }
-      return item;
-    }
-
+  MailItem getItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
     // try the cache first
     MailItem item = getCachedItemByUuid(uuid, type);
     if (item != null) {
@@ -2984,17 +2967,28 @@ public class Mailbox implements MailboxStore {
    */
   public MailItem[] getItemById(OperationContext octxt, int[] ids, MailItem.Type type)
       throws ServiceException {
-    return getItemById(octxt, ids, type, false);
-  }
-
-  public MailItem[] getItemById(
-      OperationContext octxt, int[] ids, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
     boolean success = false;
     try {
       // tag/folder caches are populated in beginTransaction...
       beginTransaction("getItemById[]", octxt);
-      MailItem[] items = getItemById(ids, type, fromDumpster);
+      MailItem[] items = getItemById(ids, type);
+      // make sure all those items are visible...
+      for (MailItem item : items) {
+        checkAccess(item);
+      }
+      success = true;
+      return items;
+    } finally {
+      endTransaction(success);
+    }
+  }
+
+  public MailItem[] getDumpsterItemById(OperationContext octxt, int[] ids, MailItem.Type type)
+      throws ServiceException {
+    boolean success = false;
+    try {
+      beginTransaction("getItemById[]", octxt);
+      MailItem[] items = getDumpsterItemById(ids, type);
       // make sure all those items are visible...
       for (MailItem item : items) {
         checkAccess(item);
@@ -3010,12 +3004,7 @@ public class Mailbox implements MailboxStore {
       return getItemById(Ints.toArray(ids), Type.CONVERSATION);
   }
 
-  MailItem[] getItemById(int[] ids, MailItem.Type type) throws ServiceException {
-    return getItemById(ids, type, false);
-  }
-
-  MailItem[] getItemById(int[] ids, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
+  MailItem[] getDumpsterItemById(int[] ids, MailItem.Type type) throws ServiceException {
     if (!currentChange().active) {
       throw ServiceException.FAILURE("must be in transaction", null);
     }
@@ -3023,15 +3012,23 @@ public class Mailbox implements MailboxStore {
       return null;
     }
     MailItem[] items = new MailItem[ids.length];
-    if (fromDumpster) {
-      for (int i = 0; i < items.length; ++i) {
-        int id = ids[i];
-        if (id > 0) {
-          items[i] = getItemById(id, type, true);
-        }
+    for (int i = 0; i < items.length; ++i) {
+      int id = ids[i];
+      if (id > 0) {
+        items[i] = getDumpsterItemById(id, type);
       }
-      return items;
     }
+    return items;
+  }
+
+  MailItem[] getItemById(int[] ids, MailItem.Type type) throws ServiceException {
+    if (!currentChange().active) {
+      throw ServiceException.FAILURE("must be in transaction", null);
+    }
+    if (ids == null) {
+      return null;
+    }
+    MailItem[] items = new MailItem[ids.length];
 
     Set<Integer> uncached = new HashSet<>();
 

@@ -72,7 +72,7 @@ public class MailboxItems implements MailboxItemStore {
   public ZimbraMailItem getItemById(OpContext octxt, ItemIdentifier id, MailItemType type)
       throws ServiceException {
     return mbox.getItemById(
-        OperationContext.asOperationContext(octxt), id.id, MailItem.Type.fromCommon(type), false);
+        OperationContext.asOperationContext(octxt), id.id, MailItem.Type.fromCommon(type));
   }
 
   /**
@@ -158,17 +158,11 @@ public class MailboxItems implements MailboxItemStore {
    */
   public MailItem getItemByUuid(OperationContext octxt, String uuid, MailItem.Type type)
       throws ServiceException {
-    return getItemByUuid(octxt, uuid, type, false);
-  }
-
-  public MailItem getItemByUuid(
-      OperationContext octxt, String uuid, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
     boolean success = false;
     try {
       // tag/folder caches are populated in beginTransaction...
       mbox.beginReadTransaction("getItemByUuid", octxt);
-      MailItem item = mbox.checkAccess(mbox.getItemByUuid(uuid, type, fromDumpster));
+      MailItem item = mbox.checkAccess(mbox.getItemByUuid(uuid, type));
       success = true;
       return item;
     } finally {
@@ -182,17 +176,13 @@ public class MailboxItems implements MailboxItemStore {
    * fields). If the requested revision does not exist, either because the version number is out of
    * range or because the requested revision has not been retained, returns <tt>null</tt>.
    */
-  public MailItem getItemRevision(
-      OperationContext octxt, int id, MailItem.Type type, int version, boolean fromDumpster)
+  public MailItem getItemRevision(OperationContext octxt, int id, MailItem.Type type, int version)
       throws ServiceException {
     boolean success = false;
     try {
       mbox.beginTransaction("getItemRevision", octxt);
-      MailItem item = mbox.checkAccess(mbox.getItemById(id, type, fromDumpster));
-      MailItem revision =
-          item instanceof Appointment
-              ? ((Appointment) item).getRevision(version)
-              : (item.getVersion() == version ? item : null);
+      MailItem item = mbox.checkAccess(mbox.getItemById(id, type));
+      MailItem revision = revisionOf(item, version);
       success = true;
       return revision;
     } finally {
@@ -200,39 +190,74 @@ public class MailboxItems implements MailboxItemStore {
     }
   }
 
+  public MailItem getDumpsterItemRevision(
+      OperationContext octxt, int id, MailItem.Type type, int version) throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginTransaction("getItemRevision", octxt);
+      MailItem item = mbox.checkAccess(mbox.getDumpsterItemById(id, type));
+      MailItem revision = revisionOf(item, version);
+      success = true;
+      return revision;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  private static MailItem revisionOf(MailItem item, int version) throws ServiceException {
+    return item instanceof Appointment
+        ? ((Appointment) item).getRevision(version)
+        : (item.getVersion() == version ? item : null);
+  }
+
   /**
    * Returns a {@link List} containing all available revisions of an item, both current and past.
    * These revisions are returned in increasing order of their 1-based "version", with the current
    * revision always present and listed last.
    */
-  public <T extends MailItem> List<T> getAllRevisions(
-      OperationContext octxt, int id, MailItem.Type type) throws ServiceException {
-    return getAllRevisions(octxt, id, type, false);
-  }
-
   @SuppressWarnings("unchecked")
   public <T extends MailItem> List<T> getAllRevisions(
-      OperationContext octxt, int id, MailItem.Type type, boolean fromDumpster)
-      throws ServiceException {
+      OperationContext octxt, int id, MailItem.Type type) throws ServiceException {
     boolean success = false;
     try {
       mbox.beginTransaction("getAllRevisions", octxt);
-      T item = (T) mbox.checkAccess(mbox.getItemById(id, type, fromDumpster));
-      List<MailItem> previousRevisions =
-          item instanceof Appointment
-              ? ((Appointment) item).loadCalendarItemRevisions()
-              : new ArrayList<>();
-      List<T> result = new ArrayList<>(previousRevisions.size());
-      for (MailItem rev : previousRevisions) {
-        result.add((T) rev);
-      }
-      result.add(item);
-
+      T item = (T) mbox.checkAccess(mbox.getItemById(id, type));
+      List<T> result = withPreviousRevisions(item);
       success = true;
       return result;
     } finally {
       mbox.endTransaction(success);
     }
+  }
+
+  @SuppressWarnings("unchecked")
+  public <T extends MailItem> List<T> getDumpsterAllRevisions(
+      OperationContext octxt, int id, MailItem.Type type) throws ServiceException {
+    boolean success = false;
+    try {
+      mbox.beginTransaction("getAllRevisions", octxt);
+      T item = (T) mbox.checkAccess(mbox.getDumpsterItemById(id, type));
+      List<T> result = withPreviousRevisions(item);
+      success = true;
+      return result;
+    } finally {
+      mbox.endTransaction(success);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static <T extends MailItem> List<T> withPreviousRevisions(T item)
+      throws ServiceException {
+    List<MailItem> previousRevisions =
+        item instanceof Appointment
+            ? ((Appointment) item).loadCalendarItemRevisions()
+            : new ArrayList<>();
+    List<T> result = new ArrayList<>(previousRevisions.size());
+    for (MailItem rev : previousRevisions) {
+      result.add((T) rev);
+    }
+    result.add(item);
+    return result;
   }
 
   /**
@@ -652,7 +677,8 @@ public class MailboxItems implements MailboxItemStore {
 
       Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
 
-      MailItem[] items = mbox.getItemById(itemIds, type, fromDumpster);
+      MailItem[] items =
+          fromDumpster ? mbox.getDumpsterItemById(itemIds, type) : mbox.getItemById(itemIds, type);
       long requiredQuota = 0;
       for (MailItem item : items) {
         mbox.checkItemChangeID(item);

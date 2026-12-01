@@ -67,7 +67,7 @@ public class MailboxRetention {
     for (int id : itemIds) {
       MailItem item = null;
       try {
-        item = mbox.getItemById(id, MailItem.Type.UNKNOWN, true);
+        item = mbox.getDumpsterItemById(id, MailItem.Type.UNKNOWN);
       } catch (MailServiceException.NoSuchItemException e) {
         ZimbraLog.mailbox.info(
             "ignoring NO_SUCH_ITEM exception during dumpster delete; item id=" + id);

@@ -40,7 +40,7 @@ public class DumpsterTest extends MailboxTestSuite {
             null);
 
     new MailboxItems(mbox).delete(null, msg.mId, MailItem.Type.MESSAGE);
-    msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
+    msg = (Message) mbox.getDumpsterItemById(null, msg.mId, MailItem.Type.MESSAGE);
     boolean success = false;
     boolean immutableException = false;
     try {
@@ -70,7 +70,7 @@ public class DumpsterTest extends MailboxTestSuite {
             null);
 
     new MailboxItems(mbox).delete(null, msg.mId, MailItem.Type.MESSAGE);
-    msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
+    msg = (Message) mbox.getDumpsterItemById(null, msg.mId, MailItem.Type.MESSAGE);
     try {
       ParsedMessage pm = null;
       mbox.lock.lock();
@@ -119,7 +119,7 @@ public class DumpsterTest extends MailboxTestSuite {
     assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
     new MailboxItems(mbox).move(null, convId, MailItem.Type.CONVERSATION, Mailbox.ID_FOLDER_TRASH);
     new MailboxItems(mbox).delete(null, convId, MailItem.Type.CONVERSATION);
-    msg3 = (Message) mbox.getItemById(null, msg3.mId, MailItem.Type.MESSAGE, true);
+    msg3 = (Message) mbox.getDumpsterItemById(null, msg3.mId, MailItem.Type.MESSAGE);
     boolean noSuchObjException = false;
     try {
       new MailboxItems(mbox).move(null, msg3.mId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_INBOX);
@@ -192,7 +192,7 @@ public class DumpsterTest extends MailboxTestSuite {
     new MailboxItems(mbox).delete(null, subFolder1.mId, MailItem.Type.FOLDER);
     new MailboxItems(mbox).delete(null, rootSource.mId, MailItem.Type.FOLDER);
     try {
-      msg = (Message) mbox.getItemById(null, msg.mId, MailItem.Type.MESSAGE, true);
+      msg = (Message) mbox.getDumpsterItemById(null, msg.mId, MailItem.Type.MESSAGE);
       assertNotNull(msg, "should find the message in dumpster");
     } catch (Exception e) {
       fail("should find the message in dumpster");

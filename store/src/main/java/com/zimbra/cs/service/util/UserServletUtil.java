@@ -59,9 +59,13 @@ public class UserServletUtil {
         for (UserServletContext.Item item : context.requestedItems) {
             try {
                 if (item.versioned)
-                    item.mailItem = new MailboxItems(context.targetMailbox).getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver, context.fromDumpster);
+                    item.mailItem = (context.fromDumpster
+                        ? new MailboxItems(context.targetMailbox).getDumpsterItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver)
+                        : new MailboxItems(context.targetMailbox).getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver));
                 else
-                    item.mailItem = context.targetMailbox.getItemById(context.opContext, item.id, MailItem.Type.UNKNOWN, context.fromDumpster);
+                    item.mailItem = (context.fromDumpster
+                        ? context.targetMailbox.getDumpsterItemById(context.opContext, item.id, MailItem.Type.UNKNOWN)
+                        : context.targetMailbox.getItemById(context.opContext, item.id, MailItem.Type.UNKNOWN));
             } catch (NoSuchItemException x) {
                 ZimbraLog.misc.info(x.getMessage());
             } catch (ServiceException x) {
@@ -115,10 +119,9 @@ public class UserServletUtil {
                 opContext = context.opContext; // use the opContext generated from account
             }
 
-            context.target = mbox.getItemById(opContext,
-                                              context.itemId.getId(),
-                                              MailItem.Type.UNKNOWN,
-                                              context.fromDumpster);
+            context.target = context.fromDumpster
+                ? mbox.getDumpsterItemById(opContext, context.itemId.getId(), MailItem.Type.UNKNOWN)
+                : mbox.getItemById(opContext, context.itemId.getId(), MailItem.Type.UNKNOWN);
 
             context.itemPath = context.target.getPath();
             if (context.target instanceof Mountpoint || context.extraPath == null || context.extraPath.equals(""))

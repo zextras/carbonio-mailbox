@@ -83,7 +83,9 @@ final class ItemPreloadingGrouper extends BufferingResultsGrouper {
         }
 
         if (numToLoad > 0) {
-            MailItem[] items = mbox.getItemById(opContext, unloadedIds, MailItem.Type.UNKNOWN, inDumpster);
+            MailItem[] items = inDumpster
+                ? mbox.getDumpsterItemById(opContext, unloadedIds, MailItem.Type.UNKNOWN)
+                : mbox.getItemById(opContext, unloadedIds, MailItem.Type.UNKNOWN);
             for (int i = 0; i < hits.size(); ++i) {
                 if (items[i] != null) {
                     hits.get(i).setItem(items[i]);

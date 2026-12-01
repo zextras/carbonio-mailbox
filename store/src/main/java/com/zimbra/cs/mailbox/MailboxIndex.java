@@ -747,10 +747,10 @@ public final class MailboxIndex {
       MailItem item = null;
       try {
         mailbox.beginReadTransaction("IndexItemList-Fetch", null);
-        item = mailbox.getItemById(id, MailItem.Type.UNKNOWN, false);
+        item = mailbox.getItemById(id, MailItem.Type.UNKNOWN);
       } catch (MailServiceException.NoSuchItemException e) { // fallback to dumpster
         try {
-          item = mailbox.getItemById(id, MailItem.Type.UNKNOWN, true);
+          item = mailbox.getDumpsterItemById(id, MailItem.Type.UNKNOWN);
         } catch (
             MailServiceException.NoSuchItemException again) { // The item has just been deleted.
           ZimbraLog.index.debug("deferred item no longer exist id=%d", id);
