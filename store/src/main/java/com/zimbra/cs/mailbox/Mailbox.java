@@ -129,7 +129,7 @@ public class Mailbox implements MailboxStore {
   // Old mailboxes may still contain a system folder with id 18
   @Deprecated public static final int ID_FOLDER_PROFILE = FolderConstants.ID_FOLDER_PROFILE; // 18;
 
-  public static final int ID_FOLDER_UNSUBSCRIBE = FolderConstants.ID_FOLDER_UNSUBSCRIBE; // 19;
+  private static final int ID_FOLDER_UNSUBSCRIBE = FolderConstants.ID_FOLDER_UNSUBSCRIBE; // 19;
   public static final int ID_FOLDER_ARCHIVE = FolderConstants.ID_FOLDER_ARCHIVE; // 20;
   // This id should be incremented if any new ID_FOLDER_* is added.
   public static final int HIGHEST_SYSTEM_ID = FolderConstants.HIGHEST_SYSTEM_ID; // 20;
@@ -443,7 +443,7 @@ public class Mailbox implements MailboxStore {
     private final Map<String /* uuid */, Integer /* id */> uuid2id;
     private final Mailbox mbox;
 
-    public ItemCache(Mailbox mbox) {
+    ItemCache(Mailbox mbox) {
       mapById =
           new ConcurrentLinkedHashMap.Builder<Integer, MailItem>()
               .maximumWeightedCapacity(MAX_ITEM_CACHE_WITH_LISTENERS)
@@ -452,7 +452,7 @@ public class Mailbox implements MailboxStore {
       this.mbox = mbox;
     }
 
-    public void put(MailItem item) {
+    void put(MailItem item) {
       int id = item.getId();
       mapById.put(id, item);
       String uuid = item.getUuid();
@@ -461,21 +461,21 @@ public class Mailbox implements MailboxStore {
       }
     }
 
-    public MailItem get(int id) {
+    MailItem get(int id) {
       return mapById.get(id);
     }
 
-    public MailItem get(String uuid) {
+    MailItem get(String uuid) {
       // Always fetch item from mapById map to preserve LRU's access time ordering.
       Integer id = uuid2id.get(uuid);
       return id != null ? mapById.get(id) : null;
     }
 
-    public MailItem remove(MailItem item) {
+    MailItem remove(MailItem item) {
       return remove(item.getId());
     }
 
-    public MailItem remove(int id) {
+    MailItem remove(int id) {
       MailItem removed = mapById.remove(id);
       if (removed != null) {
         String uuid = removed.getUuid();
@@ -486,19 +486,19 @@ public class Mailbox implements MailboxStore {
       return removed;
     }
 
-    public boolean contains(MailItem item) {
+    boolean contains(MailItem item) {
       return mapById.containsKey(item.getId());
     }
 
-    public Collection<MailItem> values() {
+    Collection<MailItem> values() {
       return mapById.values();
     }
 
-    public int size() {
+    int size() {
       return mapById.size();
     }
 
-    public void clear() {
+    void clear() {
       mapById.clear();
       uuid2id.clear();
     }
