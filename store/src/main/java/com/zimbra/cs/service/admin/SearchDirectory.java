@@ -218,7 +218,7 @@ public class SearchDirectory extends AdminDocumentHandler {
     private void setAccountDefaults(Account entry) throws ServiceException {
 
         Boolean isDefaultSet = (Boolean)entry.getCachedData(SEARCH_DIRECTORY_ACCOUNT_DATA);
-        if (isDefaultSet == null || isDefaultSet == Boolean.FALSE) {
+        if (isDefaultSet == null || Boolean.FALSE.equals(isDefaultSet)) {
             entry.setAccountDefaults(true);
             entry.setCachedData(SEARCH_DIRECTORY_ACCOUNT_DATA, Boolean.TRUE);
         }

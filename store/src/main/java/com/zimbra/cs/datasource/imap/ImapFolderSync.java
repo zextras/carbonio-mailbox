@@ -843,7 +843,7 @@ class ImapFolderSync {
                 long uid = md.getUid();
                 IOExceptionHandler.getInstance().trackSyncItem(mailbox, uid);
                 try {
-                    handleFetch(md, flagsByUid, true);
+                    handleFetch(md, flagsByUid);
                     clearError(uid);
                 } catch (OutOfMemoryError e) {
                     Zimbra.halt("Out of memory", e);
@@ -971,9 +971,9 @@ class ImapFolderSync {
         }
     }
 
-    private void handleFetch(MessageData md, Map<Long, MessageData> flagsByUid, boolean restorePurged)
+    private void handleFetch(MessageData md, Map<Long, MessageData> flagsByUid)
         throws ServiceException, IOException {
-        handleFetch(md, flagsByUid, localFolder.getId(), true, restorePurged);
+        handleFetch(md, flagsByUid, localFolder.getId(), true, true);
     }
 
     private void handleFetch(MessageData md, Map<Long, MessageData> flagsByUid, int folderId, boolean storeSync, boolean restorePurged)

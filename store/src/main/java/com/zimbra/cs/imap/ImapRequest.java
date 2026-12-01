@@ -505,28 +505,28 @@ public abstract class ImapRequest {
         }
     }
 
-    private String readString(Charset charset) throws IOException, ImapParseException {
+    private String readString() throws IOException, ImapParseException {
         int c = peekChar();
         if (c == -1) {
             throw new ImapParseException(tag, "unexpected end of line");
         } else if (c == '{') {
-            return readLiteral(charset != null ? charset : Charsets.UTF_8);
+            return readLiteral(Charsets.UTF_8);
         } else {
-            return readQuoted(charset);
+            return readQuoted(Charsets.UTF_8);
         }
     }
 
-    private String readNstring(Charset charset) throws IOException, ImapParseException {
+    private String readNstring() throws IOException, ImapParseException {
         int c = peekChar();
         if (c == -1) {
             throw new ImapParseException(tag, "unexpected end of line");
         } else if (c == '{') {
-            return readLiteral(charset != null ? charset : Charsets.UTF_8);
+            return readLiteral(Charsets.UTF_8);
         } else if (c != '"') {
             skipNIL();
             return null;
         } else {
-            return readQuoted(charset);
+            return readQuoted(Charsets.UTF_8);
         }
     }
 
@@ -596,8 +596,8 @@ public abstract class ImapRequest {
         return new Base64().decode(encoded.toString().getBytes(Charsets.US_ASCII));
     }
 
-    protected String readSequence(boolean specialsOK) throws ImapParseException {
-        return validateSequence(readContent(SEQUENCE_CHARS), specialsOK);
+    protected String readSequenceWithoutSpecials() throws ImapParseException {
+        return validateSequence(readContent(SEQUENCE_CHARS), false);
     }
 
     protected String readSequence() throws ImapParseException {
@@ -880,11 +880,8 @@ public abstract class ImapRequest {
     }
 
 
-    protected Map<String, String> readParameters(boolean nil) throws IOException, ImapParseException {
+    protected Map<String, String> readParameters() throws IOException, ImapParseException {
         if (peekChar() != '(') {
-            if (!nil) {
-                throw new ImapParseException(tag, "did not find expected '('");
-            }
             skipNIL();  return null;
         }
 
@@ -892,9 +889,9 @@ public abstract class ImapRequest {
         skipChar('(');
         if (peekChar() != ')') {//skip over empty parameters
             do {
-                String name = readString(Charsets.UTF_8);
+                String name = readString();
                 skipSpace();
-                params.put(name, readNstring(Charsets.UTF_8));
+                params.put(name, readNstring());
                 if (peekChar() == ')') {
                     break;
                 }

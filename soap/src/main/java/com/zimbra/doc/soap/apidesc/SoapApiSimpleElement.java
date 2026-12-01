@@ -37,7 +37,7 @@ implements SoapApiNamedElement {
         }
         description = descNode.getRawDescription();
         list = !descNode.isSingleton();
-        required = !descNode.isOptional();
+        required = true;
         type = descNode.getTypeName();
     }
 

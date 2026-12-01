@@ -117,10 +117,6 @@ public abstract class RightBearer {
             return getGrantee(namedEntry, null, true);
         }
 
-        protected static Grantee getGrantee(NamedEntry namedEntry, boolean adminOnly) throws ServiceException {
-            return getGrantee(namedEntry, null, adminOnly);
-        }
-
         private static Grantee getGranteeFromCache(NamedEntry namedEntry, Set <Right> right, boolean adminOnly)
                 throws ServiceException {
             Grantee grntee = null;

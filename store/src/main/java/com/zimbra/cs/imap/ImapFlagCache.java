@@ -40,34 +40,34 @@ public class ImapFlagCache implements Iterable<ImapFlagCache.ImapFlag>, java.io.
         static final boolean VISIBLE = true, HIDDEN = false;
 
         ImapFlag(Tag ltag) {
-            this(ltag.getName(), ltag, true);
+            this(ltag.getName(), ltag);
         }
 
         ImapFlag(ZTag ztag) {
-            this(ztag.getName(), ztag, true);
+            this(ztag.getName(), ztag);
         }
 
         ImapFlag(ZimbraTag ztag) {
-            this(ztag.getTagName(), ztag, true);
+            this(ztag.getTagName(), ztag);
         }
 
-        ImapFlag(String name, ZimbraTag ztag, boolean positive) {
+        ImapFlag(String name, ZimbraTag ztag) {
             mId   = ztag.getTagId();    mBitmask = 0;
             mName = ztag.getTagName();  mImapName  = normalize(name, mId);
-            mPositive = positive;    mPermanent = true;
+            mPositive = true;    mPermanent = true;
             mListed = VISIBLE;
         }
 
-        ImapFlag(String name, ZTag ztag, boolean positive) {
+        ImapFlag(String name, ZTag ztag) {
             mId   = Integer.parseInt(ztag.getId());    mBitmask = 0;
             mName = ztag.getName();  mImapName  = normalize(name, mId);
-            mPositive = positive;    mPermanent = true;
+            mPositive = true;    mPermanent = true;
             mListed = VISIBLE;
         }
-        ImapFlag(String name, Tag ltag, boolean positive) {
+        ImapFlag(String name, Tag ltag) {
             mId   = ltag.getId();    mBitmask   = ltag instanceof Flag ? ((Flag) ltag).toBitmask() : 0;
             mName = ltag.getName();  mImapName  = normalize(name, mId);
-            mPositive = positive;    mPermanent = true;
+            mPositive = true;    mPermanent = true;
             mListed = VISIBLE;
         }
 

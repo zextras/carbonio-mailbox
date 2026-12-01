@@ -205,13 +205,13 @@ public class Krb5Login {
         private static final String DEFAULT_LOGIN_MODULE_NAME =
                 "com.sun.security.auth.module.Krb5LoginModule";
 
-        private Krb5Config(String loginModuleName, LoginModuleControlFlag controlFlag, Map<String, ?> options) {
-            super(loginModuleName, controlFlag, options);
+        private Krb5Config(Map<String, ?> options) {
+            super(DEFAULT_LOGIN_MODULE_NAME, DEFAULT_CONTROL_FLAG, options);
         }
 
         public static Krb5Config getInstance() {
             HashMap<String, String> options = new HashMap<>();
-            Krb5Config kc = new Krb5Config(DEFAULT_LOGIN_MODULE_NAME, DEFAULT_CONTROL_FLAG, options);
+            Krb5Config kc = new Krb5Config(options);
             kc.mOptions = options;
             return kc;
         }

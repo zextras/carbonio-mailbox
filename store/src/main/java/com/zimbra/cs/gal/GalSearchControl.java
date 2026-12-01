@@ -313,11 +313,11 @@ public class GalSearchControl {
   }
 
   private void generateSearchQuery(Account galAcct) throws ServiceException {
-    String searchQuery = getSearchQuery(galAcct, true);
+    String searchQuery = getSearchQuery(galAcct);
     mParams.parseSearchParams(mParams.getRequest(), searchQuery);
   }
 
-  private String getSearchQuery(Account galAcct, boolean addInId) throws ServiceException {
+  private String getSearchQuery(Account galAcct) throws ServiceException {
     String query = mParams.getQuery();
     String searchByDn = mParams.getSearchEntryByDn();
     String galSearchQuery = mParams.getGalSearchQuery();
@@ -349,7 +349,7 @@ public class GalSearchControl {
 
     boolean first = true;
     boolean needClosing = false;
-    if (addInId && galAcct != null) {
+    if (galAcct != null) {
       GalMode galMode = mParams.getDomain().getGalMode();
       for (DataSource ds : galAcct.getAllDataSources()) {
         if (ds.getType() != DataSourceType.gal) continue;

@@ -13,8 +13,6 @@ import com.zimbra.cs.account.Server;
 import com.zimbra.cs.account.ldap.LdapProv;
 import com.zimbra.cs.ldap.ZLdapFilterFactory;
 
-import java.util.Set;
-
 class GetAllAccountsCommandHandler implements CommandHandler {
   private final ProvUtil provUtil;
   private final ProvUtilDumper dumper;
@@ -83,10 +81,10 @@ class GetAllAccountsCommandHandler implements CommandHandler {
       server = provUtil.lookupServer(s);
     }
     if (d == null) {
-      doGetAllAccounts(ldapProv, null, server, verbose, applyDefault, null);
+      doGetAllAccounts(ldapProv, null, server, verbose, applyDefault);
     } else {
       Domain domain = provUtil.lookupDomain(d, ldapProv);
-      doGetAllAccounts(ldapProv, domain, server, verbose, applyDefault, null);
+      doGetAllAccounts(ldapProv, domain, server, verbose, applyDefault);
     }
   }
 
@@ -96,13 +94,12 @@ class GetAllAccountsCommandHandler implements CommandHandler {
           Domain domain,
           Server server,
           final boolean verbose,
-          final boolean applyDefault,
-          final Set<String> attrNames)
+          final boolean applyDefault)
           throws ServiceException {
     NamedEntry.Visitor visitor =
             entry -> {
               if (verbose) {
-                dumper.dumpAccount((Account) entry, applyDefault, attrNames);
+                dumper.dumpAccount((Account) entry, applyDefault, null);
               } else {
                 provUtil.getConsole().println(entry.getName());
               }

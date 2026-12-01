@@ -152,7 +152,7 @@ public final class MailboxLock {
       e.logStackTrace();
       throw e;
     } catch (InterruptedException e) {
-      throw new LockFailedException("interrupted", e);
+      throw new LockFailedException(e);
     } finally {
       assert (!isUnlocked() || debugReleaseReadLock());
     }
@@ -202,8 +202,8 @@ public final class MailboxLock {
       super(message);
     }
 
-    private LockFailedException(String message, Throwable cause) {
-      super(message, cause);
+    private LockFailedException(Throwable cause) {
+      super("interrupted", cause);
     }
 
     private void logStackTrace() {

@@ -86,19 +86,16 @@ public class GetAccountInfo extends AdminDocumentHandler  {
         String http = URLUtil.getSoapURL(server, false);
         String https = URLUtil.getSoapURL(server, true);
 
-        if (http != null)
-            response.addNonUniqueElement(AdminConstants.E_SOAP_URL).setText(http);
+        response.addNonUniqueElement(AdminConstants.E_SOAP_URL).setText(http);
 
-        if (https != null && !https.equalsIgnoreCase(http))
+        if (!https.equalsIgnoreCase(http))
             response.addNonUniqueElement(AdminConstants.E_SOAP_URL).setText(https);
 
         String adminUrl = URLUtil.getAdminURL(server);
-        if (adminUrl != null)
-            response.addNonUniqueElement(AdminConstants.E_ADMIN_SOAP_URL).setText(adminUrl);
+        response.addNonUniqueElement(AdminConstants.E_ADMIN_SOAP_URL).setText(adminUrl);
 
         String webMailUrl = URLUtil.getPublicURLForDomain(server, Provisioning.getInstance().getDomain(account), "", true);
-        if (webMailUrl != null)
-            response.addNonUniqueElement(AdminConstants.E_PUBLIC_MAIL_URL).setText(webMailUrl);
+        response.addNonUniqueElement(AdminConstants.E_PUBLIC_MAIL_URL).setText(webMailUrl);
 
     }
 

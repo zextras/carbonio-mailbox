@@ -230,14 +230,9 @@ public final class DbSearch {
     return " FORCE INDEX (" + index + ')';
   }
 
-  private void encodeSelect(
-      SortBy sort,
-      FetchMode fetch,
-      boolean joinAppt,
-      boolean joinTaggedItem,
-      DbSearchConstraints node,
-      boolean validLIMIT) {
-    encodeSelect(sort, fetch, joinAppt, joinTaggedItem, node, validLIMIT, false);
+  private void encodeAppointmentSelect(
+      SortBy sort, FetchMode fetch, DbSearchConstraints node, boolean validLIMIT) {
+    encodeSelect(sort, fetch, true, false, node, validLIMIT, false);
   }
 
   private void encodeSelect(
@@ -682,7 +677,7 @@ public final class DbSearch {
 
     if (hasAppointmentTableConstraints) {
       // SELECT...again...(this time with "appointment as ap")...WHERE...
-      encodeSelect(sort, fetch, true, false, node, hasValidLIMIT);
+      encodeAppointmentSelect(sort, fetch, node, hasValidLIMIT);
       encodeConstraint(node, APPOINTMENT_TABLE_TYPES, true, false);
       if (requiresUnion) {
         sql.append(orderBy(sort, true));
@@ -690,9 +685,7 @@ public final class DbSearch {
         if (hasValidLIMIT) {
           sql.append(' ').append("LIMIT " + offset + "," + limit);
         }
-        if (requiresUnion) {
-          sql.append(')');
-        }
+        sql.append(')');
       }
     }
 

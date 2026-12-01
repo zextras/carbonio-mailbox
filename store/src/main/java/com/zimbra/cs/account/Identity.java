@@ -19,7 +19,7 @@ import com.zimbra.common.mime.shim.JavaMailInternetAddress;
 public class Identity extends AccountProperty implements Comparable {
 
     public Identity(Account acct, String name, String id, Map<String, Object> attrs, Provisioning prov) {
-        super(acct, name, id, attrs, null, prov);
+        super(acct, name, id, attrs, prov);
     }
 
     @Override

@@ -231,11 +231,9 @@ public class QuotedTextUtil {
     /**
      * @param count
      * @param results
-     * @param b
      * @return
      */
-    private String checkInlineWrote(Map<LineType, Integer> count, ArrayList<Fragment> results,
-        boolean b) {
+    private String checkInlineWrote(Map<LineType, Integer> count, ArrayList<Fragment> results) {
         if (getCount(count, LineType.WROTE_STRONG) > 0) {
             ArrayList<String> unknownBlock = null;
             boolean foundSep = false;
@@ -326,7 +324,7 @@ public class QuotedTextUtil {
 
         // check for special case of WROTE preceded by UNKNOWN, followed by mix
         // of UNKNOWN and QUOTED (inline reply)
-        String originalText = checkInlineWrote(count, results, false);
+        String originalText = checkInlineWrote(count, results);
         if (originalText != null) {
             return originalText;
         }

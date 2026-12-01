@@ -47,8 +47,8 @@ public class PublicICalServlet extends ZimbraServlet {
         	return;
         }
         pathInfo = pathInfo.toLowerCase();
-        boolean isReply = pathInfo != null && pathInfo.endsWith("reply");
-        boolean isFreeBusy = pathInfo != null && pathInfo.endsWith("freebusy.ifb");
+        boolean isReply = pathInfo.endsWith("reply");
+        boolean isFreeBusy = pathInfo.endsWith("freebusy.ifb");
 
         if (isReply) {
             doReply(req, resp);
@@ -311,7 +311,7 @@ public class PublicICalServlet extends ZimbraServlet {
     }
 
     static boolean checkBlankOrNull(HttpServletResponse resp, String field, String value) throws IOException {
-        if (value == null || value.equals("")) { 
+        if (value == null || value.isEmpty()) {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST, field + " required");
             return true;
         } else {

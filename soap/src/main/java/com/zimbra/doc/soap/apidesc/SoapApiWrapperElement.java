@@ -30,7 +30,7 @@ implements SoapApiNamedElement {
     public SoapApiWrapperElement(XmlElementDescription wrapperDesc) {
         name = wrapperDesc.getName();
         namespace = wrapperDesc.getTargetNamespace();
-        required = !wrapperDesc.isOptional();
+        required = true;
         for (DescriptionNode child : wrapperDesc.getChildren()) {
             if (child instanceof XmlElementDescription) {
                 XmlElementDescription elemChild = (XmlElementDescription) child;

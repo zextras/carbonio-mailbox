@@ -2290,10 +2290,8 @@ public class Invite {
                       break;
                     case SUMMARY:
                       String summary = propVal;
-                      if (summary != null) {
-                        // Make sure SUMMARY is a single line.
-                        summary = summary.replaceAll("[\\\r\\\n]+", " ");
-                      }
+                      // Make sure SUMMARY is a single line.
+                      summary = summary.replaceAll("[\\\r\\\n]+", " ");
                       prop.setValue(summary);
                       newInv.setName(summary);
                       break;
@@ -2395,15 +2393,13 @@ public class Invite {
                       break;
                     case PRIORITY:
                       String prio = propVal;
-                      if (prio != null) newInv.setPriority(prio);
+                      newInv.setPriority(prio);
                       break;
                     case PERCENT_COMPLETE:
                       if (isTodo) {
                         String pctComplete = propVal;
-                        if (pctComplete != null) {
-                          newInv.setPercentComplete(pctComplete);
-                          if (prop.getIntValue() == 100) isTodoCompleted = true;
-                        }
+                        newInv.setPercentComplete(pctComplete);
+                        if (prop.getIntValue() == 100) isTodoCompleted = true;
                       }
                       break;
                     case COMPLETED:
@@ -2584,7 +2580,7 @@ public class Invite {
     }
     try {
       List<MPartInfo> parts = Mime.getParts(mimeMsg, MimeConstants.P_CHARSET_UTF8);
-      if (parts != null && !parts.isEmpty()) {
+      if (!parts.isEmpty()) {
         for (MPartInfo body : parts.get(0).getChildren()) {
           if (body.isMultipart()) {
             continue;

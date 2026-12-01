@@ -736,7 +736,7 @@ public final class MailboxIndex {
     int i = 0;
     for (int id : ids) {
       i++;
-      status.addProcessed(1);
+      status.addProcessed();
 
       // Fetch the item and generate the list of Lucene documents to index. Do this without holding
       // the Mailbox
@@ -1318,8 +1318,8 @@ public final class MailboxIndex {
       total = value;
     }
 
-    void addProcessed(int delta) {
-      processed += delta;
+    void addProcessed() {
+      processed += 1;
     }
 
     void addFailed(int delta) {
@@ -1367,8 +1367,8 @@ public final class MailboxIndex {
     }
 
     @Override
-    void addProcessed(int delta) {
-      processed += delta;
+    void addProcessed() {
+      processed += 1;
       if (processed % 2000 == 0) {
         ZimbraLog.index.info("Re-index progress %d/%d", processed, total);
       }

@@ -94,7 +94,6 @@ public final class SearchConv extends Search {
                 Element container = nest ? ToXML.encodeConversationSummary(
                         response, ifmt, octxt, conv, CONVERSATION_FIELD_MASK): response;
                         SearchResponse builder = new SearchResponse(zsc, octxt, container, params);
-                        builder.setAllRead(conv.getUnreadCount() == 0);
                         boolean more = putHits(octxt, ifmt, builder, msgs, results, params, conv);
                         response.addAttribute(MailConstants.A_QUERY_MORE, more);
 
@@ -237,7 +236,7 @@ public final class SearchConv extends Search {
                 }
                 else if (expand == ExpandResults.U_OR_FIRST_MSG) {
                     shouldExpand = msg.isUnread();
-                    if (forceExpandFirstMsg == true) {forceExpandFirstMsg = !shouldExpand;}
+                    if (forceExpandFirstMsg) {forceExpandFirstMsg = !shouldExpand;}
                 }
                 else if (expand == ExpandResults.UNREAD_FIRST) {
                     shouldExpand = conv.getUnreadCount() == 0 ? numMatched == 1  : msg.isUnread();
@@ -257,7 +256,7 @@ public final class SearchConv extends Search {
             expandMsgs[i - offset] = shouldExpand;
         }
 
-        if (forceExpandFirstMsg == true || expand == ExpandResults.FIRST_MSG) {expandMsgs[0] = true;}
+        if (forceExpandFirstMsg || expand == ExpandResults.FIRST_MSG) {expandMsgs[0] = true;}
         return expandMsgs;
     }
 

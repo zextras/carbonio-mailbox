@@ -1142,7 +1142,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
           conversations.add(data.parentId);
         }
       }
-      mMailbox.getItemById(conversations, Type.CONVERSATION);
+      mMailbox.getConversationsById(conversations);
     }
 
     // mark all messages in this folder as read in memory; this implicitly
@@ -1569,28 +1569,26 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   }
 
   @Override public Metadata encodeMetadata(Metadata meta) {
-    Metadata m =
-        encodeMetadata(
-            meta,
-            mRGBColor,
-            mMetaVersion,
-            mVersion,
-            mExtendedData,
-            attributes,
-            defaultView,
-            rights,
-            syncData,
-            imapUIDNEXT,
-            totalSize,
-            imapMODSEQ,
-            imapRECENT,
-            imapRECENTCutoff,
-            deletedCount,
-            deletedUnreadCount,
-            retentionPolicy,
-            activeSyncDisabled,
-            webOfflineSyncDays);
-    return m;
+		return encodeMetadata(
+				meta,
+				mRGBColor,
+				mMetaVersion,
+				mVersion,
+				mExtendedData,
+				attributes,
+				defaultView,
+				rights,
+				syncData,
+				imapUIDNEXT,
+				totalSize,
+				imapMODSEQ,
+				imapRECENT,
+				imapRECENTCutoff,
+				deletedCount,
+				deletedUnreadCount,
+				retentionPolicy,
+				activeSyncDisabled,
+				webOfflineSyncDays);
   }
 
   private static String encodeMetadata(
@@ -1731,23 +1729,6 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
    */
   boolean isShare() {
     return isTagged(Flag.FlagInfo.NO_INHERIT);
-  }
-
-  /**
-   * Returns true if there is a shared folder in this folder's subtree, not including this folder
-   * itself.
-   *
-   * @throws ServiceException
-   */
-  boolean containsShare() throws ServiceException {
-    if (subfolders != null) {
-      for (Folder sub : subfolders.values()) {
-        if (sub.isShare() || sub.containsShare()) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   @Override

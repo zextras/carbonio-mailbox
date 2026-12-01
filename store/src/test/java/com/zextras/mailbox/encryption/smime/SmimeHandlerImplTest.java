@@ -3,7 +3,6 @@ package com.zextras.mailbox.encryption.smime;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.zimbra.common.localconfig.LC;
-import com.zimbra.common.localconfig.LocalConfig;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.Server;
@@ -12,8 +11,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,12 +79,14 @@ import org.mockito.Mockito;
 class SmimeHandlerImplTest {
 
     private static final String ISSUER_DN = "CN=MyCA, O=MyOrganization, C=US";
+    private static final String ORIGINAL_TRUSTSTORE = LC.mailboxd_truststore.value();
     private static MimeMessage message;
     private static KeyPair keyPair;
     private static ContentSigner signerIssuer;
     private static X509Certificate certificate;
     private static X509Certificate issuerCert;
     private Server server;
+    private volatile boolean smimeVerificationEnabled;
 
     @BeforeAll
     static void setUpAll() throws Exception {
@@ -118,25 +117,16 @@ class SmimeHandlerImplTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        Field trustStore = SmimeHandlerImpl.class.getDeclaredField("trustStore");
-        trustStore.setAccessible(true);
-        trustStore.set(null, null);
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
-        localConfig.remove(LC.mailboxd_truststore.key());
-        localConfig.save();
-
-        LC.get(LC.mailboxd_truststore.key());
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
+        SmimeHandlerImpl.invalidateTrustStoreCache();
+        LC.mailboxd_truststore.setDefault(ORIGINAL_TRUSTSTORE);
+        smimeVerificationEnabled = false;
+        server = Mockito.mock(Server.class);
+        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled())
+                .thenAnswer(invocation -> smimeVerificationEnabled);
+        Mockito.when(server.getMailboxThrottleReapInterval()).thenReturn(60_000L);
         Provisioning provisioning = Mockito.mock();
-        Field singleton = Provisioning.class.getDeclaredField("singleton");
-        singleton.setAccessible(true);
-        singleton.set(null, provisioning);
-        server = Mockito.mock();
         Mockito.when(provisioning.getLocalServer()).thenReturn(server);
+        Provisioning.setInstance(provisioning);
         Date notBefore = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);
         Date notAfter = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 365);
         setX509Certificate(notBefore, notAfter);
@@ -146,9 +136,7 @@ class SmimeHandlerImplTest {
     @AfterEach
     void tearDown() throws Exception {
         setUp();
-        Field singleton = Provisioning.class.getDeclaredField("singleton");
-        singleton.setAccessible(true);
-        singleton.set(null, null);
+        Provisioning.setInstance(null);
     }
 
     private static void setX509Certificate(Date notBefore, Date notAfter) throws Exception {
@@ -280,48 +268,23 @@ class SmimeHandlerImplTest {
     @Test
     void test_getKeyStore_when_store_is_valid_then_returns_keyStore() throws Exception {
         String javaHome = System.getProperty("java.home");
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
-        localConfig.set(LC.mailboxd_truststore.key(), javaHome + "/lib/security/cacerts");
-        localConfig.save();
-        LC.get(LC.mailboxd_truststore.key());
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
+        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
         Assertions.assertNotNull(SmimeHandlerImpl.getKeyStore());
     }
 
     @Test
     void test_getKeyStore_when_store_is_valid_and_cache_is_not_invalidated_then_returns_keyStore() throws Exception {
         String javaHome = System.getProperty("java.home");
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
-        localConfig.set(LC.mailboxd_truststore.key(), javaHome + "/lib/security/cacerts");
-        localConfig.save();
-        LC.get(LC.mailboxd_truststore.key());
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
+        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
         Assertions.assertEquals(SmimeHandlerImpl.getKeyStore(), SmimeHandlerImpl.getKeyStore());
     }
 
     @Test
     void test_getKeyStore_when_store_is_valid_and_cache_is_invalidated_then_returns_keyStore() throws Exception {
         String javaHome = System.getProperty("java.home");
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
-        localConfig.set(LC.mailboxd_truststore.key(), javaHome + "/lib/security/cacerts");
-        localConfig.save();
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
-        Field trustStoreRefreshTime = SmimeHandlerImpl.class.getDeclaredField("trustStoreRefreshTime");
-        trustStoreRefreshTime.setAccessible(true);
+        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
         KeyStore keyStore = SmimeHandlerImpl.getKeyStore();
-        trustStoreRefreshTime.set(null, 0);
+        SmimeHandlerImpl.invalidateTrustStoreCache();
         Assertions.assertNotEquals(keyStore, SmimeHandlerImpl.getKeyStore());
     }
 
@@ -348,7 +311,7 @@ class SmimeHandlerImplTest {
     @Test
     void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_false_then_return_false() {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(false);
+        smimeVerificationEnabled = false;
         Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
                 new Element.JSONElement("test"),
                 message, Mockito.mock(OperationContext.class)));
@@ -358,12 +321,8 @@ class SmimeHandlerImplTest {
     void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_does_exist_then_return_false()
             throws Exception {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
-        localConfig.set(LC.mailboxd_truststore.key(), "cacerts_not_found");
-        localConfig.save();
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        LC.mailboxd_truststore.setDefault("cacerts_not_found");
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
                 element,
@@ -374,16 +333,9 @@ class SmimeHandlerImplTest {
     void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_exist_but_issuer_is_untrusted_then_return_false()
             throws Exception {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        localConfig.set(LC.mailboxd_truststore.key(), "cacerts");
-        localConfig.save();
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        LC.mailboxd_truststore.setDefault("cacerts");
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -397,16 +349,9 @@ class SmimeHandlerImplTest {
     void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_exist_but_issuer_is_trusted_then_return_true()
             throws Exception {
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        localConfig.set(LC.mailboxd_truststore.key(), "cacerts_trusted");
-        localConfig.save();
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        LC.mailboxd_truststore.setDefault("cacerts_trusted");
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -435,16 +380,9 @@ class SmimeHandlerImplTest {
             throws Exception {
         createSignedMimeMessage(true);
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        localConfig.set(LC.mailboxd_truststore.key(), "cacerts_trusted");
-        localConfig.save();
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        LC.mailboxd_truststore.setDefault("cacerts_trusted");
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
@@ -477,16 +415,9 @@ class SmimeHandlerImplTest {
         setX509Certificate(notBefore, notAfter);
         createSignedMimeMessage(false);
         SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Method method = LocalConfig.class.getDeclaredMethod("getInstance");
-        method.setAccessible(true);
-        LocalConfig localConfig = (LocalConfig) method.invoke(null);
         Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        localConfig.set(LC.mailboxd_truststore.key(), "cacerts_trusted");
-        localConfig.save();
-        Method load = LocalConfig.class.getDeclaredMethod("load", String.class);
-        load.setAccessible(true);
-        load.invoke(localConfig, localConfig.getConfigFile());
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled()).thenReturn(true);
+        LC.mailboxd_truststore.setDefault("cacerts_trusted");
+        smimeVerificationEnabled = true;
         Element.JSONElement element = new Element.JSONElement("test");
         com.zimbra.cs.mailbox.Message msg = Mockito.mock();
         Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");

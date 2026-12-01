@@ -77,6 +77,16 @@ public class SmimeHandlerImpl extends SmimeHandler {
     private static long trustStoreRefreshTime = 0L;
     private static KeyStore trustStore = null;
 
+    static void invalidateTrustStoreCache() {
+        LOCK.lock();
+        try {
+            trustStore = null;
+            trustStoreRefreshTime = 0L;
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
     /**
      *
      * Verify the signature of the message

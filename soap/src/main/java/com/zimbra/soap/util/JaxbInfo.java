@@ -535,8 +535,8 @@ public final class JaxbInfo {
         }
     }
 
-    private void setXmlElementInfo(XmlElementRef elemRef, String fieldName, Type defaultGenericType) {
-        JaxbElementInfo info = new JaxbElementInfo(elemRef, fieldName, defaultGenericType);
+    private void setXmlElementInfo(XmlElementRef elemRef) {
+        JaxbElementInfo info = new JaxbElementInfo(elemRef, null, null);
         String name = info.getName();
         Class<?> atomClass = info.getAtomClass();
         if (atomClass != null && !Strings.isNullOrEmpty(name)) {
@@ -575,7 +575,7 @@ public final class JaxbInfo {
             } else if (annot instanceof XmlElementRef) {
                 XmlElementRef xmlElemR = (XmlElementRef) annot;
                 if (wrappedInfo == null) {
-                    setXmlElementInfo(xmlElemR, null, null);
+                    setXmlElementInfo(xmlElemR);
                 } else {
                     wrappedInfo.add(xmlElemR, null, null);
                 }

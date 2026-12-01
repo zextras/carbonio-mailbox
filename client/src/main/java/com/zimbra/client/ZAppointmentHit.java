@@ -78,7 +78,7 @@ public class ZAppointmentHit implements ZSearchHit {
 
   ZAppointmentHit() {}
 
-  static void addInstances(Element e, List<ZSearchHit> appts, TimeZone timeZone, boolean isTask)
+  static void addInstances(Element e, List<ZSearchHit> appts, TimeZone timeZone)
       throws ServiceException {
     String id = e.getAttribute(MailConstants.A_ID);
     String freeBusyActual = e.getAttribute(MailConstants.A_APPT_FREEBUSY_ACTUAL, null);
@@ -137,7 +137,7 @@ public class ZAppointmentHit implements ZSearchHit {
     }
 
     for (Element inst : instances) {
-      ZAppointmentHit appt = isTask ? new ZTaskHit() : new ZAppointmentHit();
+      ZAppointmentHit appt = new ZAppointmentHit();
       appt.mTimeZoneOffset = e.getAttributeLong(MailConstants.A_CAL_TZ_OFFSET, 0);
       appt.mInstanceExpanded = !noInstances;
       appt.mFolderId = folderId;

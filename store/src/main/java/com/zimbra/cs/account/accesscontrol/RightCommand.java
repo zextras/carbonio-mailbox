@@ -1151,7 +1151,7 @@ public class RightCommand {
             isGranteeAnAdmin = RightBearer.isValidGranteeForAdminRights(gt, granteeEntry);
 
             if (granteeIncludeGroupsGranteeBelongs) {
-                Grantee theGrantee = Grantee.getGrantee(granteeEntry, false);
+                Grantee theGrantee = Grantee.getGrantee(granteeEntry, null, false);
                 granteeFilter = theGrantee.getIdAndGroupIds();
             } else {
                 granteeFilter = new HashSet<>();

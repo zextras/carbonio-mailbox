@@ -6,7 +6,6 @@
 package com.zimbra.cs.service.account;
 
 import java.util.Map;
-import java.util.Set;
 
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.AccountConstants;
@@ -133,7 +132,7 @@ public class SearchGal extends GalDocumentHandler {
         Set<String> attrsSet = attrs == null ? null : new HashSet<String>(Arrays.asList(attrs));
         */
         
-        params.setResultCallback(new SearchGalResultCallback(params, filter, null));
+        params.setResultCallback(new SearchGalResultCallback(params, filter));
 
         GalSearchControl gal = new GalSearchControl(params);
         gal.search();
@@ -142,8 +141,8 @@ public class SearchGal extends GalDocumentHandler {
     
     private static class SearchGalResultCallback extends GalExtraSearchFilter.FilteredGalSearchResultCallback {
         
-        private SearchGalResultCallback(GalSearchParams params, EntrySearchFilter filter, Set<String> attrs) {
-            super(params, filter, attrs);
+        private SearchGalResultCallback(GalSearchParams params, EntrySearchFilter filter) {
+            super(params, filter, null);
         }
     }
     

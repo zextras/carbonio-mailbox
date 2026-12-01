@@ -224,7 +224,7 @@ public final class DateUtil {
     return start + 1;
   }
 
-  private static int skipText(String encoded, int start, boolean canTerminate)
+  private static int skipText(String encoded, int start)
       throws ParseException {
     for (int i = start, len = encoded.length(); i < len; i++) {
       char c = encoded.charAt(i);
@@ -233,7 +233,6 @@ public final class DateUtil {
         return i;
       }
     }
-    if (!canTerminate) throw new ParseException("skipped text extends to end of header", start);
     return encoded.length();
   }
 
@@ -263,7 +262,7 @@ public final class DateUtil {
 
   private static int readCalendarMonth(String encoded, int start, Calendar cal)
       throws ParseException {
-    int i = skipText(encoded, start, true);
+    int i = skipText(encoded, start);
     String monthabbr = encoded.substring(start, i);
 
     Integer month = MONTH_NUMBER.get(monthabbr.toUpperCase());
@@ -320,7 +319,7 @@ public final class DateUtil {
 
   private static int readCalendarTimeZone(String encoded, int start, Calendar cal)
       throws ParseException {
-    int i = skipText(encoded, start, true);
+    int i = skipText(encoded, start);
     // a la fin tu es las de ce monde ancien
     String zone = encoded.substring(start, i);
 

@@ -41,8 +41,8 @@ public final class Pop3Message {
         return id;
     }
 
-    void setRetrieved(boolean value) {
-        retrieved = value;
+    void markRetrieved() {
+        retrieved = true;
     }
 
     boolean isRetrieved() {
