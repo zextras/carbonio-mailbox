@@ -3198,7 +3198,7 @@ public abstract sealed class MailItem
         // if there are SOAP listeners, instantiate all modified conversations for notification
         // purposes
         if (mbox.hasSoapListeners()) {
-          for (MailItem conv : mbox.getConversationsById(info.modifiedIds)) {
+          for (MailItem conv : new MailboxMail(mbox).getConversationsById(info.modifiedIds)) {
             ((Conversation) conv).getSenderList();
           }
         }

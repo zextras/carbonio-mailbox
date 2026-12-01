@@ -7,6 +7,7 @@ package com.zimbra.cs.mailbox;
 
 import com.google.common.base.Strings;
 import com.google.common.io.Closeables;
+import com.google.common.primitives.Ints;
 import com.zimbra.common.calendar.ZCalendar.ICalTok;
 import com.zimbra.common.calendar.ZCalendar.ZVCalendar;
 import com.zimbra.common.localconfig.LC;
@@ -52,6 +53,7 @@ import java.io.Reader;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
@@ -1100,5 +1102,9 @@ public class MailboxMail {
 
   Conversation getCachedConversation(Integer id) throws ServiceException {
     return (Conversation) mbox.getCachedItem(id, MailItem.Type.CONVERSATION);
+  }
+
+  MailItem[] getConversationsById(Collection<Integer> ids) throws ServiceException {
+      return mbox.getItemById(Ints.toArray(ids), MailItem.Type.CONVERSATION);
   }
 }

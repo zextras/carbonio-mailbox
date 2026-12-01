@@ -162,7 +162,7 @@ public class MailboxItems implements MailboxItemStore {
     try {
       // tag/folder caches are populated in beginTransaction...
       mbox.beginReadTransaction("getItemByUuid", octxt);
-      MailItem item = mbox.checkAccess(mbox.getItemByUuid(uuid, type));
+      MailItem item = mbox.checkAccess(getItemByUuid(uuid, type));
       success = true;
       return item;
     } finally {
@@ -1320,5 +1320,23 @@ public class MailboxItems implements MailboxItemStore {
       List<Integer> nonExistingItems)
       throws ServiceException {
     delete(octxt, itemIds, type, tcon, true /* useEmptyForFolders */, nonExistingItems);
+  }
+
+  private MailItem getItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
+    // try the cache first
+    MailItem item = mbox.getCachedItemByUuid(uuid, type);
+    if (item != null) {
+      return item;
+    }
+
+    // the tag and folder caches contain ALL tags and folders, so cache miss == doesn't exist
+    if (Mailbox.isCachedType(type)) {
+      throw MailItem.noSuchItemUuid(uuid, type);
+    }
+
+    // cache miss, so fetch from the database
+    item = MailItem.getByUuid(mbox, uuid, type);
+
+    return item;
   }
 }

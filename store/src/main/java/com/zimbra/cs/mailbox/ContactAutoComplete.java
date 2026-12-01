@@ -753,7 +753,7 @@ public class ContactAutoComplete {
         Pair<List<Folder>, Map<ItemId, Mountpoint>> pair = new Pair<>(folders, mountpoints);
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(getRequestedAcctId());
         if (folderIDs == null) {
-            if (!mbox.canAccessFolder(octxt, Mailbox.ID_FOLDER_USER_ROOT)) {
+            if (!new MailboxFolders(mbox).canAccessFolder(octxt, Mailbox.ID_FOLDER_USER_ROOT)) {
                 throw ServiceException.FAILURE("Permission denied: cannot access requested folder", null);
             }
             final ItemId rootItemId = new ItemId(mbox, Mailbox.ID_FOLDER_USER_ROOT);

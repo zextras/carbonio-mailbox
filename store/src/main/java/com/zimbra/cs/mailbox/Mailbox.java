@@ -23,7 +23,6 @@ import com.zimbra.common.mailbox.BaseItemInfo;
 import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.service.ServiceException;
-import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.common.util.Pair;
 import com.zimbra.common.util.UUIDUtil;
@@ -45,8 +44,6 @@ import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.db.DbTombstone;
 import com.zimbra.cs.db.DbVolumeBlobs;
 import com.zimbra.cs.index.IndexDocument;
-import com.zimbra.cs.index.SearchParams;
-import com.zimbra.cs.index.ZimbraQuery;
 import com.zimbra.cs.mailbox.FoldersTagsCache.FoldersTags;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
@@ -133,23 +130,6 @@ public class Mailbox implements MailboxStore {
   public static final int HIGHEST_SYSTEM_ID = FolderConstants.HIGHEST_SYSTEM_ID; // 20;
 
   public static final int FIRST_USER_ID = 256;
-
-  /**
-   * Checks if folder can be accessed using current operation context.
-   *
-   * @param octxt current operation context, used for security checks
-   * @param folderId id of the requested folder
-   * @return if can or cannot access folder
-   */
-  public boolean canAccessFolder(OperationContext octxt, int folderId) {
-    try {
-      this.getItemById(octxt, folderId, Type.FOLDER);
-    } catch (ServiceException e) {
-      ZimbraLog.security.warn(e.getMessage());
-      return false;
-    }
-    return true;
-  }
 
   public static final class MailboxData implements Cloneable {
     public int id;
@@ -2933,24 +2913,6 @@ public class Mailbox implements MailboxStore {
     return item;
   }
 
-  MailItem getItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
-    // try the cache first
-    MailItem item = getCachedItemByUuid(uuid, type);
-    if (item != null) {
-      return item;
-    }
-
-    // the tag and folder caches contain ALL tags and folders, so cache miss == doesn't exist
-    if (isCachedType(type)) {
-      throw MailItem.noSuchItemUuid(uuid, type);
-    }
-
-    // cache miss, so fetch from the database
-    item = MailItem.getByUuid(this, uuid, type);
-
-    return item;
-  }
-
   /**
    * @return <tt>MailItem</tt>s with the specified ids.
    * @throws NoSuchItemException if any item does not exist
@@ -2998,10 +2960,6 @@ public class Mailbox implements MailboxStore {
     } finally {
       endTransaction(success);
     }
-  }
-
-  MailItem[] getConversationsById(Collection<Integer> ids) throws ServiceException {
-      return getItemById(Ints.toArray(ids), Type.CONVERSATION);
   }
 
   MailItem[] getDumpsterItemById(int[] ids, MailItem.Type type) throws ServiceException {
@@ -3193,7 +3151,7 @@ public class Mailbox implements MailboxStore {
     return item;
   }
 
-  private MailItem getCachedItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
+  MailItem getCachedItemByUuid(String uuid, MailItem.Type type) throws ServiceException {
     MailItem item = null;
     switch (type) {
       case UNKNOWN:
@@ -3271,28 +3229,6 @@ public class Mailbox implements MailboxStore {
     public String toString() {
       return "" + mName + " [" + mId + "]" + (mFolder == null ? " (hidden)" : "");
     }
-  }
-
-  /**
-   * @param octxt
-   * @param params
-   * @return A "mailbox neutral" representation of the query string: ie one that is re-written so
-   *     that all Folder names (and other by-name search parts) are re-written using ID's. This is
-   *     useful in some situations where you want to proxy the search request (since you cannot
-   *     directly proxy a search request with local folder names in it)
-   * @throws IOException
-   * @throws ServiceException
-   */
-  public String getRewrittenQueryString(OperationContext octxt, SearchParams params)
-      throws ServiceException {
-    if (octxt == null) {
-      throw ServiceException.INVALID_REQUEST("The OperationContext must not be null", null);
-    }
-
-    // okay, lets run the search through the query parser -- this has the side-effect of
-    // re-writing the query in a format that is OK to proxy to the other server
-    ZimbraQuery zq = new ZimbraQuery(octxt, SoapProtocol.Soap12, this, params);
-    return zq.toQueryString();
   }
 
   public enum BrowseBy {
@@ -4014,10 +3950,6 @@ public class Mailbox implements MailboxStore {
    */
   public boolean isImmutableSystemFolder() {
     return false;
-  }
-
-  boolean isChildFolderPermitted(int folderId) {
-    return (folderId != Mailbox.ID_FOLDER_SPAM);
   }
 
   /** temporarily for bug 46549 */

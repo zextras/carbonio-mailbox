@@ -856,7 +856,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
       return false;
     } else if ((type == Type.CONVERSATION) != (mId == Mailbox.ID_FOLDER_CONVERSATIONS)) {
       return false;
-    } else if (type == Type.FOLDER && !mMailbox.isChildFolderPermitted(mId)) {
+    } else if (type == Type.FOLDER && !isChildFolderPermitted(mId)) {
       return false;
     }
     return true;
@@ -1150,7 +1150,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
           conversations.add(data.parentId);
         }
       }
-      mMailbox.getConversationsById(conversations);
+      new MailboxMail(mMailbox).getConversationsById(conversations);
     }
 
     // mark all messages in this folder as read in memory; this implicitly
@@ -1818,5 +1818,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   @Override
   public MailboxStore getMailboxStore() {
     return getMailbox();
+  }
+
+  private static boolean isChildFolderPermitted(int folderId) {
+    return (folderId != Mailbox.ID_FOLDER_SPAM);
   }
 }

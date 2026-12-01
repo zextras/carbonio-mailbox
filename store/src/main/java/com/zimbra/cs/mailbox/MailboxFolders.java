@@ -1412,4 +1412,21 @@ public class MailboxFolders implements MailboxFolderStore {
   SearchFolder getSearchFolderById(int searchId) throws ServiceException {
     return (SearchFolder) mbox.getItemById(searchId, MailItem.Type.SEARCHFOLDER);
   }
+
+  /**
+   * Checks if folder can be accessed using current operation context.
+   *
+   * @param octxt current operation context, used for security checks
+   * @param folderId id of the requested folder
+   * @return if can or cannot access folder
+   */
+  public boolean canAccessFolder(OperationContext octxt, int folderId) {
+    try {
+      mbox.getItemById(octxt, folderId, MailItem.Type.FOLDER);
+    } catch (ServiceException e) {
+      ZimbraLog.security.warn(e.getMessage());
+      return false;
+    }
+    return true;
+  }
 }
