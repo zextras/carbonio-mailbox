@@ -46,6 +46,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -175,7 +176,7 @@ public class TestUtil {
     }
 
     public static Contact createContact(Mailbox mbox, int folderId, String emailAddr) throws ServiceException {
-        return mbox.createContact(null,
+        return new MailboxContact(mbox).createContact(null,
                 new ParsedContact(Collections.singletonMap(ContactConstants.A_email, emailAddr)), folderId, null);
     }
 

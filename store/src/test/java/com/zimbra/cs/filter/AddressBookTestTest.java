@@ -13,6 +13,7 @@ import com.zimbra.common.util.ArrayUtil;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -37,7 +38,7 @@ public final class AddressBookTestTest extends MailboxTestSuite {
   Account account = createAccount().create();
   RuleManager.clearCachedRules(account);
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-  mbox.createContact(null, new ParsedContact(Collections.<String, Object>singletonMap(
+  new MailboxContact(mbox).createContact(null, new ParsedContact(Collections.<String, Object>singletonMap(
     ContactConstants.A_email, "test1@zimbra.com")), Mailbox.ID_FOLDER_CONTACTS, null);
 
   account.setMailSieveScript("if addressbook :in \"From\" { tag \"Priority\"; }");

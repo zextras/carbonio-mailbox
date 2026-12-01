@@ -609,7 +609,7 @@ public class ContactGroup {
             
             if (itemId.isLocal()) {
                 Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(itemId.getAccountId(), false);
-                Contact contact = mbox.getContactById(octxt, itemId.getId());
+                Contact contact = new MailboxContact(mbox).getContactById(octxt, itemId.getId());
                 if (contact != null) {
                     obj = contact;
                     key = genDerefedKey(contact);
@@ -901,7 +901,7 @@ public class ContactGroup {
                 // using zimbraContactHiddenAttributes? 
                 pc.modifyField(ContactConstants.A_dlist, null);
 
-                mbox.modifyContact(octxt, contact.getId(), pc);
+                new MailboxContact(mbox).modifyContact(octxt, contact.getId(), pc);
 
                 ZimbraLog.contact.info("migrated contact group %s: dlist=[%s], groupMember=[%s]",
                         contact.getId(), dlist, contactGroup.dump());

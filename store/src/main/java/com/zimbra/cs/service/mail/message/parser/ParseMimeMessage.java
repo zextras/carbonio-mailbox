@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -713,7 +714,7 @@ public final class ParseMimeMessage {
     }
 
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(iid.getAccountId());
-    VCard vcf = VCard.formatContact(mbox.getContactById(ctxt.getOctxt(), iid.getId()));
+    VCard vcf = VCard.formatContact(new MailboxContact(mbox).getContactById(ctxt.getOctxt(), iid.getId()));
 
     ctxt.incrementSize("contact", vcf.getFormatted().length());
     String filename = vcf.fn + ".vcf";

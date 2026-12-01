@@ -682,7 +682,7 @@ public class MailSender {
         } catch (Exception e) {
           ZimbraLog.smtp.error("Can't catch sender domain!");
         }
-        newAddrs = mbox.newContactAddrs(Arrays.asList(rcptAddresses), sender_domain);
+        newAddrs = new MailboxContact(mbox).newContactAddrs(Arrays.asList(rcptAddresses), sender_domain);
       }
 
       if (mimeProcessor != null) {
@@ -871,7 +871,7 @@ public class MailSender {
             }
           }
           try {
-            mbox.createAutoContact(octxt, iaddrs);
+            new MailboxContact(mbox).createAutoContact(octxt, iaddrs);
           } catch (IOException e) {
             ZimbraLog.smtp.warn("Failed to auto-add contact addrs=%s", iaddrs, e);
           }

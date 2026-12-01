@@ -21,6 +21,7 @@ import com.zimbra.common.util.HttpUtil;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.service.UserServletContext;
 import com.zimbra.cs.service.UserServletException;
 import com.zimbra.cs.service.formatter.FormatterFactory.FormatType;
@@ -96,7 +97,7 @@ public class VcfFormatter extends Formatter {
         for (VCard vcf : cards) {
             if (vcf.fields.isEmpty())
                 continue;
-            folder.getMailbox().createContact(context.opContext, vcf.asParsedContact(), folder.getId(), null);
+            new MailboxContact(folder.getMailbox()).createContact(context.opContext, vcf.asParsedContact(), folder.getId(), null);
         }
     }
 }

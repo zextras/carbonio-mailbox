@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -118,7 +119,7 @@ public final class ZimbraQueryTest extends MailboxTestSuite {
 		Map<String, Object> fields = new HashMap<String, Object>();
 		fields.put(ContactConstants.A_email, "test1@zimbra.com");
 		Contact contact =
-				mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+				new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 		MailboxTestUtil.index(mbox);
 
 		SearchParams params = new SearchParams();
@@ -246,7 +247,7 @@ public final class ZimbraQueryTest extends MailboxTestSuite {
 				MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
 		Contact contact =
-				mbox.createContact(
+				new MailboxContact(mbox).createContact(
 						null,
 						new ParsedContact(
 								Collections.singletonMap(ContactConstants.A_email, "test1@zimbra.com")),
@@ -254,7 +255,7 @@ public final class ZimbraQueryTest extends MailboxTestSuite {
 						null);
 		MailboxTestUtil.index(mbox);
 
-		mbox.createContact(
+		new MailboxContact(mbox).createContact(
 				null,
 				new ParsedContact(Collections.singletonMap(ContactConstants.A_email, "test2@zimbra.com")),
 				Mailbox.ID_FOLDER_CONTACTS,

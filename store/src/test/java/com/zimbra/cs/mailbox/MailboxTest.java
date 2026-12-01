@@ -632,7 +632,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		Map<String, Object> attrs = new HashMap<String, Object>();
 		attrs.put(Provisioning.A_zimbraContactMaxNumEntries, Integer.toString(2));
 		prov.modifyAttrs(account1, attrs);
-		List<Contact> contactList = mbox.createAutoContact(null, addrs);
+		List<Contact> contactList = new MailboxContact(mbox).createAutoContact(null, addrs);
 		assertEquals(2, contactList.size());
 
 		attrs.put(Provisioning.A_zimbraContactMaxNumEntries, Integer.toString(10));
@@ -641,7 +641,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		addrs.add(new InternetAddress("user2@email.com"));
 		addrs.add(new InternetAddress("user3@email.com"));
 		addrs.add(new InternetAddress("user4@email.com"));
-		contactList = mbox.createAutoContact(null, addrs);
+		contactList = new MailboxContact(mbox).createAutoContact(null, addrs);
 		assertEquals(3, contactList.size());
 	}
 
@@ -654,7 +654,7 @@ public final class MailboxTest extends MailboxTestSuite {
 
 		Collection<InternetAddress> addrs = new ArrayList<InternetAddress>();
 		addrs.add(new InternetAddress("\"First Last\" <user@email.com>"));
-		List<Contact> contactList = mbox.createAutoContact(null, addrs);
+		List<Contact> contactList = new MailboxContact(mbox).createAutoContact(null, addrs);
 		Contact contact = contactList.get(0);
 		assertEquals("First", contact.get("firstName"));
 		assertEquals("Last", contact.get("lastName"));
@@ -663,7 +663,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		addrs.add(new InternetAddress("\"Last First\" <user@email.com>"));
 		account1.setPrefLocale("ja");
 		;
-		contactList = mbox.createAutoContact(new OperationContext(account1), addrs);
+		contactList = new MailboxContact(mbox).createAutoContact(new OperationContext(account1), addrs);
 		contact = contactList.get(0);
 		assertEquals("First", contact.get("firstName"));
 		assertEquals("Last", contact.get("lastName"));
@@ -723,10 +723,10 @@ public final class MailboxTest extends MailboxTestSuite {
 		Map<String, Object> fields = new HashMap<String, Object>();
 		fields.put(ContactConstants.A_firstName, "First1");
 		fields.put(ContactConstants.A_lastName, "Last1");
-		mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+		new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 		fields.put(ContactConstants.A_firstName, "First2");
 		fields.put(ContactConstants.A_lastName, "Last2");
-		mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+		new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		Set<Integer> folderIds = new HashSet<Integer>();
 		folderIds.add(Mailbox.ID_FOLDER_CONTACTS);

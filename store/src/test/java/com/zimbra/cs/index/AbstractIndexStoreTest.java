@@ -20,6 +20,7 @@ import com.zimbra.cs.index.ZimbraIndexReader.TermFieldEnumeration;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mime.ParsedContact;
 import java.io.File;
@@ -668,7 +669,7 @@ public abstract class AbstractIndexStoreTest extends MailboxTestSuite {
 	private Contact createContact(Mailbox mbox, String email)
 			throws ServiceException {
 		Folder folder = mbox.getFolderById(null, Mailbox.ID_FOLDER_CONTACTS);
-		return mbox.createContact(null, new ParsedContact(
+		return new MailboxContact(mbox).createContact(null, new ParsedContact(
 				Collections.singletonMap(ContactConstants.A_email, email)), folder.getId(), null);
 	}
 
@@ -680,7 +681,7 @@ public abstract class AbstractIndexStoreTest extends MailboxTestSuite {
 				ContactConstants.A_firstName, firstName,
 				ContactConstants.A_lastName, lastName,
 				ContactConstants.A_email, email);
-		return mbox.createContact(null, new ParsedContact(fields), folder.getId(), null);
+		return new MailboxContact(mbox).createContact(null, new ParsedContact(fields), folder.getId(), null);
 	}
 
 	private Contact createContact(Mailbox mbox, String firstName, String lastName, String email,
@@ -693,7 +694,7 @@ public abstract class AbstractIndexStoreTest extends MailboxTestSuite {
 				ContactConstants.A_lastName, lastName,
 				ContactConstants.A_jobTitle, jobTitle,
 				ContactConstants.A_email, email);
-		return mbox.createContact(null, new ParsedContact(fields), folder.getId(), null);
+		return new MailboxContact(mbox).createContact(null, new ParsedContact(fields), folder.getId(), null);
 	}
 
 	private static String getBlobIdForResultDoc(ZimbraIndexSearcher searcher, ZimbraTopDocs result,

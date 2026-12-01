@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
@@ -132,7 +133,7 @@ public class SyncTest extends MailboxTestSuite {
         new ParsedContact(
             ImmutableMap.of(
                 ContactConstants.A_firstName, "Bob", ContactConstants.A_lastName, "Smith"));
-    mbox.createContact(null, pc, Mailbox.ID_FOLDER_CONTACTS, new String[] {"bar"}).getId();
+    new MailboxContact(mbox).createContact(null, pc, Mailbox.ID_FOLDER_CONTACTS, new String[] {"bar"}).getId();
     int tagId = mbox.createTag(null, "foo", new Color((byte) 4)).getId();
 
     Element request = new Element.XMLElement(MailConstants.SYNC_REQUEST);

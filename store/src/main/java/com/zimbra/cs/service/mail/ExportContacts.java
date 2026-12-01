@@ -15,6 +15,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.formatter.ContactCSV;
 import com.zimbra.cs.service.util.ItemId;
@@ -66,7 +67,7 @@ public final class ExportContacts extends MailDocumentHandler  {
         if ((separator != null) && (separator.length() > 0))
             sepChar = separator.charAt(0);
 
-        List<Contact> contacts = mbox.getContactList(
+        List<Contact> contacts = new MailboxContact(mbox).getContactList(
                 octxt, iidFolder != null ? iidFolder.getId() : -1);
 
         StringBuilder sb = new StringBuilder();

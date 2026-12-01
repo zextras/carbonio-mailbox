@@ -34,7 +34,6 @@ import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.mailbox.ZimbraQueryHitResults;
 import com.zimbra.common.mailbox.ZimbraSearchParams;
-import com.zimbra.common.mime.InternetAddress;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ByteUtil;
@@ -87,14 +86,11 @@ import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
-import com.zimbra.cs.mime.ParsedAddress;
-import com.zimbra.cs.mime.ParsedContact;
 import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.cs.pop3.Pop3Message;
 import com.zimbra.cs.redolog.op.AlterItemTag;
 import com.zimbra.cs.redolog.op.ColorItem;
 import com.zimbra.cs.redolog.op.CopyItem;
-import com.zimbra.cs.redolog.op.CreateContact;
 import com.zimbra.cs.redolog.op.CreateFolder;
 import com.zimbra.cs.redolog.op.CreateFolderPath;
 import com.zimbra.cs.redolog.op.CreateMailbox;
@@ -110,7 +106,6 @@ import com.zimbra.cs.redolog.op.DeleteMailbox;
 import com.zimbra.cs.redolog.op.GrantAccess;
 import com.zimbra.cs.redolog.op.ImapCopyItem;
 import com.zimbra.cs.redolog.op.LockItem;
-import com.zimbra.cs.redolog.op.ModifyContact;
 import com.zimbra.cs.redolog.op.ModifySavedSearch;
 import com.zimbra.cs.redolog.op.MoveItem;
 import com.zimbra.cs.redolog.op.PurgeImapDeleted;
@@ -152,7 +147,6 @@ import com.zimbra.cs.session.SoapSession;
 import com.zimbra.cs.stats.ZimbraPerf;
 import com.zimbra.cs.store.Blob;
 import com.zimbra.cs.store.MailboxBlob;
-import com.zimbra.cs.store.StagedBlob;
 import com.zimbra.cs.store.StoreManager;
 import com.zimbra.cs.store.StoreManager.StoreFeature;
 import com.zimbra.cs.util.SpoolingCache;
@@ -161,7 +155,6 @@ import com.zimbra.soap.admin.type.DataSourceType;
 import com.zimbra.soap.mail.type.Policy;
 import com.zimbra.soap.mail.type.RetentionPolicy;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -185,7 +178,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
-import javax.mail.Address;
 
 /**
  * @since Jun 13, 2004
@@ -4508,26 +4500,8 @@ public class Mailbox implements MailboxStore {
     return (Mountpoint) getItemById(octxt, mptId, MailItem.Type.MOUNTPOINT);
   }
 
-  public Contact getContactById(OperationContext octxt, int id) throws ServiceException {
-    return (Contact) getItemById(octxt, id, MailItem.Type.CONTACT);
-  }
-
   Contact getContactById(int id) throws ServiceException {
     return (Contact) getItemById(id, MailItem.Type.CONTACT);
-  }
-
-  public List<Contact> getContactList(OperationContext octxt, int folderId)
-      throws ServiceException {
-    return getContactList(octxt, folderId, SortBy.NONE);
-  }
-
-  public List<Contact> getContactList(OperationContext octxt, int folderId, SortBy sort)
-      throws ServiceException {
-    List<Contact> contacts = new ArrayList<>();
-    for (MailItem item : getItemList(octxt, MailItem.Type.CONTACT, folderId, sort)) {
-      contacts.add((Contact) item);
-    }
-    return contacts;
   }
 
   Message getMessageById(int id) throws ServiceException {
@@ -6005,180 +5979,6 @@ public class Mailbox implements MailboxStore {
       // no conflict, so just create the new tag as requested
       return Tag.create(this, getNextItemId(tagId), name, color, listed);
     }
-  }
-
-  public Contact createContact(
-      OperationContext octxt, ParsedContact pc, int folderId, String[] tags)
-      throws ServiceException {
-    StoreManager sm = StoreManager.getInstance();
-    StagedBlob staged = null;
-    if (pc.hasAttachment()) {
-      // write the contact content directly to the mailbox's blob staging area
-      InputStream is = null;
-      try {
-        staged = sm.stage(is = pc.getContentStream(), (int) pc.getSize(), this);
-      } catch (IOException ioe) {
-        throw ServiceException.FAILURE("could not save contact blob", ioe);
-      } finally {
-        ByteUtil.closeStream(is);
-      }
-    }
-
-    CreateContact redoRecorder = new CreateContact(mId, folderId, pc, tags);
-
-    boolean success = false;
-    try {
-      beginTransaction("createContact", octxt, redoRecorder);
-      CreateContact redoPlayer = (CreateContact) currentChange().getRedoPlayer();
-      boolean isRedo = redoPlayer != null;
-
-      Tag.NormalizedTags ntags = new Tag.NormalizedTags(this, tags);
-
-      int contactId = getNextItemId(isRedo ? redoPlayer.getContactId() : ID_AUTO_INCREMENT);
-
-      MailboxBlob mblob = null;
-      if (pc.hasAttachment()) {
-        try {
-          mblob = sm.renameTo(staged, this, contactId, getOperationChangeID());
-          markOtherItemDirty(mblob);
-        } catch (IOException ioe) {
-          throw ServiceException.FAILURE("could not save contact blob", ioe);
-        }
-      }
-
-      int flags = 0;
-      Contact con =
-          Contact.create(contactId, getFolderById(folderId), mblob, pc, flags, ntags, null);
-      redoRecorder.setContactId(contactId);
-
-      index.add(con);
-
-      success = true;
-      return con;
-    } finally {
-      endTransaction(success);
-      sm.quietDelete(staged);
-    }
-  }
-
-  public void modifyContact(OperationContext octxt, int contactId, ParsedContact pc)
-      throws ServiceException {
-    StoreManager sm = StoreManager.getInstance();
-    StagedBlob staged = null;
-    if (pc.hasAttachment()) {
-      // write the contact content directly to the mailbox's blob staging area
-      InputStream is = null;
-      try {
-        staged = sm.stage(is = pc.getContentStream(), pc.getSize(), this);
-      } catch (IOException ioe) {
-        throw ServiceException.FAILURE("could not save contact blob", ioe);
-      } finally {
-        ByteUtil.closeStream(is);
-      }
-    }
-
-    ModifyContact redoRecorder = new ModifyContact(mId, contactId, pc);
-    boolean success = false;
-    try {
-      beginTransaction("modifyContact", octxt, redoRecorder);
-      Contact con = getContactById(contactId);
-      if (!checkItemChangeID(con)) {
-        throw MailServiceException.MODIFY_CONFLICT();
-      }
-
-      try {
-        // setContent() calls reanalyze(), which also updates the contact fields even when there is
-        // no blob
-        con.setContent(staged, pc);
-      } catch (IOException ioe) {
-        throw ServiceException.FAILURE("could not save contact blob", ioe);
-      }
-
-      index.add(con);
-      success = true;
-    } finally {
-      endTransaction(success);
-      sm.quietDelete(staged);
-    }
-  }
-
-  /**
-   * Creates new contacts in AUTO_CONTACTS folder. Note: Its upto the caller to check whether the
-   * email addresses in the list pre-exist.
-   *
-   * @param octxt operation context
-   * @param addrs email addresses
-   * @return newly created contacts
-   */
-  public List<Contact> createAutoContact(OperationContext octxt, Collection<InternetAddress> addrs)
-      throws IOException {
-    if (addrs.isEmpty()) {
-      return Collections.emptyList();
-    }
-    List<Contact> result = new ArrayList<>(addrs.size());
-    String locale =
-        octxt != null && octxt.getAuthenticatedUser() != null
-            ? octxt.getAuthenticatedUser().getPrefLocale()
-            : null;
-    boolean nameFormatLastFirst = false;
-    if ("ja".equals(locale)) {
-      nameFormatLastFirst = true;
-    }
-    for (InternetAddress addr : addrs) {
-      ZimbraLog.mailbox.debug("Auto-adding new contact addr=%s", addr);
-      try {
-        result.add(
-            createContact(
-                octxt,
-                new ParsedContact(new ParsedAddress(addr, nameFormatLastFirst).getAttributes()),
-                Mailbox.ID_FOLDER_AUTO_CONTACTS,
-                null));
-      } catch (ServiceException e) {
-        if (e.getCode().equals(MailServiceException.TOO_MANY_CONTACTS)) {
-          ZimbraLog.mailbox.warn(
-              "Aborting contact addition, " + "Failed to auto-add contact addr=%s", addr, e);
-          return result;
-        }
-        ZimbraLog.mailbox.warn("Failed to auto-add contact addr=%s", addr, e);
-      }
-    }
-    return result;
-  }
-
-  /**
-   * Returns a list of contacts don't exist in any contacts folders.
-   *
-   * @param addrs email addresses
-   * @return addresses doesn't exist
-   */
-  public Collection<Address> newContactAddrs(Collection<Address> addrs, String sender_domain) {
-    if (addrs.isEmpty()) {
-      return Collections.emptySet();
-    }
-    if (lock.isWriteLockedByCurrentThread()) { // TODO can't search while holding the mailbox lock
-      ZimbraLog.mailbox.warn("Unable to auto-add contact while holding Mailbox lock");
-      return Collections.emptySet();
-    }
-    Set<Address> newAddrs = new HashSet<>();
-    for (Address addr : addrs) {
-      if (addr instanceof javax.mail.internet.InternetAddress) {
-        javax.mail.internet.InternetAddress iaddr = (javax.mail.internet.InternetAddress) addr;
-        try {
-          if (!Strings.isNullOrEmpty(iaddr.getAddress())
-              && !iaddr.getAddress().contains(sender_domain)
-              && !index.existsInContacts(
-                  Collections.singleton(
-                      new com.zimbra.common.mime.InternetAddress(
-                          iaddr.getPersonal(), iaddr.getAddress())))) {
-            newAddrs.add(addr);
-          }
-        } catch (IOException e) {
-          // bug 86938: a corrupt index should not interrupt message delivery
-          ZimbraLog.search.error("error searching index for contacts");
-        }
-      }
-    }
-    return newAddrs;
   }
 
   @Deprecated

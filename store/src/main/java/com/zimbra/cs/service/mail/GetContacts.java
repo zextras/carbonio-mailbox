@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.ContactGroup;
 import com.zimbra.cs.mailbox.ContactMemberOfMap;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -162,7 +163,7 @@ public final class GetContacts extends MailDocumentHandler  {
             if (local.size() > 0) {
                 boolean migrateDlist = CreateContact.needToMigrateDlist(zsc);
                 for (int id : local) {
-                    Contact con = mbox.getContactById(octxt, id);
+                    Contact con = new MailboxContact(mbox).getContactById(octxt, id);
                     if (con != null && (folderId == ALL_FOLDERS || folderId == con.getFolderId())) {
                         ContactGroup contactGroup = null;
                         String migratedDlist = null;
@@ -186,7 +187,7 @@ public final class GetContacts extends MailDocumentHandler  {
                 }
             }
         } else {
-            for (Contact con : mbox.getContactList(octxt, folderId, sort)) {
+            for (Contact con : new MailboxContact(mbox).getContactList(octxt, folderId, sort)) {
                 if (con != null) {
                     ToXML.encodeContact(response, ifmt, octxt, con, null, null,
                             false /* summary */, attrs, fields, null, returnHiddenAttrs, maxMembers, returnCertInfo,

@@ -14,6 +14,7 @@ import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
 import com.zimbra.cs.service.util.ItemId;
@@ -68,7 +69,7 @@ public class ContactActionHelper extends ItemActionHelper {
             }
             if (mParsedContact != null) {
                 for (int id : itemIds) {
-                    getMailbox().modifyContact(getOpCtxt(), id, mParsedContact);
+                    new MailboxContact(getMailbox()).modifyContact(getOpCtxt(), id, mParsedContact);
                 }
             }
             break;

@@ -43,6 +43,7 @@ import com.zimbra.cs.mailbox.MailServiceException.ExportPeriodTooLongException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxMaintenance;
 import com.zimbra.cs.mailbox.MailboxManager;
@@ -1433,7 +1434,7 @@ public abstract class ArchiveFormatter extends Formatter {
                 } else {
                   oldItem = oldContact;
                   if (r == Resolve.Modify) {
-                    mbox.modifyContact(
+                    new MailboxContact(mbox).modifyContact(
                         octxt,
                         oldItem.getId(),
                         new ParsedContact(ct.getFields(), readArchiveEntry(ais, aie)));
@@ -1444,7 +1445,7 @@ public abstract class ArchiveFormatter extends Formatter {
           }
           if (oldItem == null) {
             newItem =
-                mbox.createContact(
+                new MailboxContact(mbox).createContact(
                     octxt,
                     new ParsedContact(ct.getFields(), readArchiveEntry(ais, aie)),
                     fldr.getId(),
@@ -1696,7 +1697,7 @@ public abstract class ArchiveFormatter extends Formatter {
     List<Contact> contactList = contacts.get(folderId);
     if (contactList == null) {
       try {
-        contactList = mbox.getContactList(octxt, folderId);
+        contactList = new MailboxContact(mbox).getContactList(octxt, folderId);
         contacts.put(folderId, contactList);
       } catch (ServiceException e) {
         ZimbraLog.mailbox.info("unable to get contact list for mailbox %s", mbox.getId());
@@ -1812,7 +1813,7 @@ public abstract class ArchiveFormatter extends Formatter {
             }
             for (VCard vcf : cards) {
               if (vcf.fields.isEmpty()) continue;
-              mbox.createContact(oc, vcf.asParsedContact(), fldr.getId(), null);
+              new MailboxContact(mbox).createContact(oc, vcf.asParsedContact(), fldr.getId(), null);
             }
           }
           break;

@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.Contact.Attachment;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.mime.ParsedContact;
@@ -54,7 +55,7 @@ public class ModifyContact extends MailDocumentHandler  {
         ItemId iid = new ItemId(cn.getAttribute(MailConstants.A_ID), zsc);
         String tagsAttr = cn.getAttribute(MailConstants.A_TAG_NAMES, null);
 
-        Contact contact = mbox.getContactById(octxt, iid.getId());
+        Contact contact = new MailboxContact(mbox).getContactById(octxt, iid.getId());
 
         ParsedContact pc;
         if (replace) {
@@ -68,7 +69,7 @@ public class ModifyContact extends MailDocumentHandler  {
             CreateContact.migrateFromDlist(pc);
         }
 
-        mbox.modifyContact(octxt, iid.getId(), pc);
+        new MailboxContact(mbox).modifyContact(octxt, iid.getId(), pc);
         if (tagsAttr != null) {
             String[] tags =  TagUtil.decodeTags(tagsAttr);
             if (tags != null) {
@@ -76,7 +77,7 @@ public class ModifyContact extends MailDocumentHandler  {
             }
         }
 
-        Contact con = mbox.getContactById(octxt, iid.getId());
+        Contact con = new MailboxContact(mbox).getContactById(octxt, iid.getId());
         return makeResponse(zsc, octxt, con, verbose, wantImapUid, wantModSeq);
     }
 

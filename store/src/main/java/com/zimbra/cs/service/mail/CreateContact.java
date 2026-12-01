@@ -47,6 +47,7 @@ import com.zimbra.cs.mailbox.ContactGroup.Member;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -445,7 +446,7 @@ public class CreateContact extends MailDocumentHandler  {
         mbox.lock.lock();
         try {
             for (ParsedContact pc : list) {
-                toRet.add(mbox.createContact(oc, pc, iidFolder.getId(), tags));
+                toRet.add(new MailboxContact(mbox).createContact(oc, pc, iidFolder.getId(), tags));
             }
         } finally {
             mbox.lock.release();

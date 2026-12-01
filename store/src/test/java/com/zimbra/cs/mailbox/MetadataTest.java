@@ -52,7 +52,7 @@ public class MetadataTest extends MailboxTestSuite {
     fields.put(ContactConstants.A_firstName, f1);
     fields.put(ContactConstants.A_lastName, l1);
     Contact contact =
-        mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+        new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
     assertEquals(f1, contact.get(ContactConstants.A_firstName));
     assertEquals(l1, contact.get(ContactConstants.A_lastName));
