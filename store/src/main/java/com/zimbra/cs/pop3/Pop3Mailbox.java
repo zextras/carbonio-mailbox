@@ -30,6 +30,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 
@@ -253,7 +254,7 @@ final class Pop3Mailbox {
         if (read) {
             flags &= ~Flag.BITMASK_UNREAD; // unset UNREAD
         }
-        mbox.setTags(opContext, msgId, MailItem.Type.MESSAGE, flags, MailItem.TAG_UNCHANGED);
+        new MailboxTags(mbox).setTags(opContext, msgId, MailItem.Type.MESSAGE, flags, MailItem.TAG_UNCHANGED);
     }
 
 }

@@ -29,6 +29,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.MetadataList;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -57,7 +58,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public ImapFlag getTagByName(String tag) throws ServiceException {
-        return new ImapFlag(mailbox.getTagByName(null, tag));
+        return new ImapFlag(new MailboxTags(mailbox).getTagByName(null, tag));
     }
 
     @Override

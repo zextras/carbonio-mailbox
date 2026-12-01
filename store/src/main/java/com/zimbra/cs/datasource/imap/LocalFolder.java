@@ -17,6 +17,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.imap.Flags;
 import com.zimbra.cs.mailclient.imap.ListData;
@@ -93,11 +94,11 @@ final class LocalFolder {
     }
 
     public void alterTag(Flag.FlagInfo finfo, boolean value) throws ServiceException {
-        mbox.alterTag(null, getFolder().getId(), MailItem.Type.FOLDER, finfo, value, null);
+        new MailboxTags(mbox).alterTag(null, getFolder().getId(), MailItem.Type.FOLDER, finfo, value, null);
     }
 
     public void setMessageFlags(int id, int flagMask) throws ServiceException {
-        mbox.setTags(null, id, MailItem.Type.MESSAGE, flagMask, MailItem.TAG_UNCHANGED);
+        new MailboxTags(mbox).setTags(null, id, MailItem.Type.MESSAGE, flagMask, MailItem.TAG_UNCHANGED);
     }
 
     public boolean exists() throws ServiceException {

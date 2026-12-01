@@ -44,6 +44,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
@@ -251,7 +252,7 @@ public interface CalendarObject {
         if (Provisioning.getInstance().getAccountByMailbox(mbox).isPrefDeleteInviteOnReply()) {
           super.delete(ctxt);
         } else {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               ctxt.getOperationContext(),
               mId,
               MailItem.Type.MESSAGE,

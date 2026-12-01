@@ -38,6 +38,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -1251,7 +1252,7 @@ public class SoapSession extends Session {
     ToXML.encodeMailbox(eRefresh, octxt, mbox);
 
     // dump all tags under a single <tags> parent
-    List<Tag> tags = mbox.getTagList(octxt);
+    List<Tag> tags = new MailboxTags(mbox).getTagList(octxt);
     if (tags != null && tags.size() > 0) {
       Element eTags = eRefresh.addUniqueElement(ZimbraNamespace.E_TAGS);
       for (Tag tag : tags) {

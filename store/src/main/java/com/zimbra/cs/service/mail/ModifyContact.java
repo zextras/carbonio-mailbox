@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Contact.Attachment;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.mime.ParsedContact;
@@ -73,7 +74,7 @@ public class ModifyContact extends MailDocumentHandler  {
         if (tagsAttr != null) {
             String[] tags =  TagUtil.decodeTags(tagsAttr);
             if (tags != null) {
-                mbox.setTags(octxt, iid.getId(), MailItem.Type.CONTACT, MailItem.FLAG_UNCHANGED, tags);
+                new MailboxTags(mbox).setTags(octxt, iid.getId(), MailItem.Type.CONTACT, MailItem.FLAG_UNCHANGED, tags);
             }
         }
 

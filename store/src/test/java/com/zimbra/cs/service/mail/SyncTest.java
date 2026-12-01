@@ -30,6 +30,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -134,7 +135,7 @@ public class SyncTest extends MailboxTestSuite {
             ImmutableMap.of(
                 ContactConstants.A_firstName, "Bob", ContactConstants.A_lastName, "Smith"));
     new MailboxContact(mbox).createContact(null, pc, Mailbox.ID_FOLDER_CONTACTS, new String[] {"bar"}).getId();
-    int tagId = mbox.createTag(null, "foo", new Color((byte) 4)).getId();
+    int tagId = new MailboxTags(mbox).createTag(null, "foo", new Color((byte) 4)).getId();
 
     Element request = new Element.XMLElement(MailConstants.SYNC_REQUEST);
 
@@ -719,7 +720,7 @@ public class SyncTest extends MailboxTestSuite {
     mbox.move(null, msgId1, Type.MESSAGE, 5);
     mbox.move(null, msgId2, Type.MESSAGE, 5);
     mbox.delete(null, msgId3, Type.MESSAGE);
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null,
         new int[] {msgId5, msgId6, msgId4},
         MailItem.Type.MESSAGE,
@@ -813,7 +814,7 @@ public class SyncTest extends MailboxTestSuite {
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId9}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
     mbox.delete(null, msgId6, Type.MESSAGE);
     itemsAddedOrModified.add(msgId7);
@@ -868,7 +869,7 @@ public class SyncTest extends MailboxTestSuite {
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId9}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
     mbox.delete(null, msgId9, Type.MESSAGE);
     itemsAddedOrModified.add(msgId10);
@@ -911,7 +912,7 @@ public class SyncTest extends MailboxTestSuite {
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId11}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
     mbox.delete(null, msgId10, Type.MESSAGE);
     itemsAddedOrModified.add(msgId13);

@@ -12,6 +12,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.soap.mail.type.Policy;
 import com.zimbra.soap.mail.type.RetentionPolicy;
@@ -55,7 +56,7 @@ public class SetRetentionPolicyTest extends MailboxTestSuite {
         MailboxManager.getInstance().getMailboxByAccount(createAccount().create());
 
     // Create folder.
-    Tag tag = mbox.createTag(null, "tag", (byte) 0);
+    Tag tag = new MailboxTags(mbox).createTag(null, "tag", (byte) 0);
     assertEquals(0, tag.getRetentionPolicy().getPurgePolicy().size());
 
     // Create RedoableOp.
@@ -70,7 +71,7 @@ public class SetRetentionPolicyTest extends MailboxTestSuite {
     redoPlayer.testDeserialize(data);
     redoPlayer.redo();
 
-    tag = mbox.getTagById(null, tag.getId());
+    tag = new MailboxTags(mbox).getTagById(null, tag.getId());
     assertEquals(1, tag.getRetentionPolicy().getPurgePolicy().size());
     assertEquals("45m", tag.getRetentionPolicy().getPurgePolicy().get(0).getLifetime());
   }

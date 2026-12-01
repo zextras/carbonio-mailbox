@@ -26,6 +26,7 @@ import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Tag;
@@ -405,8 +406,8 @@ public class ItemActionTest extends MailboxTestSuite {
     assertEquals(Flag.BITMASK_UNREAD, item.getFlagBitmask(), "Verifying Unread flag is set.");
 
     // add 2 tags
-    mbox.alterTag(null, msgId, MailItem.Type.MESSAGE, tag1, true, null);
-    mbox.alterTag(null, msgId, MailItem.Type.MESSAGE, tag2, true, null);
+    new MailboxTags(mbox).alterTag(null, msgId, MailItem.Type.MESSAGE, tag1, true, null);
+    new MailboxTags(mbox).alterTag(null, msgId, MailItem.Type.MESSAGE, tag2, true, null);
 
     Element request = new Element.XMLElement(MailConstants.ITEM_ACTION_REQUEST);
     Element action = request.addElement(MailConstants.E_ACTION);
@@ -420,16 +421,16 @@ public class ItemActionTest extends MailboxTestSuite {
         item.getFlagBitmask(),
         "Verifying unread flag is set after tag deletion");
 
-    Tag tag = mbox.getTagByName(null, tag1);
+    Tag tag = new MailboxTags(mbox).getTagByName(null, tag1);
     assertEquals(0, tag.getSize(), tag1 + " (tag messages)");
 
-    tag = mbox.getTagByName(null, tag2);
+    tag = new MailboxTags(mbox).getTagByName(null, tag2);
     assertEquals(0, tag.getSize(), tag1 + " (tag messages)");
   }
 
   private static void setFlag(Mailbox mbox, int msgId) throws ServiceException {
     MailItem item = mbox.getItemById(null, msgId, MailItem.Type.UNKNOWN);
     int flags = item.getFlagBitmask() | Flag.FlagInfo.UNREAD.toBitmask();
-    mbox.setTags(null, msgId, item.getType(), flags, null, null);
+    new MailboxTags(mbox).setTags(null, msgId, item.getType(), flags, null, null);
   }
 }

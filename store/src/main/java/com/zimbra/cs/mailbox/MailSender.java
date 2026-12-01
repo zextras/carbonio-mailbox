@@ -1359,7 +1359,7 @@ public class MailSender {
       if (target instanceof Mailbox) {
         Mailbox mbox = (Mailbox) target;
         if (MSGTYPE_REPLY.equals(mReplyType)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               octxt,
               mOriginalMessageId.getId(),
               MailItem.Type.MESSAGE,
@@ -1367,7 +1367,7 @@ public class MailSender {
               true,
               null);
         } else if (MSGTYPE_FORWARD.equals(mReplyType)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               octxt,
               mOriginalMessageId.getId(),
               MailItem.Type.MESSAGE,

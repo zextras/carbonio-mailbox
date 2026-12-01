@@ -78,14 +78,12 @@ import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.MailboxListener.ChangeNotification;
-import com.zimbra.cs.mailbox.Tag.NormalizedTags;
 import com.zimbra.cs.mailbox.acl.EffectiveACLCache;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.cache.CalendarCacheManager;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.mime.ParsedMessage;
-import com.zimbra.cs.redolog.op.AlterItemTag;
 import com.zimbra.cs.redolog.op.ColorItem;
 import com.zimbra.cs.redolog.op.CopyItem;
 import com.zimbra.cs.redolog.op.CreateFolder;
@@ -94,7 +92,6 @@ import com.zimbra.cs.redolog.op.CreateMailbox;
 import com.zimbra.cs.redolog.op.CreateMessage;
 import com.zimbra.cs.redolog.op.CreateMountpoint;
 import com.zimbra.cs.redolog.op.CreateSavedSearch;
-import com.zimbra.cs.redolog.op.CreateTag;
 import com.zimbra.cs.redolog.op.DateItem;
 import com.zimbra.cs.redolog.op.DeleteConfig;
 import com.zimbra.cs.redolog.op.DeleteItem;
@@ -119,7 +116,6 @@ import com.zimbra.cs.redolog.op.SetCustomData;
 import com.zimbra.cs.redolog.op.SetFolderDefaultView;
 import com.zimbra.cs.redolog.op.SetFolderUrl;
 import com.zimbra.cs.redolog.op.SetImapUid;
-import com.zimbra.cs.redolog.op.SetItemTags;
 import com.zimbra.cs.redolog.op.SetPermissions;
 import com.zimbra.cs.redolog.op.SetRetentionPolicy;
 import com.zimbra.cs.redolog.op.SetSubscriptionData;
@@ -3501,7 +3497,7 @@ public class Mailbox implements MailboxStore {
 
       MailItem item;
       if (folderId == ID_FOLDER_TAGS) {
-        item = getTagByName(octxt, name);
+        item = new MailboxTags(this).getTagByName(octxt, name);
       } else {
         // check for the specified item -- folder
         item = parent.findSubfolder(name);
@@ -4007,49 +4003,8 @@ public class Mailbox implements MailboxStore {
     return flag;
   }
 
-  public Tag getTagById(OperationContext octxt, int id) throws ServiceException {
-    return (Tag) getItemById(octxt, id, MailItem.Type.TAG);
-  }
-
   Tag getTagById(int id) throws ServiceException {
     return (Tag) getItemById(id, MailItem.Type.TAG);
-  }
-
-  public List<Tag> getTagList(OperationContext octxt) throws ServiceException {
-    List<Tag> tags = new ArrayList<>();
-    for (MailItem item : getItemList(octxt, MailItem.Type.TAG)) {
-      tags.add((Tag) item);
-    }
-    return tags;
-  }
-
-  /**
-   * Returns the tag with the given name.
-   *
-   * @throws ServiceException
-   *     <ul>
-   *       <li>{@link ServiceException#INVALID_REQUEST} if the name is null or empty
-   *       <li>{@link MailServiceException#NO_SUCH_TAG} if the tag does not exist
-   *     </ul>
-   */
-  public Tag getTagByName(OperationContext octxt, String name) throws ServiceException {
-    if (Strings.isNullOrEmpty(name)) {
-      throw ServiceException.INVALID_REQUEST("tag name may not be null", null);
-    }
-
-    boolean success = false;
-    try {
-      beginReadTransaction("getTagByName", octxt);
-      if (!hasFullAccess()) {
-        throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
-      }
-
-      Tag tag = checkAccess(getTagByName(name));
-      success = true;
-      return tag;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   Tag getTagByName(String name) throws ServiceException {
@@ -4702,7 +4657,7 @@ public class Mailbox implements MailboxStore {
 
   @Override
   public void flagFolderAsSubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    alterTag(
+    new MailboxTags(this).alterTag(
         (OperationContext) ctxt,
         ((Folder) folder).getId(),
         MailItem.Type.FOLDER,
@@ -4713,7 +4668,7 @@ public class Mailbox implements MailboxStore {
 
   @Override
   public void flagFolderAsUnsubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    alterTag(
+    new MailboxTags(this).alterTag(
         (OperationContext) ctxt,
         ((Folder) folder).getId(),
         MailItem.Type.FOLDER,
@@ -4725,7 +4680,7 @@ public class Mailbox implements MailboxStore {
   @Override
   public void flagItemAsRead(OpContext octxt, ItemIdentifier itemId, MailItemType type)
       throws ServiceException {
-    alterTag(
+    new MailboxTags(this).alterTag(
         OperationContext.asOperationContext(octxt),
         itemId.id,
         MailItem.Type.fromCommon(type),
@@ -4734,55 +4689,11 @@ public class Mailbox implements MailboxStore {
         null);
   }
 
-  public void alterTag(
-      OperationContext octxt,
-      int itemId,
-      MailItem.Type type,
-      Flag.FlagInfo finfo,
-      boolean addTag,
-      TargetConstraint tcon)
-      throws ServiceException {
-    alterTag(octxt, new int[] {itemId}, type, finfo, addTag, tcon);
-  }
-
-  public void alterTag(
-      OperationContext octxt,
-      int[] itemIds,
-      MailItem.Type type,
-      Flag.FlagInfo finfo,
-      boolean addTag,
-      TargetConstraint tcon)
-      throws ServiceException {
-    AlterItemTag redoRecorder = new AlterItemTag(mId, itemIds, type, finfo.flagName, addTag, tcon);
-
-    boolean success = false;
-    try {
-      beginTransaction("alterTag", octxt, redoRecorder);
-      setOperationTargetConstraint(tcon);
-
-      alterTag(itemIds, type, finfo.toFlag(this), addTag);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
-  public void alterTag(
-      OperationContext octxt,
-      int itemId,
-      MailItem.Type type,
-      String tagName,
-      boolean addTag,
-      TargetConstraint tcon)
-      throws ServiceException {
-    alterTag(octxt, new int[] {itemId}, type, tagName, addTag, tcon);
-  }
-
   @Override
   public void alterTag(
       OpContext octxt, Collection<ItemIdentifier> ids, String tagName, boolean addTag)
       throws ServiceException {
-      alterTag(
+      new MailboxTags(this).alterTag(
         OperationContext.asOperationContext(octxt),
           Ints.toArray(ItemIdentifier.toIds(ids)),
         MailItem.Type.UNKNOWN,
@@ -4791,154 +4702,19 @@ public class Mailbox implements MailboxStore {
         null);
   }
 
-  public void alterTag(
-      OperationContext octxt,
-      int[] itemIds,
-      MailItem.Type type,
-      String tagName,
-      boolean addTag,
-      TargetConstraint tcon)
-      throws ServiceException {
-    AlterItemTag redoRecorder = new AlterItemTag(mId, itemIds, type, tagName, addTag, tcon);
-
-    boolean success = false;
-    try {
-      beginTransaction("alterTag", octxt, redoRecorder);
-      setOperationTargetConstraint(tcon);
-
-      Tag tag;
-      try {
-        tag = getTagByName(tagName);
-      } catch (NoSuchItemException nsie) {
-        if (tagName.startsWith(Tag.FLAG_NAME_PREFIX)) {
-          throw nsie;
-        }
-        Tag.NormalizedTags ntags = new NormalizedTags(this, new String[] {tagName}, addTag, true);
-        if (ntags.getTags().length == 0) {
-          success = true;
-          return;
-        }
-        tag = getTagByName(ntags.getTags()[0]);
-      }
-
-      alterTag(itemIds, type, tag, addTag);
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
-  }
-
   // common code for the two AlterTag variants (Flag.FlagInfo vs. by tag name)
-  private void alterTag(int[] itemIds, MailItem.Type type, Tag tag, boolean addTag)
-      throws ServiceException {
-    MailItem[] items = getItemById(itemIds, type);
-    for (MailItem item : items) {
-      if (!(item instanceof Conversation)) {
-        if (!checkItemChangeID(item) && item instanceof Tag) {
-          throw MailServiceException.MODIFY_CONFLICT();
-        }
-      }
-    }
-
-    for (MailItem item : items) {
-      if (item == null) {
-        continue;
-      }
-
-      if (tag.getId() == Flag.ID_UNREAD) {
-        item.alterUnread(addTag);
-      } else {
-        item.alterTag(tag, addTag);
-      }
-    }
-  }
-
-  public void setTags(
-      OperationContext octxt, int itemId, MailItem.Type type, int flags, String[] tags)
-      throws ServiceException {
-    setTags(octxt, itemId, type, flags, tags, null);
-  }
-
-  public void setTags(
-      OperationContext octxt,
-      int itemId,
-      MailItem.Type type,
-      int flags,
-      String[] tags,
-      TargetConstraint tcon)
-      throws ServiceException {
-    setTags(octxt, new int[] {itemId}, type, flags, tags, tcon);
-  }
-
   @Override
   public void setTags(
       OpContext octxt, Collection<ItemIdentifier> itemIds, int flags, Collection<String> tags)
       throws ServiceException {
     List<Integer> ids = ItemIdentifier.toIds(itemIds);
-      setTags(
+      new MailboxTags(this).setTags(
         OperationContext.asOperationContext(octxt),
           Ints.toArray(ids),
         MailItem.Type.UNKNOWN,
         flags,
         tags.toArray(new String[0]),
         null);
-  }
-
-  public void setTags(
-      OperationContext octxt,
-      int[] itemIds,
-      MailItem.Type type,
-      int flags,
-      String[] tags,
-      TargetConstraint tcon)
-      throws ServiceException {
-    if (flags == MailItem.FLAG_UNCHANGED && tags == MailItem.TAG_UNCHANGED) {
-      return;
-    }
-
-    SetItemTags redoRecorder = new SetItemTags(mId, itemIds, type, flags, tags, tcon);
-
-    boolean success = false;
-    try {
-      beginTransaction("setTags", octxt, redoRecorder);
-      setOperationTargetConstraint(tcon);
-
-      MailItem[] items = getItemById(itemIds, type);
-      for (MailItem item : items) {
-        checkItemChangeID(item);
-      }
-      Flag unreadFlag = getFlagById(Flag.ID_UNREAD);
-
-      Tag.NormalizedTags ntags =
-          tags == MailItem.TAG_UNCHANGED ? null : new Tag.NormalizedTags(this, tags, true, true);
-
-      for (MailItem item : items) {
-        if (item == null) {
-          continue;
-        }
-        int iflags = flags;
-        Tag.NormalizedTags itags = ntags;
-        if ((iflags & MailItem.FLAG_UNCHANGED) != 0) {
-          iflags = item.getFlagBitmask();
-        }
-        if (itags == null) {
-          itags = new Tag.NormalizedTags(item.getTags());
-        }
-        // special-case "unread" -- it's passed in with the flags, but the server process it
-        // separately
-        boolean iunread = (iflags & Flag.BITMASK_UNREAD) > 0;
-        iflags &= ~Flag.BITMASK_UNREAD;
-
-        item.setTags(iflags, itags);
-        if (unreadFlag.canTag(item)) {
-          item.alterUnread(iunread);
-        }
-      }
-
-      success = true;
-    } finally {
-      endTransaction(success);
-    }
   }
 
   /** Recovers items from dumpster. */
@@ -5777,35 +5553,6 @@ public class Mailbox implements MailboxStore {
         return deleteFromDumpster(Ints.toArray(itemIds));
     } else {
       return 0;
-    }
-  }
-
-  public Tag createTag(OperationContext octxt, String name, byte color) throws ServiceException {
-    return createTag(octxt, name, new Color(color));
-  }
-
-  public Tag createTag(OperationContext octxt, String name, Color color) throws ServiceException {
-    name = StringUtil.stripControlCharacters(name);
-    if (Strings.isNullOrEmpty(name)) {
-      throw ServiceException.INVALID_REQUEST("tag must have a name", null);
-    }
-    CreateTag redoRecorder = new CreateTag(mId, name, color);
-
-    boolean success = false;
-    try {
-      beginTransaction("createTag", octxt, redoRecorder);
-      if (!hasFullAccess()) {
-        throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
-      }
-
-      CreateTag redoPlayer = (CreateTag) currentChange().getRedoPlayer();
-      int tagId = redoPlayer == null ? ID_AUTO_INCREMENT : redoPlayer.getTagId();
-      Tag tag = createTagInternal(tagId, name, color, true);
-      redoRecorder.setTagId(tag.getId());
-      success = true;
-      return tag;
-    } finally {
-      endTransaction(success);
     }
   }
 
@@ -7082,7 +6829,7 @@ public class Mailbox implements MailboxStore {
       }
 
       // Process any tags that have retention policy set.
-      for (Tag tag : getTagList(octxt)) {
+      for (Tag tag : new MailboxTags(this).getTagList(octxt)) {
         RetentionPolicy rp =
             RetentionPolicyManager.getInstance()
                 .getCompleteRetentionPolicy(acct, tag.getRetentionPolicy());

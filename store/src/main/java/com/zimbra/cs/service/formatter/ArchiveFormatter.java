@@ -47,6 +47,7 @@ import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxMaintenance;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Message.CalendarItemInfo;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -1629,12 +1630,12 @@ public abstract class ArchiveFormatter extends Formatter {
           Tag tag = (Tag) mi;
 
           try {
-            Tag oldTag = mbox.getTagByName(octxt, tag.getName());
+            Tag oldTag = new MailboxTags(mbox).getTagByName(octxt, tag.getName());
             oldItem = oldTag;
           } catch (Exception e) {
           }
           if (oldItem == null) {
-            newItem = mbox.createTag(octxt, tag.getName(), tag.getColor());
+            newItem = new MailboxTags(mbox).createTag(octxt, tag.getName(), tag.getColor());
           }
           break;
       }
@@ -1644,7 +1645,7 @@ public abstract class ArchiveFormatter extends Formatter {
           mbox.setColor(octxt, newItem.getId(), newItem.getType(), mi.getColor());
         }
         if (!id.flags.equals(newItem.getFlagString()) || !id.tagsEqual(newItem)) {
-          mbox.setTags(
+          new MailboxTags(mbox).setTags(
               octxt,
               newItem.getId(),
               newItem.getType(),
@@ -1657,7 +1658,7 @@ public abstract class ArchiveFormatter extends Formatter {
           mbox.setColor(octxt, oldItem.getId(), oldItem.getType(), mi.getColor());
         }
         if (!id.flags.equals(oldItem.getFlagString()) || !id.tagsEqual(oldItem)) {
-          mbox.setTags(
+          new MailboxTags(mbox).setTags(
               octxt,
               oldItem.getId(),
               oldItem.getType(),

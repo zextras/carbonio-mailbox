@@ -19,6 +19,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Flag.FlagInfo;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import org.apache.commons.lang3.ArrayUtils;
@@ -143,7 +144,7 @@ public class ImapFlagCache implements Iterable<ImapFlagCache.ImapFlag>, java.io.
     ImapFlagCache(Mailbox mbox, OperationContext octxt) throws ServiceException {
         this();
         try {
-            for (Tag ltag : mbox.getTagList(octxt)) {
+            for (Tag ltag : new MailboxTags(mbox).getTagList(octxt)) {
                 if (!(ltag instanceof Flag)) {
                     cache(new ImapFlag(ltag));
                 }

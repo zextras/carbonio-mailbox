@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.DeliveryContext;
@@ -132,7 +133,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         int flags = FilterUtil.getFlagBitmask(flagActions, msg.getFlagBitmask());
         if (!Sets.newHashSet(existingTags).equals(Sets.newHashSet(tags)) || msg.getFlagBitmask() != flags) {
             ZimbraLog.filter.info("Updating flags to %d, tags to %s on message %d.", flags, tags, msg.getId());
-            mailbox.setTags(octxt, msg.getId(), MailItem.Type.MESSAGE, flags, tags);
+            new MailboxTags(mailbox).setTags(octxt, msg.getId(), MailItem.Type.MESSAGE, flags, tags);
             filtered = true;
         }
     }
@@ -164,7 +165,7 @@ public final class ExistingMessageHandler implements FilterHandler {
             filed = true;
 
             // Apply flags and tags
-            mailbox.setTags(octxt, newMsg.getId(), MailItem.Type.MESSAGE,
+            new MailboxTags(mailbox).setTags(octxt, newMsg.getId(), MailItem.Type.MESSAGE,
                     FilterUtil.getFlagBitmask(flagActions, source.getFlagBitmask()),
                     FilterUtil.getTagsUnion(source.getTags(), tags));
             return new ItemId(mailbox, newMsg.getId());

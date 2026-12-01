@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.OperationContextData;
 import com.zimbra.cs.mailbox.Tag;
@@ -276,7 +277,7 @@ public class Sync extends MailDocumentHandler {
   private static void initialTagSync(
       Element f, OperationContext octxt, ItemIdFormatter ifmt, Mailbox mbox)
       throws ServiceException {
-    for (Tag tag : mbox.getTagList(octxt)) {
+    for (Tag tag : new MailboxTags(mbox).getTagList(octxt)) {
       if (tag != null && !(tag instanceof Flag)) {
         ToXML.encodeTag(f, ifmt, octxt, tag, Change.ALL_FIELDS);
       }

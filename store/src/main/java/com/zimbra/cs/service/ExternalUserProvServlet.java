@@ -41,6 +41,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.acl.AclPushSerializer;
 import com.zimbra.cs.service.util.JWEUtil;
@@ -519,7 +520,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
                   false);
           if (viewType == MailItem.Type.APPOINTMENT) {
             // make sure that the mountpoint is checked in the UI by default
-            granteeMbox.alterTag(
+            new MailboxTags(granteeMbox).alterTag(
                 null, mtpt.getId(), mtpt.getType(), Flag.FlagInfo.CHECKED, true, null);
           }
           viewTypes.add(viewType);

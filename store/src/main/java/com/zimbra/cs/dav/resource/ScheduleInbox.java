@@ -26,6 +26,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import java.io.IOException;
@@ -199,7 +200,7 @@ public class ScheduleInbox extends CalendarCollection {
       }
       if ((f.getFlagBitmask() & Flag.BITMASK_EXCLUDE_FREEBUSY) == 0) continue;
       ZimbraLog.dav.debug("clearing EXCLUDE_FREEBUSY for " + path);
-      mbox.alterTag(
+      new MailboxTags(mbox).alterTag(
           ctxt.getOperationContext(),
           f.getId(),
           MailItem.Type.FOLDER,
@@ -210,7 +211,7 @@ public class ScheduleInbox extends CalendarCollection {
     if (!folders.isEmpty()) {
       for (Folder f : folders.values()) {
         ZimbraLog.dav.debug("setting EXCLUDE_FREEBUSY for " + f.getPath());
-        mbox.alterTag(
+        new MailboxTags(mbox).alterTag(
             ctxt.getOperationContext(),
             f.getId(),
             MailItem.Type.FOLDER,

@@ -197,7 +197,7 @@ public final class MessageTest extends MailboxTestSuite {
     assertEquals("^", eMsg.getAttribute(MailConstants.A_FLAGS));
 
     // Try unsetting the post flag.
-    mbox.setTags(null, msg.getId(), MailItem.Type.MESSAGE, 0, null);
+    new MailboxTags(mbox).setTags(null, msg.getId(), MailItem.Type.MESSAGE, 0, null);
     msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
     // make sure post flag is still set
     assertTrue((msg.getFlagBitmask() & Flag.FlagInfo.POST.toBitmask()) != 0, "POST flag set");
@@ -217,7 +217,7 @@ public final class MessageTest extends MailboxTestSuite {
             opt,
             null);
     // try setting the post flag
-    mbox.setTags(null, msg.getId(), MailItem.Type.MESSAGE, FlagInfo.POST.toBitmask(), null);
+    new MailboxTags(mbox).setTags(null, msg.getId(), MailItem.Type.MESSAGE, FlagInfo.POST.toBitmask(), null);
     msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
     // make sure post flag is not set
     assertEquals((msg.getFlagBitmask() & Flag.FlagInfo.POST.toBitmask()), 0);

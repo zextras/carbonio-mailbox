@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -268,7 +269,7 @@ public final class DbSearchTest extends MailboxTestSuite {
 				"VALUES(?, ?, ?)", mbox.getId(), 103, Flag.ID_FLAGGED);
 
 		DbSearchConstraints.Leaf constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
 		List<DbSearch.Result> result = new DbSearch(mbox).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(2, result.size());
@@ -276,7 +277,7 @@ public final class DbSearchTest extends MailboxTestSuite {
 		assertEquals(103, result.get(1).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), false);
 		result = new DbSearch(mbox).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(3, result.size());
@@ -285,23 +286,23 @@ public final class DbSearchTest extends MailboxTestSuite {
 		assertEquals(105, result.get(2).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), false);
 		result = new DbSearch(mbox).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(0, result.size());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Flagged"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Flagged"), true);
 		result = new DbSearch(mbox).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(1, result.size());
 		assertEquals(103, result.get(0).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Flagged"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Flagged"), false);
 		result = new DbSearch(mbox).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(1, result.size());
@@ -332,10 +333,10 @@ public final class DbSearchTest extends MailboxTestSuite {
 						"(mailbox_id, id, type, flags, unread, tag_names, date, size, mod_metadata, mod_content) " +
 						"VALUES(?, ?, ?, ?, ?, ?, ?, ?, 0, 0)",
 				mbox.getId(), 105, MailItem.Type.MESSAGE.toByte(), 0, 0, "\0test\0", 500, 5000);
-		mbox.createTag(null, "test", (byte) 0);
+		new MailboxTags(mbox).createTag(null, "test", (byte) 0);
 
 		DbSearchConstraints.Leaf constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
 		List<DbSearch.Result> result = new DbSearch(mbox, true).search(conn, constraints, SortBy.NONE,
 				0, 100,
 				DbSearch.FetchMode.ID);
@@ -344,7 +345,7 @@ public final class DbSearchTest extends MailboxTestSuite {
 		assertEquals(103, result.get(1).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), false);
 		result = new DbSearch(mbox, true).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(3, result.size());
@@ -353,23 +354,23 @@ public final class DbSearchTest extends MailboxTestSuite {
 		assertEquals(105, result.get(2).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), false);
 		result = new DbSearch(mbox, true).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(0, result.size());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Flagged"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Flagged"), true);
 		result = new DbSearch(mbox, true).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(1, result.size());
 		assertEquals(103, result.get(0).getId());
 
 		constraints = new DbSearchConstraints.Leaf();
-		constraints.addTag(mbox.getTagByName(null, "\\Unread"), true);
-		constraints.addTag(mbox.getTagByName(null, "\\Flagged"), false);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Unread"), true);
+		constraints.addTag(new MailboxTags(mbox).getTagByName(null, "\\Flagged"), false);
 		result = new DbSearch(mbox, true).search(conn, constraints, SortBy.NONE, 0, 100,
 				DbSearch.FetchMode.ID);
 		assertEquals(1, result.size());

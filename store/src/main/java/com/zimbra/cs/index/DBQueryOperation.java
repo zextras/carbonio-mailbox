@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.SearchFolder;
 import com.zimbra.cs.mailbox.Tag;
@@ -1070,7 +1071,7 @@ public class DBQueryOperation extends QueryOperation {
           DbSearchConstraints.Leaf leaf = (DbSearchConstraints.Leaf) child;
           for (Tag tag : leaf.tags) {
             try {
-              mbox.getTagByName(null, tag.getName());
+              new MailboxTags(mbox).getTagByName(null, tag.getName());
             } catch (MailServiceException mse) {
               if (MailServiceException.NO_SUCH_TAG.equals(mse.getCode())) {
                 return true;

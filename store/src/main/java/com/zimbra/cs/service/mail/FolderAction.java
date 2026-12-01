@@ -37,6 +37,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -137,13 +138,13 @@ public class FolderAction extends ItemAction {
             mbox.importFeed(octxt, iid.getId(), url, false);
         } else if (operation.equals(OP_FREEBUSY)) {
             boolean fb = action.getAttributeBool(MailConstants.A_EXCLUDE_FREEBUSY, false);
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
             FreeBusyProvider.mailboxChanged(zsc.getRequestedAccountId());
         } else if (operation.equals(OP_CHECK) || operation.equals(OP_UNCHECK)) {
             boolean check = operation.equals(OP_CHECK);
             Folder folder = mbox.getFolderById(octxt, iid.getId());
             boolean wasChecked = folder.isTagged(Flag.FlagInfo.CHECKED);
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.CHECKED, check, null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.CHECKED, check, null);
             if (wasChecked == check) {
                 // No-op on the server: the caller's UI cache may be stale (e.g. an earlier
                 // toggle by the folder's owner was filtered out for them via delegation). Queue
@@ -159,7 +160,7 @@ public class FolderAction extends ItemAction {
             }
             if (action.getAttribute(MailConstants.A_EXCLUDE_FREEBUSY, null) != null) {
                 boolean fb = action.getAttributeBool(MailConstants.A_EXCLUDE_FREEBUSY, false);
-                mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
+                new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
             }
         } else if (operation.equals(OP_REVOKE)) {
             String zid = action.getAttribute(MailConstants.A_ZIMBRA_ID);
@@ -278,7 +279,7 @@ public class FolderAction extends ItemAction {
                 mbox.setPermissions(octxt, iid.getId(), acl);
             }
             if (flags != null) {
-                mbox.setTags(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.toBitmask(flags), null, null);
+                new MailboxTags(mbox).setTags(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.toBitmask(flags), null, null);
             }
             if (view != null) {
                 mbox.setFolderDefaultView(octxt, iid.getId(), MailItem.Type.of(view));
@@ -289,7 +290,7 @@ public class FolderAction extends ItemAction {
                 mbox.move(octxt, iid.getId(), MailItem.Type.FOLDER, iidFolder.getId(), null);
             }
         } else if (operation.equals(OP_SYNCON) || operation.equals(OP_SYNCOFF)) {
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, operation.equals(OP_SYNCON), null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, operation.equals(OP_SYNCON), null);
         } else if (operation.equals(OP_RETENTIONPOLICY)) {
             mbox.setRetentionPolicy(octxt, iid.getId(), MailItem.Type.FOLDER,
                 new RetentionPolicy(action.getElement(MailConstants.E_RETENTION_POLICY)));

@@ -10,6 +10,7 @@ import com.zimbra.cs.index.DBQueryOperation;
 import com.zimbra.cs.index.QueryOperation;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Tag;
 
 /**
@@ -36,7 +37,7 @@ public class TagQuery extends Query {
     public QueryOperation compile(Mailbox mbox, boolean bool) throws ServiceException {
         DBQueryOperation op = new DBQueryOperation();
         try {
-            op.addTag(mbox.getTagByName(null, name), evalBool(bool));
+            op.addTag(new MailboxTags(mbox).getTagByName(null, name), evalBool(bool));
         } catch (MailServiceException mse) {
             if (MailServiceException.NO_SUCH_TAG.equals(mse.getCode())) {
                 // Probably clicked on a remote tag for an item in a shared folder which isn't mirrored by a local tag

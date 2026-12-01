@@ -18,6 +18,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -111,7 +112,7 @@ public abstract class MailItemImport implements DataSource.DataImport {
           if (flags != Flag.BITMASK_UNREAD) {
             // Bug 28275: Cannot set DRAFT flag after message has been created
             flags &= ~Flag.BITMASK_DRAFT;
-            mbox.setTags(octxt, newMessageId, MailItem.Type.MESSAGE, flags, MailItem.TAG_UNCHANGED);
+            new MailboxTags(mbox).setTags(octxt, newMessageId, MailItem.Type.MESSAGE, flags, MailItem.TAG_UNCHANGED);
           }
         } catch (Exception e) {
           ZimbraLog.datasource.warn("Error applying filter rules", e);

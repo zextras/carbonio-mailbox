@@ -65,6 +65,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.Tag;
@@ -585,9 +586,9 @@ public class ZimbraMailAdapter implements MailAdapter, EnvelopeAccessors {
         for (String tagName : tags) {
             try {
                 Tag tag;
-                tag = mailbox.getTagByName(null, tagName);
+                tag = new MailboxTags(mailbox).getTagByName(null, tagName);
                 if (tag == null || !tag.isListed()) {
-                    mailbox.createTag(null, tagName, (byte) 0);
+                    new MailboxTags(mailbox).createTag(null, tagName, (byte) 0);
                 }
             } catch (ServiceException e) {
                 ZimbraLog.filter.info("Failed to set tag visible.  \"" + tagName + "\" stays invisible on the tag list");

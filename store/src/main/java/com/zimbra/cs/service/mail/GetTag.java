@@ -16,6 +16,7 @@ import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -34,7 +35,7 @@ public class GetTag extends MailDocumentHandler  {
 
         List<Tag> tags = null;
         try {
-            tags = mbox.getTagList(octxt);
+            tags = new MailboxTags(mbox).getTagList(octxt);
         } catch (ServiceException e) {
             // just return no tags in the perm denied case (not considered an error here)...
             if (!e.getCode().equals(ServiceException.PERM_DENIED))

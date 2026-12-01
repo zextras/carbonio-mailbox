@@ -34,6 +34,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -268,7 +269,7 @@ public class ItemAction extends MailDocumentHandler {
         localResults =
             ItemActionHelper.UNLOCK(octxt, mbox, responseProto, local, type, tcon).getResult();
       } else if (opStr.equals(MailConstants.OP_INHERIT)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
             octxt, Ints.toArray(local), type, Flag.FlagInfo.NO_INHERIT, false, tcon);
         localResults = new ItemActionResult(local);
       } else if (opStr.equals(MailConstants.OP_MUTE) && type == MailItem.Type.CONVERSATION) {

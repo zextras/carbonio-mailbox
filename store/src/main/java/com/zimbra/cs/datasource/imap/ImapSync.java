@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailclient.CommandFailedException;
 import com.zimbra.cs.mailclient.auth.Authenticator;
 import com.zimbra.cs.mailclient.imap.Flags;
@@ -221,7 +222,7 @@ public class ImapSync extends MailItemImport {
     }
     localRootFolder = getMailbox().getFolderById(null, dataSource.getFolderId());
     if (!localRootFolder.isTagged(Flag.FlagInfo.SYNCFOLDER)) {
-      getMailbox()
+      new MailboxTags(getMailbox())
           .alterTag(
               null,
               localRootFolder.getId(),

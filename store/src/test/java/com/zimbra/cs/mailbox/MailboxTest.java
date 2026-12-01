@@ -560,7 +560,7 @@ public final class MailboxTest extends MailboxTestSuite {
 		assertTrue(msg.getConversationId() < 0, "root in virtual conv");
 
 		// mark root muted
-		mbox.alterTag(null, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.MUTED, true, null);
+		new MailboxTags(mbox).alterTag(null, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.MUTED, true, null);
 		msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
 		assertTrue(msg.isUnread(), "root unread");
 		assertTrue(msg.isTagged(Flag.FlagInfo.MUTED), "root muted");
@@ -592,7 +592,7 @@ public final class MailboxTest extends MailboxTestSuite {
 				"real conversation muted");
 
 		// unmute conversation
-		mbox.alterTag(
+		new MailboxTags(mbox).alterTag(
 				null,
 				msg3.getConversationId(),
 				MailItem.Type.CONVERSATION,

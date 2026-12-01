@@ -40,6 +40,7 @@ import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -607,20 +608,20 @@ public class ItemActionHelper {
 
     switch (mOperation) {
       case FLAG:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(getOpCtxt(), ids, type, Flag.FlagInfo.FLAGGED, mFlagValue, mTargetConstraint);
         break;
       case PRIORITY:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(
                 getOpCtxt(), ids, type, Flag.FlagInfo.PRIORITY, mFlagValue, mTargetConstraint);
         break;
       case READ:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(getOpCtxt(), ids, type, Flag.FlagInfo.UNREAD, !mFlagValue, mTargetConstraint);
         break;
       case TAG:
-        getMailbox().alterTag(getOpCtxt(), ids, type, mTagName, mFlagValue, mTargetConstraint);
+        new MailboxTags(getMailbox()).alterTag(getOpCtxt(), ids, type, mTagName, mFlagValue, mTargetConstraint);
         break;
       case COLOR:
         getMailbox().setColor(getOpCtxt(), ids, type, mColor);
@@ -680,7 +681,7 @@ public class ItemActionHelper {
           if (mTags == null) {
             mTags = MailItem.TAG_UNCHANGED;
           }
-          getMailbox().setTags(getOpCtxt(), ids, type, flagMask, mTags, mTargetConstraint);
+          new MailboxTags(getMailbox()).setTags(getOpCtxt(), ids, type, flagMask, mTags, mTargetConstraint);
         }
         if (mColor != null) {
           getMailbox().setColor(getOpCtxt(), ids, type, mColor);

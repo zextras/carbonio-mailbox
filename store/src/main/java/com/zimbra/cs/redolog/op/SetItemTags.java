@@ -11,6 +11,7 @@ import java.util.Arrays;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -123,6 +124,6 @@ public class SetItemTags extends RedoableOp {
             }
         }
 
-        mbox.setTags(octxt, mIds, type, mFlags, mTags, tcon);
+        new MailboxTags(mbox).setTags(octxt, mIds, type, mFlags, mTags, tcon);
     }
 }

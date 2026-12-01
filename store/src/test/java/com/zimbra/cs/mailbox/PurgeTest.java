@@ -106,7 +106,7 @@ class PurgeTest extends MailboxTestSuite {
         MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
     // Create folder and test messages.
-    Tag tag = mbox.createTag(null, "tag", (byte) 0);
+    Tag tag = new MailboxTags(mbox).createTag(null, "tag", (byte) 0);
     Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     Message older =
         TestUtil.addMessage(
@@ -126,8 +126,8 @@ class PurgeTest extends MailboxTestSuite {
             inbox.getId(),
             "test3",
             System.currentTimeMillis() - (90 * Constants.MILLIS_PER_MINUTE));
-    mbox.setTags(null, older.getId(), older.getType(), 0, new String[] {tag.getName()});
-    mbox.setTags(null, newer.getId(), newer.getType(), 0, new String[] {tag.getName()});
+    new MailboxTags(mbox).setTags(null, older.getId(), older.getType(), 0, new String[] {tag.getName()});
+    new MailboxTags(mbox).setTags(null, newer.getId(), newer.getType(), 0, new String[] {tag.getName()});
 
     // Run purge with default settings and make sure nothing was deleted.
     mbox.purgeMessages(null);
@@ -140,7 +140,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Purge the tag cache and make sure that purge policy is reloaded from metadata.
     mbox.purge(MailItem.Type.TAG);
-    tag = mbox.getTagById(null, tag.getId());
+    tag = new MailboxTags(mbox).getTagById(null, tag.getId());
     List<Policy> purgeList = tag.getRetentionPolicy().getPurgePolicy();
     assertEquals(1, purgeList.size());
     assertEquals("45m", purgeList.get(0).getLifetime());
@@ -157,7 +157,7 @@ class PurgeTest extends MailboxTestSuite {
     // Remove purge policy and verify that the folder state was properly updated.
     mbox.setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, null);
     mbox.purge(MailItem.Type.TAG);
-    tag = mbox.getTagById(null, tag.getId());
+    tag = new MailboxTags(mbox).getTagById(null, tag.getId());
     assertEquals(0, tag.getRetentionPolicy().getPurgePolicy().size());
   }
 
@@ -824,7 +824,7 @@ class PurgeTest extends MailboxTestSuite {
 
   private Message alterUnread(Message msg, boolean unread) throws Exception {
     Mailbox mbox = getMailbox();
-    mbox.alterTag(null, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, unread, null);
+    new MailboxTags(mbox).alterTag(null, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, unread, null);
     return new MailboxMail(mbox).getMessageById(null, msg.getId());
   }
 

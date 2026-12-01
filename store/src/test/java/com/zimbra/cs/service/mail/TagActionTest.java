@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -40,8 +41,8 @@ public class TagActionTest extends MailboxTestSuite {
 		final Account account = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 
-		Tag tag1 = mbox.createTag(null, name1, (byte) 0);
-		Tag tag2 = mbox.createTag(null, name2, (byte) 1);
+		Tag tag1 = new MailboxTags(mbox).createTag(null, name1, (byte) 0);
+		Tag tag2 = new MailboxTags(mbox).createTag(null, name2, (byte) 1);
 		String tagids = getTagIds(tag1, tag2);
 
 		Element request = new Element.XMLElement(MailConstants.TAG_ACTION_REQUEST);
@@ -52,8 +53,8 @@ public class TagActionTest extends MailboxTestSuite {
 		Element ack = new TagAction().handle(request, ServiceTestUtil.getRequestContext(account))
 				.getElement(MailConstants.E_ACTION);
 
-		assertEquals(4, mbox.getTagByName(null, name1).getColor(), name1 + " color set");
-		assertEquals(4, mbox.getTagByName(null, name2).getColor(), name2 + " color set");
+		assertEquals(4, new MailboxTags(mbox).getTagByName(null, name1).getColor(), name1 + " color set");
+		assertEquals(4, new MailboxTags(mbox).getTagByName(null, name2).getColor(), name2 + " color set");
 
 		assertEquals(tagids, ack.getAttribute(MailConstants.A_ID));
 	}
@@ -63,8 +64,8 @@ public class TagActionTest extends MailboxTestSuite {
 		var acct = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		Tag tag1 = mbox.createTag(null, name1, (byte) 0);
-		Tag tag2 = mbox.createTag(null, name2, (byte) 1);
+		Tag tag1 = new MailboxTags(mbox).createTag(null, name1, (byte) 0);
+		Tag tag2 = new MailboxTags(mbox).createTag(null, name2, (byte) 1);
 		String tagnames = TagUtil.encodeTags(name1, name2);
 
 		Element request = new Element.XMLElement(MailConstants.TAG_ACTION_REQUEST);
@@ -75,8 +76,8 @@ public class TagActionTest extends MailboxTestSuite {
 		Element ack = new TagAction().handle(request, ServiceTestUtil.getRequestContext(acct))
 				.getElement(MailConstants.E_ACTION);
 
-		assertEquals(4, mbox.getTagByName(null, name1).getColor(), name1 + " color set");
-		assertEquals(4, mbox.getTagByName(null, name2).getColor(), name2 + " color set");
+		assertEquals(4, new MailboxTags(mbox).getTagByName(null, name1).getColor(), name1 + " color set");
+		assertEquals(4, new MailboxTags(mbox).getTagByName(null, name2).getColor(), name2 + " color set");
 
 		assertEquals(getTagIds(tag1, tag2), ack.getAttribute(MailConstants.A_ID));
 		assertEquals(tagnames, ack.getAttribute(MailConstants.A_TAG_NAMES));
@@ -87,7 +88,7 @@ public class TagActionTest extends MailboxTestSuite {
 		var acct = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		mbox.createTag(null, name1, (byte) 0);
+		new MailboxTags(mbox).createTag(null, name1, (byte) 0);
 
 		Element request = new Element.XMLElement(MailConstants.TAG_ACTION_REQUEST);
 		Element action = request.addElement(MailConstants.E_ACTION);
@@ -120,7 +121,7 @@ public class TagActionTest extends MailboxTestSuite {
 		var acct2 = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		Tag tag1 = mbox.createTag(null, name1, (byte) 0);
+		Tag tag1 = new MailboxTags(mbox).createTag(null, name1, (byte) 0);
 
 		Element request = new Element.XMLElement(MailConstants.TAG_ACTION_REQUEST);
 		Element action = request.addElement(MailConstants.E_ACTION);
@@ -168,7 +169,7 @@ public class TagActionTest extends MailboxTestSuite {
 
 		int tagId = response.getElement(MailConstants.E_TAG).getAttributeInt(MailConstants.A_ID);
 		try {
-			mbox.getTagById(null, tagId);
+			new MailboxTags(mbox).getTagById(null, tagId);
 		} catch (ServiceException e) {
 			fail("tag not created: " + e);
 		}
@@ -181,7 +182,7 @@ public class TagActionTest extends MailboxTestSuite {
 		new TagAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
 		try {
-			mbox.getTagById(null, tagId);
+			new MailboxTags(mbox).getTagById(null, tagId);
 			fail("tag not deleted");
 		} catch (NoSuchItemException e) {
 		}

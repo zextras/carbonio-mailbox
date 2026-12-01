@@ -15,6 +15,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.service.util.ItemId;
@@ -54,7 +55,7 @@ public class TagAction extends ItemAction  {
             // switch tag names to tag IDs, because that's what ItemAction expects
             StringBuilder tagids = new StringBuilder();
             for (String name : TagUtil.decodeTags(tn)) {
-                tagids.append(tagids.length() == 0 ? "" : ",").append(mbox.getTagByName(octxt, name).getId());
+                tagids.append(tagids.length() == 0 ? "" : ",").append(new MailboxTags(mbox).getTagByName(octxt, name).getId());
             }
             action.addAttribute(MailConstants.A_ID, tagids.toString());
         }
