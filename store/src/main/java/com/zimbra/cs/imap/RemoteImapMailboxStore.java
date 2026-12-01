@@ -20,6 +20,7 @@ import com.google.common.collect.Sets;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailboxFolders;
+import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.FolderStore;
@@ -83,7 +84,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public ImapFlag getTagByName(String tag) throws ServiceException {
-        ZTag ztag = zMailbox.getTagByName(tag);
+        ZTag ztag = new ZMailboxTags(zMailbox).getTagByName(tag);
         return ztag == null ? null : new ImapFlag(ztag);
     }
 

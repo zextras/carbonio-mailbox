@@ -18,6 +18,7 @@ import com.zimbra.client.ZMailbox.SharedItemBy;
 import com.zimbra.client.ZMailbox.ZApptSummaryResult;
 import com.zimbra.client.ZMailbox.ZSearchGalResult;
 import com.zimbra.client.ZMailboxFolders;
+import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZMessage.ZMimePart;
 import com.zimbra.client.ZTag.Color;
 import com.zimbra.client.event.ZCreateEvent;
@@ -1424,9 +1425,9 @@ public class ZMailboxUtil implements DebugListener {
   }
 
   private ZTag lookupTag(String idOrName) throws ServiceException {
-    ZTag tag = mMbox.getTagByName(idOrName);
+    ZTag tag = new ZMailboxTags(mMbox).getTagByName(idOrName);
     if (tag == null) {
-      tag = mMbox.getTagById(idOrName);
+      tag = new ZMailboxTags(mMbox).getTagById(idOrName);
     }
     if (tag == null) {
       throw ZClientException.CLIENT_ERROR("unknown tag: " + idOrName, null);
@@ -1759,7 +1760,7 @@ public class ZMailboxUtil implements DebugListener {
         doCreateSignature(args);
         break;
       case CREATE_TAG:
-        ZTag ct = mMbox.createTag(args[0], tagColorOpt());
+        ZTag ct = new ZMailboxTags(mMbox).createTag(args[0], tagColorOpt());
         stdout.println(ct.getId());
         break;
       case DELETE_CONTACT:
@@ -1790,7 +1791,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.deleteSignature(lookupSignatureId(args[0]));
         break;
       case DELETE_TAG:
-        mMbox.deleteTag(lookupTag(args[0]).getId());
+        new ZMailboxTags(mMbox).deleteTag(lookupTag(args[0]).getId());
         break;
       case DUMPSTER_DELETE_ITEM:
         mMbox.dumpsterDeleteItem(id(args[0]));
@@ -1901,7 +1902,7 @@ public class ZMailboxUtil implements DebugListener {
         mMbox.markMessageSpam(id(args[0]), paramb(args, 1, true), lookupFolderId(param(args, 2)));
         break;
       case MARK_TAG_READ:
-        mMbox.markTagRead(lookupTag(args[0]).getId());
+        new ZMailboxTags(mMbox).markTagRead(lookupTag(args[0]).getId());
         break;
       case MODIFY_CONTACT:
         doModifyContact(args);
@@ -1943,7 +1944,7 @@ public class ZMailboxUtil implements DebugListener {
         doModifySignature(args);
         break;
       case MODIFY_TAG_COLOR:
-        mMbox.modifyTagColor(lookupTag(args[0]).getId(), Color.fromString(args[1]));
+        new ZMailboxTags(mMbox).modifyTagColor(lookupTag(args[0]).getId(), Color.fromString(args[1]));
         break;
       case MOVE_CONVERSATION:
         mMbox.moveConversation(id(args[0]), lookupFolderId(param(args, 1)), param(args, 2));
@@ -1973,7 +1974,7 @@ public class ZMailboxUtil implements DebugListener {
         doRenameSignature(args);
         break;
       case RENAME_TAG:
-        mMbox.renameTag(lookupTag(args[0]).getId(), args[1]);
+        new ZMailboxTags(mMbox).renameTag(lookupTag(args[0]).getId(), args[1]);
         break;
       case REVOKE_RIGHT:
         doRevokeRight(args);
@@ -3084,19 +3085,19 @@ public class ZMailboxUtil implements DebugListener {
   private void doGetAllTags() throws ServiceException {
     if (verboseOpt()) {
       StringBuilder sb = new StringBuilder();
-      for (String tagName : mMbox.getAllTagNames()) {
-        ZTag tag = mMbox.getTagByName(tagName);
+      for (String tagName : new ZMailboxTags(mMbox).getAllTagNames()) {
+        ZTag tag = new ZMailboxTags(mMbox).getTagByName(tagName);
         if (sb.length() > 0) sb.append(",\n");
         sb.append(tag.dump());
       }
       stdout.format("[%n%s%n]%n", sb);
     } else {
-      if (mMbox.getAllTagNames().size() == 0) return;
+      if (new ZMailboxTags(mMbox).getAllTagNames().size() == 0) return;
       String hdrFormat = "%10.10s  %10.10s  %10.10s  %s%n";
       stdout.format(hdrFormat, "Id", "Unread", "Color", "Name");
       stdout.format(hdrFormat, "----------", "----------", "----------", "----------");
-      for (String tagName : mMbox.getAllTagNames()) {
-        ZTag tag = mMbox.getTagByName(tagName);
+      for (String tagName : new ZMailboxTags(mMbox).getAllTagNames()) {
+        ZTag tag = new ZMailboxTags(mMbox).getTagByName(tagName);
         stdout.format(
             "%10.10s  %10d  %10.10s  %s%n",
             tag.getId(), tag.getUnreadCount(), tag.getColor().name(), tag.getName());

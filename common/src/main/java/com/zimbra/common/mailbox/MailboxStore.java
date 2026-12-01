@@ -14,6 +14,7 @@ public interface MailboxStore {
     String getAccountId() throws ServiceException;
     long getSize() throws ServiceException;
     MailboxFolderStore getFolderStore();
+    MailboxTagStore getTagStore();
     /**
      * Copies the items identified in {@link idlist} to folder {@link targetFolder}
      * @param idlist - list of item ids for items to copy
@@ -48,12 +49,7 @@ public interface MailboxStore {
      * @return the item with the specified ID.
      */
     ZimbraMailItem getItemById(OpContext octxt, ItemIdentifier id, MailItemType type) throws ServiceException;
-    void flagItemAsRead(OpContext octxt, ItemIdentifier itemId, MailItemType type) throws ServiceException;
     List<ZimbraMailItem> getItemsById(OpContext octxt, Collection<ItemIdentifier> ids) throws ServiceException;
-    void alterTag(OpContext octxt, Collection<ItemIdentifier> ids, String tagName, boolean addTag)
-            throws ServiceException;
-    void setTags(OpContext octxt, Collection<ItemIdentifier> itemIds, int flags, Collection<String> tags)
-            throws ServiceException;
     ZimbraSearchParams createSearchParams(String queryString);
     ZimbraQueryHitResults searchImap(OpContext octx, ZimbraSearchParams params) throws ServiceException;
     /**

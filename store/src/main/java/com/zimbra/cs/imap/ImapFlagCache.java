@@ -13,6 +13,7 @@ import java.util.Map;
 
 import com.google.common.collect.Maps;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.mailbox.ZimbraTag;
 import com.zimbra.common.service.ServiceException;
@@ -136,7 +137,7 @@ public class ImapFlagCache implements Iterable<ImapFlagCache.ImapFlag>, java.io.
 
     ImapFlagCache(ZMailbox mbox) throws ServiceException {
         this();
-        for (ZTag ztag: mbox.getAllTags()) {
+        for (ZTag ztag: new ZMailboxTags(mbox).getAllTags()) {
             cache(new ImapFlag(ztag));
         }
     }

@@ -9,7 +9,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.primitives.Ints;
-import com.zimbra.client.ZFolder.Color;
 import com.zimbra.client.ZSearchParams.Cursor;
 import com.zimbra.client.event.ZCreateAppointmentEvent;
 import com.zimbra.client.event.ZCreateContactEvent;
@@ -43,6 +42,7 @@ import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxStore;
+import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.mailbox.ZimbraQueryHitResults;
@@ -192,7 +192,7 @@ public class ZMailbox implements MailboxStore {
   private String mCsrfToken;
   private SoapHttpTransport mTransport;
   private SessionPreference mNotifyPreference;
-  private Map<String, ZTag> mNameToTag;
+  Map<String, ZTag> mNameToTag;
   ItemCache mItemCache;
   private ZGetInfoResult mGetInfoResult;
   ZFolder mUserRoot;
@@ -1170,7 +1170,7 @@ public class ZMailbox implements MailboxStore {
     public synchronized void handleModify(ZModifyEvent event, ZMailbox mailbox)
         throws ServiceException {
       if (event instanceof ZModifyTagEvent tagEvent) {
-				ZTag tag = getTagById(tagEvent.getId());
+				ZTag tag = new ZMailboxTags(ZMailbox.this).getTagById(tagEvent.getId());
         if (tag != null) {
           String oldName = tag.getName();
           tag.modifyNotification(tagEvent);
@@ -1361,6 +1361,11 @@ public class ZMailbox implements MailboxStore {
     return new ZMailboxFolders(this);
   }
 
+  @Override
+  public MailboxTagStore getTagStore() {
+    return new ZMailboxTags(this);
+  }
+
   public ZMailbox setAccountId(String accountId) {
     this.accountId = accountId;
     return this;
@@ -1412,133 +1417,7 @@ public class ZMailbox implements MailboxStore {
 
   //  ------------------------
 
-  /**
-   * @return current List of all tags in the mailbox
-   * @throws ServiceException on error
-   */
-  public List<ZTag> getAllTags() throws ServiceException {
-    populateTagCache();
-    List<ZTag> result = new ArrayList<>(mNameToTag.values());
-    Collections.sort(result);
-    return result;
-  }
-
-	/**
-   * @return current list of all tags names in the mailbox, sorted
-   * @throws ServiceException on error
-   */
-  public List<String> getAllTagNames() throws ServiceException {
-    populateTagCache();
-    ArrayList<String> names = new ArrayList<>(mNameToTag.keySet());
-    Collections.sort(names);
-    return names;
-  }
-
-  /**
-   * returns the tag the specified name, or null if no such tag exists.
-   *
-   * @param name tag name
-   * @return the tag, or null if tag not found
-   * @throws ServiceException on error
-   */
-  public ZTag getTagByName(String name) throws ServiceException {
-    populateTagCache();
-    return mNameToTag.get(name);
-  }
-
-  /**
-   * returns the tag with the specified id, or null if no such tag exists.
-   *
-   * @param id the tag id
-   * @return tag with given id, or null
-   * @throws ServiceException on error
-   */
-  public ZTag getTagById(String id) throws ServiceException {
-    populateTagCache();
-    ZItem item = mItemCache.getById(id);
-    if (item instanceof ZTag) {
-      return (ZTag) item;
-    } else {
-      return null;
-    }
-  }
-
-  /**
-   * create a new tag with the specified color.
-   *
-   * @return newly created tag
-   * @param name name of the tag
-   * @param color optional color of the tag
-   * @throws ServiceException if an error occurs
-   */
-  public ZTag createTag(String name, ZTag.Color color) throws ServiceException {
-    Element req = newRequestElement(MailConstants.CREATE_TAG_REQUEST);
-    Element tagEl = req.addUniqueElement(MailConstants.E_TAG);
-    tagEl.addAttribute(MailConstants.A_NAME, name);
-    if (color != null) {
-      if (color == ZTag.Color.rgbColor) {
-        tagEl.addAttribute(MailConstants.A_RGB, color.getRgbColor());
-      } else {
-        tagEl.addAttribute(MailConstants.A_COLOR, color.getValue());
-      }
-    }
-    Element createdTagEl = invoke(req).getElement(MailConstants.E_TAG);
-    ZTag tag = getTagById(createdTagEl.getAttribute(MailConstants.A_ID));
-    return tag != null ? tag : new ZTag(createdTagEl);
-  }
-
-  /**
-   * modifies the tag's color
-   *
-   * @return action result
-   * @param id id of tag to modify
-   * @param color color of tag to modify
-   * @throws ServiceException on error
-   */
-  public ZActionResult modifyTagColor(String id, ZTag.Color color) throws ServiceException {
-    if (color == ZTag.Color.rgbColor) {
-      return doAction(
-          tagAction("color", id).addAttribute(MailConstants.A_RGB, color.getRgbColor()));
-    } else {
-      return doAction(tagAction("color", id).addAttribute(MailConstants.A_COLOR, color.getValue()));
-    }
-  }
-
-  /**
-   * mark all items with tag as read
-   *
-   * @param id id of tag to mark read
-   * @return action reslult
-   * @throws ServiceException on error
-   */
-  public ZActionResult markTagRead(String id) throws ServiceException {
-    return doAction(tagAction("read", id));
-  }
-
-  /**
-   * delete tag
-   *
-   * @param id id of tag to delete
-   * @return action result
-   * @throws ServiceException on error
-   */
-  public ZActionResult deleteTag(String id) throws ServiceException {
-    return doAction(tagAction("delete", id));
-  }
-
-  /**
-   * rename tag
-   *
-   * @param id id of tag
-   * @param name new name of tag
-   * @throws ServiceException on error
-   * @return action result
-   */
-  public ZActionResult renameTag(String id, String name) throws ServiceException {
-    return doAction(tagAction("rename", id).addAttribute(MailConstants.A_NAME, name));
-  }
-
-  private Element tagAction(String op, String id) {
+  Element tagAction(String op, String id) {
     Element req = newRequestElement(MailConstants.TAG_ACTION_REQUEST);
     Element actionEl = req.addUniqueElement(MailConstants.E_ACTION);
     actionEl.addAttribute(MailConstants.A_ID, id);
@@ -1995,7 +1874,7 @@ public class ZMailbox implements MailboxStore {
 
   // ------------------------
 
-  private Element itemAction(String op, String id, String constraints) {
+  Element itemAction(String op, String id, String constraints) {
     Element req = newRequestElement(MailConstants.ITEM_ACTION_REQUEST);
     Element actionEl = req.addUniqueElement(MailConstants.E_ACTION);
     actionEl.addAttribute(MailConstants.A_ID, id);
@@ -2567,13 +2446,6 @@ public class ZMailbox implements MailboxStore {
     return doAction(messageAction(read ? "read" : "!read", ids));
   }
 
-  @Override
-  public void flagItemAsRead(OpContext octxt, ItemIdentifier itemId, MailItemType type)
-      throws ServiceException {
-    /* TODO: will this work for contacts - and does it even need to? */
-    markMessageRead(itemId.toString(), true);
-  }
-
   /**
    * mark message as spam/not spam
    *
@@ -3076,7 +2948,7 @@ public class ZMailbox implements MailboxStore {
     }
   }
 
-  private void populateTagCache() throws ServiceException {
+  void populateTagCache() throws ServiceException {
     if (mNameToTag != null) {
       return;
     }
@@ -4084,29 +3956,7 @@ public class ZMailbox implements MailboxStore {
     return zmis;
   }
 
-  @Override
-  public void alterTag(
-      OpContext octxt, Collection<ItemIdentifier> ids, String tagName, boolean addTag)
-      throws ServiceException {
-    String idStr = itemIdsToString(ids);
-    doAction(
-        itemAction(addTag ? "tag" : "!tag", idStr, null)
-            .addAttribute(MailConstants.A_TAG_NAMES, tagName));
-  }
-
-  @Override
-  public void setTags(
-      OpContext octxt, Collection<ItemIdentifier> itemIds, int flags, Collection<String> tags)
-      throws ServiceException {
-    String idStr = itemIdsToString(itemIds);
-    Element actionEl = itemAction("update", idStr, null);
-    String tagList = Joiner.on(",").join(tags);
-    actionEl.addAttribute(MailConstants.A_TAG_NAMES, tagList);
-    actionEl.addAttribute(MailConstants.A_FLAGS, String.valueOf(flags));
-    doAction(actionEl);
-  }
-
-  private static String itemIdsToString(Collection<ItemIdentifier> ids) {
+  static String itemIdsToString(Collection<ItemIdentifier> ids) {
     List<String> itemIds = new ArrayList<>();
     for (ItemIdentifier itemIdentifer : ids) {
       itemIds.add(itemIdentifer.toString());

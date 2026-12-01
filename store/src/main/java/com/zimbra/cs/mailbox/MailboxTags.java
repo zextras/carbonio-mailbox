@@ -6,7 +6,12 @@
 package com.zimbra.cs.mailbox;
 
 import com.google.common.base.Strings;
+import com.google.common.primitives.Ints;
 import com.zimbra.common.mailbox.Color;
+import com.zimbra.common.mailbox.ItemIdentifier;
+import com.zimbra.common.mailbox.MailItemType;
+import com.zimbra.common.mailbox.MailboxTagStore;
+import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
@@ -17,9 +22,10 @@ import com.zimbra.cs.redolog.op.AlterItemTag;
 import com.zimbra.cs.redolog.op.CreateTag;
 import com.zimbra.cs.redolog.op.SetItemTags;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
-public class MailboxTags {
+public class MailboxTags implements MailboxTagStore {
 
   private final Mailbox mbox;
 
@@ -274,5 +280,44 @@ public class MailboxTags {
     } finally {
       mbox.endTransaction(success);
     }
+  }
+
+  @Override
+  public void flagItemAsRead(OpContext octxt, ItemIdentifier itemId, MailItemType type)
+      throws ServiceException {
+    alterTag(
+        OperationContext.asOperationContext(octxt),
+        itemId.id,
+        MailItem.Type.fromCommon(type),
+        Flag.FlagInfo.UNREAD,
+        false,
+        null);
+  }
+
+  @Override
+  public void alterTag(
+      OpContext octxt, Collection<ItemIdentifier> ids, String tagName, boolean addTag)
+      throws ServiceException {
+    alterTag(
+        OperationContext.asOperationContext(octxt),
+        Ints.toArray(ItemIdentifier.toIds(ids)),
+        MailItem.Type.UNKNOWN,
+        tagName,
+        addTag,
+        null);
+  }
+
+  @Override
+  public void setTags(
+      OpContext octxt, Collection<ItemIdentifier> itemIds, int flags, Collection<String> tags)
+      throws ServiceException {
+    List<Integer> ids = ItemIdentifier.toIds(itemIds);
+    setTags(
+        OperationContext.asOperationContext(octxt),
+        Ints.toArray(ids),
+        MailItem.Type.UNKNOWN,
+        flags,
+        tags.toArray(new String[0]),
+        null);
   }
 }

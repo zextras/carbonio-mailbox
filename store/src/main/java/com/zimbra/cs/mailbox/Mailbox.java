@@ -27,6 +27,7 @@ import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxStore;
+import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.mailbox.ZimbraQueryHitResults;
@@ -690,6 +691,11 @@ public class Mailbox implements MailboxStore {
   @Override
   public MailboxFolderStore getFolderStore() {
     return new MailboxFolders(this);
+  }
+
+  @Override
+  public MailboxTagStore getTagStore() {
+    return new MailboxTags(this);
   }
 
   Account getAccount() throws ServiceException {
@@ -4065,46 +4071,7 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  @Override
-  public void flagItemAsRead(OpContext octxt, ItemIdentifier itemId, MailItemType type)
-      throws ServiceException {
-    new MailboxTags(this).alterTag(
-        OperationContext.asOperationContext(octxt),
-        itemId.id,
-        MailItem.Type.fromCommon(type),
-        Flag.FlagInfo.UNREAD,
-        false,
-        null);
-  }
-
-  @Override
-  public void alterTag(
-      OpContext octxt, Collection<ItemIdentifier> ids, String tagName, boolean addTag)
-      throws ServiceException {
-      new MailboxTags(this).alterTag(
-        OperationContext.asOperationContext(octxt),
-          Ints.toArray(ItemIdentifier.toIds(ids)),
-        MailItem.Type.UNKNOWN,
-        tagName,
-        addTag,
-        null);
-  }
-
   // common code for the two AlterTag variants (Flag.FlagInfo vs. by tag name)
-  @Override
-  public void setTags(
-      OpContext octxt, Collection<ItemIdentifier> itemIds, int flags, Collection<String> tags)
-      throws ServiceException {
-    List<Integer> ids = ItemIdentifier.toIds(itemIds);
-      new MailboxTags(this).setTags(
-        OperationContext.asOperationContext(octxt),
-          Ints.toArray(ids),
-        MailItem.Type.UNKNOWN,
-        flags,
-        tags.toArray(new String[0]),
-        null);
-  }
-
   public MailItem copy(OperationContext octxt, int itemId, MailItem.Type type, int folderId)
       throws ServiceException {
     return copy(octxt, new int[] {itemId}, type, folderId).get(0);

@@ -3920,7 +3920,7 @@ public abstract class ImapHandler {
                         String folderOwner = i4folder.getFolder().getFolderItemIdentifier().accountId;
                         ItemIdentifier iid = ItemIdentifier.fromAccountIdAndItemId(
                                 (folderOwner != null) ? folderOwner : mbox.getAccountId(), i4msg.msgId);
-                        mbox.flagItemAsRead(getContext(), iid, i4msg.getMailItemType());
+                        mbox.getTagStore().flagItemAsRead(getContext(), iid, i4msg.getMailItemType());
                     }
                     ImapFolder.DirtyMessage unsolicited = i4folder.undirtyMessage(i4msg);
                     if ((attributes & FETCH_FLAGS) != 0 || unsolicited != null) {
@@ -4168,7 +4168,7 @@ public abstract class ImapHandler {
                         }
                         if (operation == StoreAction.REPLACE) {
                             // replace real tags and flags on all messages
-                            mbox.setTags(getContext(), itemIds, flags, tags);
+                            mbox.getTagStore().setTags(getContext(), itemIds, flags, tags);
                             // replace session tags on all messages
                             for (ImapMessage i4msg : i4list) {
                                 i4msg.setSessionFlags(sflags, i4folder);
@@ -4181,7 +4181,7 @@ public abstract class ImapHandler {
                                     if((i4flag.mBitmask & Flag.BITMASK_DELETED) > 0) {
                                         ZimbraLog.imap.info("IMAP client has flagged the item with id %d to be Deleted altertag", msg.msgId);
                                     }
-                                    mbox.alterTag(getContext(), itemIds, i4flag.mName, add);
+                                    mbox.getTagStore().alterTag(getContext(), itemIds, i4flag.mName, add);
                                 } else {
                                     // session tag; update one-by-one in memory only
                                     for (ImapMessage i4msg : i4list) {
@@ -4192,7 +4192,7 @@ public abstract class ImapHandler {
                             boolean add = operation == StoreAction.ADD;
                             //add (or remove) Tags
                             for (String tagName : tags) {
-                                mbox.alterTag(getContext(), itemIds, tagName, add);
+                                mbox.getTagStore().alterTag(getContext(), itemIds, tagName, add);
                             }
                         }
                     } finally {
