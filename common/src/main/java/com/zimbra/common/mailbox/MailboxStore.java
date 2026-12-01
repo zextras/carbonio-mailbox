@@ -13,9 +13,6 @@ import com.zimbra.common.service.ServiceException;
 public interface MailboxStore {
     String getAccountId() throws ServiceException;
     long getSize() throws ServiceException;
-    MailboxFolderStore getFolderStore();
-    MailboxTagStore getTagStore();
-    MailboxImapStore getImapStore();
     /**
      * Copies the items identified in {@link idlist} to folder {@link targetFolder}
      * @param idlist - list of item ids for items to copy

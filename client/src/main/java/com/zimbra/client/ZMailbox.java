@@ -38,10 +38,7 @@ import com.zimbra.common.httpclient.InputStreamRequestHttpRetryHandler;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
-import com.zimbra.common.mailbox.MailboxFolderStore;
-import com.zimbra.common.mailbox.MailboxImapStore;
 import com.zimbra.common.mailbox.MailboxStore;
-import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.net.SocketFactories;
@@ -1331,21 +1328,6 @@ public class ZMailbox implements MailboxStore {
       return accountId;
     }
     return getAccountInfo(false).getId();
-  }
-
-  @Override
-  public MailboxFolderStore getFolderStore() {
-    return new ZMailboxFolders(this);
-  }
-
-  @Override
-  public MailboxTagStore getTagStore() {
-    return new ZMailboxTags(this);
-  }
-
-  @Override
-  public MailboxImapStore getImapStore() {
-    return new ZMailboxImap(this);
   }
 
   public ZMailbox setAccountId(String accountId) {
