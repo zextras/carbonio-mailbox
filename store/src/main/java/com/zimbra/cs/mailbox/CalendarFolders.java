@@ -6,8 +6,10 @@
 package com.zimbra.cs.mailbox;
 
 import com.google.common.collect.Lists;
+import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.MailItem.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -97,5 +99,17 @@ public class CalendarFolders {
   public Optional<Folder> getCalendarGroupById(OperationContext octxt, int id) throws ServiceException {
     return getCalendarGroups(octxt, SortBy.NAME_ASC).stream()
             .filter(group -> group.getId() == id).findFirst();
+  }
+
+  public List<Folder> getCalendarsInTrash(OperationContext octxt) throws ServiceException {
+      return getTrashFolder(octxt)
+              .getSubfolders(octxt)
+              .stream()
+              .filter(Folder::isCalendar)
+              .toList();
+  }
+
+  private Folder getTrashFolder(OperationContext octxt) throws ServiceException {
+    return new MailboxFolders(mbox).getFolderById(octxt, FolderConstants.ID_FOLDER_TRASH);
   }
 }

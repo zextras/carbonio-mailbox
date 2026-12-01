@@ -3472,18 +3472,6 @@ public class Mailbox implements MailboxStore {
     return mi.getFlagString();
   }
 
-  public List<Folder> getCalendarsInTrash(OperationContext octxt) throws ServiceException {
-      return getTrashFolder(octxt)
-              .getSubfolders(octxt)
-              .stream()
-              .filter(Folder::isCalendar)
-              .toList();
-  }
-
-  private Folder getTrashFolder(OperationContext octxt) throws ServiceException {
-    return new MailboxFolders(this).getFolderById(octxt, FolderConstants.ID_FOLDER_TRASH);
-  }
-
   // Coordinate other conflicting operations (such as backup) and shared delivery, delivery of a
   // message to
   // multiple recipients.  Such operation on a mailbox and shared delivery

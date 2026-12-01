@@ -34,7 +34,7 @@ public class EmptyCalendarTrash extends ItemAction {
         Mailbox mbox = getRequestedMailbox(zsc);
         OperationContext octxt = getOperationContext(zsc, context);
 
-        List<Folder> calendarsInTrash = mbox.getCalendarsInTrash(octxt);
+        List<Folder> calendarsInTrash = new CalendarFolders(mbox).getCalendarsInTrash(octxt);
 
         emptyTrash(mbox, octxt, zsc);
 
