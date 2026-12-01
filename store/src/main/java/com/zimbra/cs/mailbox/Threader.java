@@ -415,7 +415,7 @@ public final class Threader {
         }
 
         ZimbraLog.mailbox.debug("  lookup by subject (%s): %s", mode, pm.getNormalizedSubject());
-        Conversation conv = mbox.getConversationByHash(subjHash);
+        Conversation conv = new MailboxMail(mbox).getConversationByHash(subjHash);
         if (conv == null) {
             ZimbraLog.mailbox.debug("  no subject matches found");
             return Collections.emptyList();
@@ -455,7 +455,7 @@ public final class Threader {
 
         if (subjHash != null) {
             // use the Mailbox version in order to update Mailbox.mConvHashes
-            mbox.openConversation(conv, subjHash);
+            new MailboxMail(mbox).openConversation(conv, subjHash);
         }
 
         if (refHashes != null) {

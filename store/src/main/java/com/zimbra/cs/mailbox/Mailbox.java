@@ -531,7 +531,7 @@ public class Mailbox implements MailboxStore {
   FolderCache mFolderCache;
   Map<Object, Tag> mTagCache;
   private SoftReference<ItemCache> mItemCache = new SoftReference<>(null);
-  private final Map<String, Integer> mConvHashes =
+  final Map<String, Integer> mConvHashes =
       new ConcurrentLinkedHashMap.Builder<String, Integer>()
           .maximumWeightedCapacity(MAX_MSGID_CACHE)
           .build();
@@ -3338,27 +3338,8 @@ public class Mailbox implements MailboxStore {
     return (Conversation) getItem(data);
   }
 
-  private Conversation getCachedConversation(Integer id) throws ServiceException {
+  Conversation getCachedConversation(Integer id) throws ServiceException {
     return (Conversation) getCachedItem(id, MailItem.Type.CONVERSATION);
-  }
-
-  Conversation getConversationByHash(String hash) throws ServiceException {
-    Conversation conv = null;
-
-    Integer convId = mConvHashes.get(hash);
-    if (convId != null) {
-      conv = getCachedConversation(convId);
-    }
-    if (conv != null) {
-      return conv;
-    }
-
-    // XXX: why not just do a "getConversationById()" if convId != null?
-    MailItem.UnderlyingData data = CONVERSATION_REPOSITORY.getByHash(this, hash);
-    if (data == null || data.type == MailItem.Type.CONVERSATION.toByte()) {
-      return getConversation(data);
-    }
-    return (Conversation) getMessage(data).getParent();
   }
 
   /**
@@ -3435,34 +3416,8 @@ public class Mailbox implements MailboxStore {
   }
 
   // please keep this package-visible but not public
-  void openConversation(Conversation conv, String subjectHash) throws ServiceException {
-    String hash = subjectHash != null ? subjectHash : getHash(conv.getNormalizedSubject());
-    conv.open(hash);
-    markOtherItemDirty(hash);
-    mConvHashes.put(hash, conv.getId());
-  }
-
   // please keep this package-visible but not public
-  void closeConversation(Conversation conv) throws ServiceException {
-    String hash = getHash(conv.getNormalizedSubject());
-    conv.close(hash);
-    mConvHashes.remove(hash);
-  }
-
   // please keep this package-visible but not public
-  Conversation createConversation(int convId, Message... contents) throws ServiceException {
-    int id = Math.max(convId, ID_AUTO_INCREMENT);
-    Conversation conv = Conversation.create(this, getNextItemId(id), contents);
-    if (ZimbraLog.mailbox.isDebugEnabled()) {
-      StringBuilder sb = new StringBuilder();
-      for (int i = 0; i < contents.length; i++) {
-        sb.append(i == 0 ? "" : ",").append(contents[i].getId());
-      }
-      ZimbraLog.mailbox.debug("  created conv " + conv.getId() + " holding msg(s): " + sb);
-    }
-    return conv;
-  }
-
   /** Resets all INDEX_ID in MAIL_ITEM table. The caller must hold the mailbox lock. */
   void resetIndex() throws ServiceException {
     assert (lock.isWriteLockedByCurrentThread());

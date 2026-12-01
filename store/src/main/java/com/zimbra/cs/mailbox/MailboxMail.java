@@ -120,7 +120,7 @@ public class MailboxMail {
     boolean success = false;
     try {
       mbox.beginReadTransaction("getConversationByHash", octxt);
-      Conversation conv = mbox.checkAccess(mbox.getConversationByHash(hash));
+      Conversation conv = mbox.checkAccess(getConversationByHash(hash));
       success = true;
       return conv;
     } finally {
@@ -743,7 +743,7 @@ public class MailboxMail {
             }
           }
           redoRecorder.setConvFirstMsgId(vconv != null ? vconv.getMessageId() : -1);
-          conv = mbox.createConversation(conversationId, contents);
+          conv = createConversation(conversationId, contents);
           if (vconv != null) {
             ZimbraLog.mailbox.debug("removed vconv %d", vconv.getId());
             vconv.removeChild(vconv.getMessage());
@@ -1031,5 +1031,50 @@ public class MailboxMail {
     } finally {
       mbox.endTransaction(success);
     }
+  }
+
+  Conversation getConversationByHash(String hash) throws ServiceException {
+    Conversation conv = null;
+
+    Integer convId = mbox.mConvHashes.get(hash);
+    if (convId != null) {
+      conv = mbox.getCachedConversation(convId);
+    }
+    if (conv != null) {
+      return conv;
+    }
+
+    // XXX: why not just do a "getConversationById()" if convId != null?
+    MailItem.UnderlyingData data = Mailbox.CONVERSATION_REPOSITORY.getByHash(mbox, hash);
+    if (data == null || data.type == MailItem.Type.CONVERSATION.toByte()) {
+      return mbox.getConversation(data);
+    }
+    return (Conversation) mbox.getMessage(data).getParent();
+  }
+
+  void openConversation(Conversation conv, String subjectHash) throws ServiceException {
+    String hash = subjectHash != null ? subjectHash : Mailbox.getHash(conv.getNormalizedSubject());
+    conv.open(hash);
+    mbox.markOtherItemDirty(hash);
+    mbox.mConvHashes.put(hash, conv.getId());
+  }
+
+  void closeConversation(Conversation conv) throws ServiceException {
+    String hash = Mailbox.getHash(conv.getNormalizedSubject());
+    conv.close(hash);
+    mbox.mConvHashes.remove(hash);
+  }
+
+  Conversation createConversation(int convId, Message... contents) throws ServiceException {
+    int id = Math.max(convId, Mailbox.ID_AUTO_INCREMENT);
+    Conversation conv = Conversation.create(mbox, mbox.getNextItemId(id), contents);
+    if (ZimbraLog.mailbox.isDebugEnabled()) {
+      StringBuilder sb = new StringBuilder();
+      for (int i = 0; i < contents.length; i++) {
+        sb.append(i == 0 ? "" : ",").append(contents[i].getId());
+      }
+      ZimbraLog.mailbox.debug("  created conv " + conv.getId() + " holding msg(s): " + sb);
+    }
+    return conv;
   }
 }

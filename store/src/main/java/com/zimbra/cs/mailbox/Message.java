@@ -1505,7 +1505,7 @@ public final class Message extends MailItem {
         && parent.getId() == (newParent == null ? -1 : newParent.mId)
         && !isDraft()
         && inSpam() == folder.inSpam()) {
-      Conversation conv = mMailbox.createConversation(Mailbox.ID_AUTO_INCREMENT, this, copy);
+      Conversation conv = new MailboxMail(mMailbox).createConversation(Mailbox.ID_AUTO_INCREMENT, this, copy);
       CONVERSATION_REPOSITORY.changeOpenTargets(getMailbox(), getId(), conv.getId());
       parent.removeChild(this);
     }
@@ -1676,7 +1676,7 @@ public final class Message extends MailItem {
     }
 
     if (parent.getSize() <= 1) {
-      mMailbox.closeConversation((Conversation) parent);
+      new MailboxMail(mMailbox).closeConversation((Conversation) parent);
     } else {
       // remove this message from its (real) conversation
       markItemModified(Change.PARENT);
