@@ -33,18 +33,13 @@ import org.bouncycastle.mail.smime.validator.SignedMailValidatorException;
 import java.security.NoSuchProviderException;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateParsingException;
+import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
-import javax.security.auth.x500.X500Principal;
-import java.io.FileInputStream;
-import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
-import java.security.KeyStore;
-import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.Security;
 import java.security.cert.CertPath;
@@ -70,21 +65,26 @@ public class SmimeHandlerImpl extends SmimeHandler {
         }
     }
 
-    private static final int CACHE_TIMEOUT_MILLIS = 600000;
+    private static final Duration TRUST_STORE_CACHE_TTL = Duration.ofMinutes(10);
     private static final Log LOG = ZimbraLog.smime;
     private static final String RESOURCE_NAME = "org.bouncycastle.mail.smime.validator.SignedMailValidatorMessages";
-    private static final Lock LOCK = new ReentrantLock();
-    private static long trustStoreRefreshTime = 0L;
-    private static KeyStore trustStore = null;
 
-    static void invalidateTrustStoreCache() {
-        LOCK.lock();
-        try {
-            trustStore = null;
-            trustStoreRefreshTime = 0L;
-        } finally {
-            LOCK.unlock();
-        }
+    private final BooleanSupplier signatureVerificationEnabled;
+    private final TrustStore trustStore;
+
+    public SmimeHandlerImpl() {
+        this(SmimeHandlerImpl::isSignatureVerificationEnabledOnLocalServer,
+                new CachedTrustStore(
+                        new FileTrustStore(
+                                () -> LC.get(LC.mailboxd_truststore.key()),
+                                () -> LC.get(LC.mailboxd_truststore_password.key())),
+                        TRUST_STORE_CACHE_TTL,
+                        System::currentTimeMillis));
+    }
+
+    public SmimeHandlerImpl(BooleanSupplier signatureVerificationEnabled, TrustStore trustStore) {
+        this.signatureVerificationEnabled = signatureVerificationEnabled;
+        this.trustStore = trustStore;
     }
 
     /**
@@ -134,7 +134,7 @@ public class SmimeHandlerImpl extends SmimeHandler {
             signatureElement.addAttribute(SignatureConstants.VALID, false);
             dummy.detach();
             List<X509Certificate> certList = getX509Certificates(signed);
-            PKIXParameters pkixParams = new PKIXParameters(getKeyStore());
+            PKIXParameters pkixParams = new PKIXParameters(trustStore.get());
             pkixParams.setRevocationEnabled(false);  // Set this to true if you want to check for CRLs or OCSP
             SignedMailValidator validator = new SignedMailValidator(mimeMessage, pkixParams);
             Optional<X509Certificate> signerCertificate = getSignerCertificate(certList, validator);
@@ -176,15 +176,16 @@ public class SmimeHandlerImpl extends SmimeHandler {
 
     @Override
     public boolean signatureEnabled() {
+        return signatureVerificationEnabled.getAsBoolean();
+    }
 
+    private static boolean isSignatureVerificationEnabledOnLocalServer() {
         try {
             return Provisioning.getInstance().getLocalServer().isCarbonioSMIMESignatureVerificationEnabled();
-
         } catch (ServiceException e) {
             LOG.error(e.getMessage(), e);
+            return false;
         }
-
-        return false;
     }
 
     @Override
@@ -303,7 +304,7 @@ public class SmimeHandlerImpl extends SmimeHandler {
         signatureElement.addAttribute(SignatureConstants.EMAIL, getEmail(certificate));
         signatureElement.addAttribute(SignatureConstants.NOT_BEFORE, certificate.getNotBefore().getTime());
         signatureElement.addAttribute(SignatureConstants.NOT_AFTER, certificate.getNotAfter().getTime());
-        signatureElement.addAttribute(SignatureConstants.ISSUER, extractCN(certificate.getIssuerX500Principal()));
+        signatureElement.addAttribute(SignatureConstants.ISSUER, extractCN(certificate.getIssuerX500Principal().getName()));
     }
 
     static List<X509Certificate> getX509Certificates(SMIMESigned signed) throws CertificateException {
@@ -317,32 +318,6 @@ public class SmimeHandlerImpl extends SmimeHandler {
         }
 
         return certList;
-    }
-
-    static KeyStore getKeyStore() throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {
-
-        if (trustStore == null || (System.currentTimeMillis() - trustStoreRefreshTime > CACHE_TIMEOUT_MILLIS)) {
-            LOCK.lock();  // Acquires the lock
-
-            try {
-
-                if (trustStore == null || (System.currentTimeMillis() - trustStoreRefreshTime > CACHE_TIMEOUT_MILLIS)) {
-                    trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
-
-                    try (FileInputStream fis = new FileInputStream(LC.get(LC.mailboxd_truststore.key()))) {
-                        trustStore.load(fis,
-                                LC.get(LC.mailboxd_truststore_password.key()).toCharArray());
-                        trustStoreRefreshTime = System.currentTimeMillis();
-                    }
-
-                }
-
-            } finally {
-                LOCK.unlock();  // Releases the lock
-            }
-        }
-
-        return trustStore;
     }
 
     String getEmail(X509Certificate certificate) {
@@ -370,8 +345,7 @@ public class SmimeHandlerImpl extends SmimeHandler {
 
     }
 
-    String extractCN(X500Principal principal) {
-        String name = principal.getName();
+    String extractCN(String name) {
         String[] parts = name.split(",");
 
         for (String part : parts) {

@@ -4,6 +4,7 @@
 package com.zimbra.cs.smime;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.mail.internet.MimeMessage;
 
@@ -17,25 +18,18 @@ import com.zimbra.cs.signature.SignatureHandler;
 
 public abstract class SmimeHandler implements SignatureHandler, EncryptionHandler {
 
-    private static SmimeHandler instance = null;
+    private static final AtomicReference<SmimeHandler> INSTANCE = new AtomicReference<>();
 
     public static void registerHandler(SmimeHandler handler) {
-        instance = handler;
+        INSTANCE.set(handler);
     }
 
     public static SmimeHandler getHandler() {
-
-        if (instance != null) {
-            return instance;
+        SmimeHandler handler = INSTANCE.get();
+        if (handler != null) {
+            return handler;
         }
-
-        synchronized (SmimeHandler.class) {
-            if (instance == null) {
-                instance = new SmimeHandlerImpl();
-            }
-        }
-
-        return instance;
+        return INSTANCE.updateAndGet(current -> current != null ? current : new SmimeHandlerImpl());
     }
 
     public abstract void updateCryptoFlags(Message msg, Element m,
