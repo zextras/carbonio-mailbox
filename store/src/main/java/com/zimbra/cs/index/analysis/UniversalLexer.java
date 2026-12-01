@@ -107,7 +107,7 @@ final class UniversalLexer {
   /** 
    * Translates characters to character classes
    */
-  private static final char [] ZZ_CMAP = zzUnpackCMap(ZZ_CMAP_PACKED);
+  private static final char [] ZZ_CMAP = zzUnpackCMap();
 
   /** 
    * Translates DFA states to action switch labels.
@@ -122,17 +122,17 @@ final class UniversalLexer {
   private static int [] zzUnpackAction() {
     int [] result = new int[49];
     int offset = 0;
-    offset = zzUnpackAction(ZZ_ACTION_PACKED_0, offset, result);
+    offset = zzUnpackAction(offset, result);
     return result;
   }
 
-  private static int zzUnpackAction(String packed, int offset, int [] result) {
+  private static int zzUnpackAction(int offset, int [] result) {
     int i = 0;       /* index in packed string  */
     int j = offset;  /* index in unpacked array */
-    int l = packed.length();
+    int l = UniversalLexer.ZZ_ACTION_PACKED_0.length();
     while (i < l) {
-      int count = packed.charAt(i++);
-      int value = packed.charAt(i++);
+      int count = UniversalLexer.ZZ_ACTION_PACKED_0.charAt(i++);
+      int value = UniversalLexer.ZZ_ACTION_PACKED_0.charAt(i++);
       do result[j++] = value; while (--count > 0);
     }
     return j;
@@ -156,17 +156,17 @@ final class UniversalLexer {
   private static int [] zzUnpackRowMap() {
     int [] result = new int[49];
     int offset = 0;
-    offset = zzUnpackRowMap(ZZ_ROWMAP_PACKED_0, offset, result);
+    offset = zzUnpackRowMap(offset, result);
     return result;
   }
 
-  private static int zzUnpackRowMap(String packed, int offset, int [] result) {
+  private static int zzUnpackRowMap(int offset, int [] result) {
     int i = 0;  /* index in packed string  */
     int j = offset;  /* index in unpacked array */
-    int l = packed.length();
+    int l = UniversalLexer.ZZ_ROWMAP_PACKED_0.length();
     while (i < l) {
-      int high = packed.charAt(i++) << 16;
-      result[j++] = high | packed.charAt(i++);
+      int high = UniversalLexer.ZZ_ROWMAP_PACKED_0.charAt(i++) << 16;
+      result[j++] = high | UniversalLexer.ZZ_ROWMAP_PACKED_0.charAt(i++);
     }
     return j;
   }
@@ -221,17 +221,17 @@ final class UniversalLexer {
   private static int [] zzUnpackTrans() {
     int [] result = new int[672];
     int offset = 0;
-    offset = zzUnpackTrans(ZZ_TRANS_PACKED_0, offset, result);
+    offset = zzUnpackTrans(offset, result);
     return result;
   }
 
-  private static int zzUnpackTrans(String packed, int offset, int [] result) {
+  private static int zzUnpackTrans(int offset, int [] result) {
     int i = 0;       /* index in packed string  */
     int j = offset;  /* index in unpacked array */
-    int l = packed.length();
+    int l = UniversalLexer.ZZ_TRANS_PACKED_0.length();
     while (i < l) {
-      int count = packed.charAt(i++);
-      int value = packed.charAt(i++);
+      int count = UniversalLexer.ZZ_TRANS_PACKED_0.charAt(i++);
+      int value = UniversalLexer.ZZ_TRANS_PACKED_0.charAt(i++);
       value--;
       do result[j++] = value; while (--count > 0);
     }
@@ -263,17 +263,17 @@ final class UniversalLexer {
   private static int [] zzUnpackAttribute() {
     int [] result = new int[49];
     int offset = 0;
-    offset = zzUnpackAttribute(ZZ_ATTRIBUTE_PACKED_0, offset, result);
+    offset = zzUnpackAttribute(offset, result);
     return result;
   }
 
-  private static int zzUnpackAttribute(String packed, int offset, int [] result) {
+  private static int zzUnpackAttribute(int offset, int [] result) {
     int i = 0;       /* index in packed string  */
     int j = offset;  /* index in unpacked array */
-    int l = packed.length();
+    int l = UniversalLexer.ZZ_ATTRIBUTE_PACKED_0.length();
     while (i < l) {
-      int count = packed.charAt(i++);
-      int value = packed.charAt(i++);
+      int count = UniversalLexer.ZZ_ATTRIBUTE_PACKED_0.charAt(i++);
+      int value = UniversalLexer.ZZ_ATTRIBUTE_PACKED_0.charAt(i++);
       do result[j++] = value; while (--count > 0);
     }
     return j;
@@ -362,19 +362,18 @@ void getTerm(CharTermAttribute t, int offset, int len) {
     this(new java.io.InputStreamReader(in));
   }
 
-  /** 
+  /**
    * Unpacks the compressed character translation table.
    *
-   * @param packed   the packed character translation table
-   * @return         the unpacked character translation table
+   * @return the unpacked character translation table
    */
-  private static char [] zzUnpackCMap(String packed) {
+  private static char [] zzUnpackCMap() {
     char [] map = new char[0x10000];
     int i = 0;  /* index in packed string  */
     int j = 0;  /* index in unpacked array */
     while (i < 1230) {
-      int  count = packed.charAt(i++);
-      char value = packed.charAt(i++);
+      int  count = UniversalLexer.ZZ_CMAP_PACKED.charAt(i++);
+      char value = UniversalLexer.ZZ_CMAP_PACKED.charAt(i++);
       do map[j++] = value; while (--count > 0);
     }
     return map;

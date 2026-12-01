@@ -939,7 +939,7 @@ public class ItemActionHelper {
             if (inv == null) {
               // no default invite; let's use the first invite
               Invite[] invs = cal.getInvites();
-              if (invs != null && invs.length > 0) inv = invs[0];
+              if (invs.length > 0) inv = invs[0];
             }
             takeoverAsOrganizer = inv != null && inv.isOrganizer();
             blockMove = takeoverAsOrganizer && inv.hasOtherAttendees();

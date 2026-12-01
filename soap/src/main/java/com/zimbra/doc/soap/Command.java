@@ -125,14 +125,14 @@ public class Command implements java.io.Serializable {
             DescriptionNode dn = it.next();
             if (dn instanceof XmlElementDescription) {
                 XmlElementDescription e = (XmlElementDescription) dn;
-                if (this.allElements.contains(e) == false)
+                if (!this.allElements.contains(e))
                     this.allElements.add(e);
                 loadAllElements(e);
             } else {
                 for (DescriptionNode dnc : dn.getChildren()) {
                     if (dnc instanceof XmlElementDescription) {
                         XmlElementDescription e = (XmlElementDescription) dnc;
-                        if (this.allElements.contains(e) == false)
+                        if (!this.allElements.contains(e))
                             this.allElements.add(e);
                     }
                     loadAllElements(dnc);

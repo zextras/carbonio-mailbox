@@ -39,7 +39,7 @@ implements DescriptionNode {
 
     @Override
     public void writeDescription(StringBuilder desc, int depth) {
-        XmlElementDescription.writeRequiredIndentation(desc, true, depth);
+        XmlElementDescription.writeRequiredIndentation(desc, depth);
         if (singleChild) {
             desc.append("Choose one of");
         } else {
@@ -49,7 +49,7 @@ implements DescriptionNode {
         for (DescriptionNode child : getChildren()) {
             child.writeDescription(desc, depth+1);
         }
-        XmlElementDescription.writeRequiredIndentation(desc, true, depth);
+        XmlElementDescription.writeRequiredIndentation(desc, depth);
         desc.append("}<br />\n");
     }
 

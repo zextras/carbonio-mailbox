@@ -116,7 +116,7 @@ public class CancelCalendarItem extends CalendarRequest {
                             // cancel notice.
                             List<ZAttendee> atsSeries = seriesInv.getAttendees();
                             Invite[] invs = calItem.getInvites();
-                            long now = octxt != null ? octxt.getTimestamp() : System.currentTimeMillis();
+                            long now = octxt.getTimestamp();
                             for (Invite exceptInv : invs) {
                                 if (exceptInv != seriesInv) {
                                     String mthd = exceptInv.getMethod();

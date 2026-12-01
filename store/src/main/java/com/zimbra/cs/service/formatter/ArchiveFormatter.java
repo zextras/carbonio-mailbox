@@ -456,7 +456,7 @@ public abstract class ArchiveFormatter extends Formatter {
           calendarQuery = calendarQuery + " appt-end:<" + context.getEndTime();
         }
 
-        if (query == null || query.equals("")) {
+        if (query.equals("")) {
           SortPath sp = new SortPath();
 
           for (MailItem.Type type : sysTypes) {
@@ -701,8 +701,8 @@ public abstract class ArchiveFormatter extends Formatter {
       byte[] data = null;
       String path =
           mi instanceof Contact
-              ? getEntryName(mi, fldr, name, ext, charsetEncoder, names)
-              : getEntryName(mi, fldr, name, ext, charsetEncoder, false);
+              ? getEntryName(mi, fldr, name, ext, names)
+              : getEntryName(mi, fldr, name, ext);
       long miSize = mi.getSize();
 
       if (miSize == 0 && mi.getDigest() != null) {
@@ -810,7 +810,7 @@ public abstract class ArchiveFormatter extends Formatter {
             }
             aoe =
                 aos.newOutputEntry(
-                    getEntryName(mi, "", name, ext, charsetEncoder, attachmentNames),
+                    getEntryName(mi, "", name, ext, attachmentNames),
                     mi.getType().toString(),
                     mi.getType().toByte(),
                     mi.getDate());
@@ -883,9 +883,8 @@ public abstract class ArchiveFormatter extends Formatter {
       String fldr,
       String name,
       String ext,
-      CharsetEncoder encoder,
       Set<String> names) {
-    String path = getEntryName(mi, fldr, name, ext, encoder, false);
+    String path = getEntryName(mi, fldr, name, ext);
     int counter = 0;
     String lpath;
     do {
@@ -903,12 +902,8 @@ public abstract class ArchiveFormatter extends Formatter {
     return path;
   }
 
-  /**
-   * Get entry name. If prefix is true guarantee uniqueness by prepending itemId. If prefix is false
-   * caller must guarantee uniqueness
-   */
-  private String getEntryName(
-      MailItem mi, String fldr, String name, String ext, CharsetEncoder encoder, boolean prefix) {
+  /** Get entry name. Caller must guarantee uniqueness */
+  private String getEntryName(MailItem mi, String fldr, String name, String ext) {
     String path;
 
     if (Strings.isNullOrEmpty(name)) {
@@ -916,9 +911,6 @@ public abstract class ArchiveFormatter extends Formatter {
     }
     if (Strings.isNullOrEmpty(name)) {
       name = mi.getSubject();
-    }
-    if (prefix && !Strings.isNullOrEmpty(name)) {
-      name = Strings.padStart(mi.getId() + "", 10, '0') + "-" + sanitize(name, encoder);
     }
     if (Strings.isNullOrEmpty(name)) {
       name = mi.getType().toString() + '-' + mi.getId();
@@ -1209,14 +1201,13 @@ public abstract class ArchiveFormatter extends Formatter {
     ZimbraLog.misc.warn("ArchiveFormatter addError:%s", s, ex);
   }
 
-  private Folder createParent(
-      UserServletContext context, Map<Object, Folder> fmap, String path, MailItem.Type view)
+  private Folder createParent(UserServletContext context, Map<Object, Folder> fmap, String path)
       throws ServiceException {
     String parent = path.substring(0, path.lastIndexOf('/'));
     if (parent.equals("")) {
       parent = "/";
     }
-    return createPath(context, fmap, parent, view);
+    return createPath(context, fmap, parent, MailItem.Type.UNKNOWN);
   }
 
   private Folder createPath(
@@ -1370,7 +1361,7 @@ public abstract class ArchiveFormatter extends Formatter {
             Invite[] invs = ci.getInvites();
             MimeMessage mm;
 
-            if (invs != null && invs.length > 0) {
+            if (invs.length > 0) {
               defScid.invite = invs[0];
               if (blobMimeMsgMap != null
                   && (mm = blobMimeMsgMap.get(defScid.invite.getMailItemId())) != null) {
@@ -1490,7 +1481,7 @@ public abstract class ArchiveFormatter extends Formatter {
             }
           }
           if (oldItem == null) {
-            fldr = createParent(context, fmap, path, Folder.Type.UNKNOWN);
+            fldr = createParent(context, fmap, path);
             Folder.FolderOptions fopt = new Folder.FolderOptions();
             fopt.setDefaultView(f.getDefaultView())
                 .setFlags(f.getFlagBitmask())
@@ -1575,7 +1566,7 @@ public abstract class ArchiveFormatter extends Formatter {
             }
           }
           if (oldItem == null) {
-            fldr = createParent(context, fmap, path, Folder.Type.UNKNOWN);
+            fldr = createParent(context, fmap, path);
             newItem =
                 mbox.createMountpoint(
                     context.opContext,
@@ -1612,7 +1603,7 @@ public abstract class ArchiveFormatter extends Formatter {
             }
           }
           if (oldItem == null) {
-            fldr = createParent(context, fmap, path, MailItem.Type.UNKNOWN);
+            fldr = createParent(context, fmap, path);
             newItem =
                 mbox.createSearchFolder(
                     octxt,
@@ -1806,8 +1797,7 @@ public abstract class ArchiveFormatter extends Formatter {
           } else {
             List<VCard> cards = VCard.parseVCard(new String(readArchiveEntry(ais, aie), UTF8));
 
-            if (cards == null
-                || cards.size() == 0
+            if (cards.size() == 0
                 || (cards.size() == 1 && cards.get(0).fields.isEmpty())) {
               addError(errs, FormatterServiceException.MISSING_VCARD_FIELDS(name));
               return;

@@ -5,7 +5,6 @@
 
 package com.zimbra.cs.datasource.imap;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,14 +65,21 @@ public class ImapUtilTest {
  }
 
  @Test
- void testIsInboxInferior() throws Exception {
-  ListData ld = new ListData("inbox/aa", '/');
-  Method testMethod = ImapUtil.class.getDeclaredMethod("isInboxInferior", ListData.class);
-  testMethod.setAccessible(true);
-  assertEquals(true, testMethod.invoke(null, ld));
-  ld = new ListData("inbox", '/');
-  assertEquals(false, testMethod.invoke(null, ld));
-  ld = new ListData("abc", '/');
-  assertEquals(false, testMethod.invoke(null, ld));
+ void testInboxInferiorsFollowInbox() {
+  List<ListData> result =
+      ImapUtil.sortFolders(
+          List.of(new ListData("abc", '/'), new ListData("inbox/aa", '/'), new ListData("inbox", '/')));
+  assertEquals(
+      List.of("inbox", "inbox/aa", "abc"),
+      result.stream().map(ListData::getMailbox).toList());
+ }
+
+ @Test
+ void testInboxInferiorWithoutInboxAddsDefaultInbox() {
+  List<ListData> result =
+      ImapUtil.sortFolders(List.of(new ListData("abc", '/'), new ListData("inbox/aa", '/')));
+  assertEquals(
+      List.of("INBOX", "inbox/aa", "abc"),
+      result.stream().map(ListData::getMailbox).toList());
  }
 }

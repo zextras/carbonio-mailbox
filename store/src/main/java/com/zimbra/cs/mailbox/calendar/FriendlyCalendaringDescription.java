@@ -117,7 +117,7 @@ public class FriendlyCalendaringDescription {
             Appointment calItem = new MailboxCalendar(mbox).getCalendarItemByUid(null, uid);
             if (calItem != null) {
                 Invite [] calInvites = calItem.getInvites();
-                if ((calInvites != null) && (calInvites.length > 1))
+                if (calInvites.length > 1)
                     mDefinitelyModified = true; // At least 1 exception, so this is not a new item
             }
             L10nUtil.MsgKey hdrKey = null;

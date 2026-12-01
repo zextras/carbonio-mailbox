@@ -66,7 +66,7 @@ public class DataSource extends AccountProperty {
       String id,
       Map<String, Object> attrs,
       Provisioning prov) {
-    super(acct, name, id, attrs, null, prov);
+    super(acct, name, id, attrs, prov);
     mType = type;
 
     initKnownService();

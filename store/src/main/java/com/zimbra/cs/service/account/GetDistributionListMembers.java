@@ -294,27 +294,25 @@ public class GetDistributionListMembers extends GalDocumentHandler {
         }
 
         Element response = zsc.createElement(AccountConstants.GET_DISTRIBUTION_LIST_MEMBERS_RESPONSE);
-        if (dlMembers != null) {
-            int numMembers = dlMembers.getTotal();
+        int numMembers = dlMembers.getTotal();
 
-            if (offset > 0 && offset >= numMembers) {
-                throw ServiceException.INVALID_REQUEST("offset " + offset +
-                        " greater than size " + numMembers, null);
-            }
-
-            int endIndex = offset + limit;
-            if (limit == 0) {
-                endIndex = numMembers;
-            }
-            if (endIndex > numMembers) {
-                endIndex = numMembers;
-            }
-
-            dlMembers.encodeMembers(offset, endIndex, response);
-
-            response.addAttribute(AccountConstants.A_MORE, endIndex < numMembers);
-            response.addAttribute(AccountConstants.A_TOTAL, numMembers);
+        if (offset > 0 && offset >= numMembers) {
+            throw ServiceException.INVALID_REQUEST("offset " + offset +
+                    " greater than size " + numMembers, null);
         }
+
+        int endIndex = offset + limit;
+        if (limit == 0) {
+            endIndex = numMembers;
+        }
+        if (endIndex > numMembers) {
+            endIndex = numMembers;
+        }
+
+        dlMembers.encodeMembers(offset, endIndex, response);
+
+        response.addAttribute(AccountConstants.A_MORE, endIndex < numMembers);
+        response.addAttribute(AccountConstants.A_TOTAL, numMembers);
 
         return response;
     }

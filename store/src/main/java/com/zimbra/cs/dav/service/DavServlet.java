@@ -132,13 +132,13 @@ public class DavServlet extends ZimbraServlet {
         DavProtocol.HEADER_CONTENT_LENGTH);
 
     private static AuthResult basicAuthRequest(HttpServletRequest req, HttpServletResponse resp,
-                                           boolean sendChallenge, ZimbraServlet servlet)
+                                           ZimbraServlet servlet)
     throws IOException, ServiceException {
         if (!AuthProvider.allowBasicAuth(req, servlet)) {
             return new AuthResult(null, false);
         }
         boolean isDav = (servlet instanceof DavServlet);
-        Account acct = AuthUtil.basicAuthRequest(req, resp, sendChallenge, Protocol.http_dav);
+        Account acct = AuthUtil.basicAuthRequest(req, resp, true, Protocol.http_dav);
         return new AuthResult(acct, (acct == null));
     }
 
@@ -345,7 +345,7 @@ public class DavServlet extends ZimbraServlet {
             if (at != null && (rtype == RequestType.both || rtype == RequestType.authtoken)) {
                 authUser = Provisioning.getInstance().get(AccountBy.id, at.getAccountId());
             } else if (at == null && (rtype == RequestType.both || rtype == RequestType.password)) {
-                AuthResult result = basicAuthRequest(req, resp, true, this);
+                AuthResult result = basicAuthRequest(req, resp, this);
                 if (result.sendErrorCalled) {
                     logResponseInfo(resp);
                     return;

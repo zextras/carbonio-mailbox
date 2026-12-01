@@ -241,10 +241,10 @@ public final class ParsedAddress implements Comparable<ParsedAddress> {
         
         if (nameFormatLastFirst) {
             if (fstart != fend)   lastName  = StringUtil.join(" ", tokens.subList(fstart, fend));
-            if (ltokens != null)  firstName   = StringUtil.join(" ", ltokens);
+            firstName = StringUtil.join(" ", ltokens);
         } else {
             if (fstart != fend) firstName = StringUtil.join(" ", tokens.subList(fstart, fend));
-            if (ltokens != null) lastName = StringUtil.join(" ", ltokens);
+            lastName = StringUtil.join(" ", ltokens);
         }
         
         personalPart = personalPart.substring(0, suffixOffset) + personalPart.substring(suffixOffset).replaceAll("\\\\", "");

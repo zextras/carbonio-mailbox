@@ -170,8 +170,7 @@ public final class Appointment extends MailItem {
         NormalizedTags ntags,
         String uid,
         ParsedMessage pm,
-        Invite firstInvite,
-        CustomMetadata custom)
+        Invite firstInvite)
         throws ServiceException {
       firstInvite.sanitize(false);
 
@@ -259,7 +258,6 @@ public final class Appointment extends MailItem {
       data.setSubject(subject);
       data.metadata =
           encodeMetadata(
-              custom,
               uid,
               startTime,
               endTime,
@@ -352,7 +350,6 @@ public final class Appointment extends MailItem {
     }
 
     private static String encodeMetadata(
-        CustomMetadata custom,
         String uid,
         long startTime,
         long endTime,
@@ -360,13 +357,12 @@ public final class Appointment extends MailItem {
         List<Invite> invs,
         TimeZoneMap tzmap,
         ReplyList replyList) {
-      CustomMetadataList extended = (custom == null ? null : custom.asList());
       return encodeMetadata(
               new Metadata(),
           MailItem.DEFAULT_COLOR_RGB,
           1,
           1,
-              extended,
+              null,
               uid,
               startTime,
               endTime,
@@ -624,10 +620,10 @@ public final class Appointment extends MailItem {
                         String reason =
                             L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonRecurring, lc);
                         Invite replyInv = makeReplyInvite(
-                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                 CalendarMailSender.VERB_DECLINE);
                         CalendarMailSender.sendResourceAutoReply(
-                                octxt, mbox, true,
+                                mbox, true,
                                 CalendarMailSender.VERB_DECLINE, false,
                                 reason + "\r\n",
                                 this, invite, new Invite[] { replyInv }, mmInv);
@@ -649,7 +645,7 @@ public final class Appointment extends MailItem {
                                     List<Invite> replyInvites = new ArrayList<>();
                                     // the REPLY for the ACCEPT of recurrence series
                                     Invite acceptInv = makeReplyInvite(
-                                            account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                            account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                             CalendarMailSender.VERB_ACCEPT);
 
                                     for (Conflict conflict : conflicts) {
@@ -666,7 +662,7 @@ public final class Appointment extends MailItem {
 
                                         // Make REPLY VEVENT for the declined instance.
                                         Invite replyInv = makeReplyInvite(
-                                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, inv, rid,
+                                                account, authAcct, lc, allowPrivateAccess, inv, rid,
                                                 CalendarMailSender.VERB_DECLINE);
                                         replyInvites.add(replyInv);
                                     }
@@ -680,19 +676,19 @@ public final class Appointment extends MailItem {
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclinedInstances, lc) +
                                             "\r\n\r\n" + declinedInstances;
                                         CalendarMailSender.sendResourceAutoReply(
-                                                octxt, mbox, true,
+                                                mbox, true,
                                                 CalendarMailSender.VERB_ACCEPT, true,
                                                 msg,
                                                 this, invite, new Invite[] { acceptInv }, mmInv);
                                         // Send another email to decline instances, all in one email.
-                                        String conflictingTimes = AppointmentAvailability.getBusyTimesString(octxt, mbox, conflicts, tz, lc, false);
+                                        String conflictingTimes = AppointmentAvailability.getBusyTimesString(mbox, conflicts, tz, lc, false);
                                         msg =
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclinedInstances, lc) +
                                             "\r\n\r\n" + declinedInstances + "\r\n" +
                                             L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonConflict, lc) +
                                             "\r\n\r\n" + conflictingTimes;
                                         CalendarMailSender.sendResourceAutoReply(
-                                                octxt, mbox, true,
+                                                mbox, true,
                                                 CalendarMailSender.VERB_DECLINE, true,
                                                 msg,
                                                 this, invite, replyInvites.toArray(new Invite[0]), mmInv);
@@ -713,12 +709,12 @@ public final class Appointment extends MailItem {
                                     String msg =
                                         L10nUtil.getMessage(MsgKey.calendarResourceDeclineReasonConflict, lc) +
                                         "\r\n\r\n" +
-                                        AppointmentAvailability.getBusyTimesString(octxt, mbox, conflicts, tz, lc, checkResult.hasMoreConflicts());
+                                        AppointmentAvailability.getBusyTimesString(mbox, conflicts, tz, lc, checkResult.hasMoreConflicts());
                                     Invite replyInv = makeReplyInvite(
-                                            account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                            account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                             CalendarMailSender.VERB_DECLINE);
                                     CalendarMailSender.sendResourceAutoReply(
-                                            octxt, mbox, true,
+                                            mbox, true,
                                             CalendarMailSender.VERB_DECLINE, false,
                                             msg,
                                             this, invite, new Invite[] { replyInv }, mmInv);
@@ -731,10 +727,10 @@ public final class Appointment extends MailItem {
                 if (!replySent && IcalXmlStrMap.PARTSTAT_ACCEPTED.equals(partStat)) {
                     if (needReplyEmail) {
                         Invite replyInv = makeReplyInvite(
-                                account, authAcct, lc, onBehalfOf, allowPrivateAccess, invite, invite.getRecurId(),
+                                account, authAcct, lc, allowPrivateAccess, invite, invite.getRecurId(),
                                 CalendarMailSender.VERB_ACCEPT);
                         CalendarMailSender.sendResourceAutoReply(
-                                octxt, mbox, true,
+                                mbox, true,
                                 CalendarMailSender.VERB_ACCEPT, false,
                                 null,
                                 this, invite, new Invite[] { replyInv }, mmInv);
@@ -804,7 +800,7 @@ public final class Appointment extends MailItem {
     }
 
     private Invite makeReplyInvite(Account account, Account authAccount, Locale lc,
-                                   boolean onBehalfOf, boolean allowPrivateAccess,
+                                   boolean allowPrivateAccess,
                                    Invite inv, RecurId rid, Verb verb)
     throws ServiceException {
         boolean hidePrivate = !inv.isPublic() && !allowPrivateAccess;
@@ -816,7 +812,7 @@ public final class Appointment extends MailItem {
         String replySubject = CalendarMailSender.getReplySubject(verb, subject, lc);
         ParsedDateTime ridDt = rid != null ? rid.getDt() : null;
         Invite replyInv = CalendarMailSender.replyToInvite(
-                account, authAccount, onBehalfOf, allowPrivateAccess, inv, verb, replySubject, ridDt);
+                account, authAccount, false, allowPrivateAccess, inv, verb, replySubject, ridDt);
         return replyInv;
     }
 
@@ -1601,12 +1597,10 @@ public final class Appointment extends MailItem {
     public boolean isPublic() {
       boolean result = true;
       Invite[] invs = getInvites();
-      if (invs != null) {
-        for (Invite i : invs) {
-          if (!i.isPublic()) {
-            result = false;
-            break;
-          }
+      for (Invite i : invs) {
+        if (!i.isPublic()) {
+          result = false;
+          break;
         }
       }
       return result;
@@ -1773,8 +1767,7 @@ public final class Appointment extends MailItem {
       }
 
       // Do not allow organizer to be changed. (bug 74400)
-      boolean organizerChanged = organizerChangeCheck(newInvite);
-      ZOrganizer newOrganizer = newInvite.getOrganizer();
+      organizerChangeCheck(newInvite);
 
       // If we got a cancel request, check if this cancel will result in canceling the entire
       // appointment.
@@ -2142,12 +2135,6 @@ public final class Appointment extends MailItem {
           modifiedCalItem = true;
 
           boolean addToUpdateList = false;
-          if (organizerChanged) {
-            // If organizer is changing on any invite, change it on all invites.
-            cur.setOrganizer(newOrganizer);
-            addToUpdateList = true;
-          }
-
           if (needRecurrenceIdUpdate) {
             // Adjust RECURRENCE-ID by the delta in series DTSTART, if recurrence id value has the
             // same time of day as old DTSTART.
@@ -2380,12 +2367,10 @@ public final class Appointment extends MailItem {
             // Did the appointment have a blob before the change?
             boolean hadBlobPart = false;
             Invite[] oldInvs = getInvites();
-            if (oldInvs != null) {
-              for (Invite oldInv : oldInvs) {
-                if (oldInv.hasBlobPart()) {
-                  hadBlobPart = true;
-                  break;
-                }
+            for (Invite oldInv : oldInvs) {
+              if (oldInv.hasBlobPart()) {
+                hadBlobPart = true;
+                break;
               }
             }
             // Update blob if adding a new ParsedMessage or if there is already a blob, in which
@@ -2401,7 +2386,6 @@ public final class Appointment extends MailItem {
                     newInvite,
                     isCancel,
                     !denyPrivateAccess,
-                    true,
                     replaceExceptionBodyWithSeriesBody);
               } else {
                 if (!newInvHasBlobPart)
@@ -2414,7 +2398,6 @@ public final class Appointment extends MailItem {
                     null,
                     isCancel,
                     !denyPrivateAccess,
-                    true,
                     replaceExceptionBodyWithSeriesBody);
               }
               // TIM: modifyBlob will save the metadata for us as a side-effect
@@ -2469,10 +2452,9 @@ public final class Appointment extends MailItem {
      * Check to make sure the new invite doesn't change the organizer in a disallowed way.
      *
      * @param newInvite
-     * @return true if organizer change was detected, false if no change
      * @throws ServiceException
      */
-    private boolean organizerChangeCheck(Invite newInvite)
+    private void organizerChangeCheck(Invite newInvite)
         throws ServiceException {
       Invite originalInvite = null;
       if (!newInvite.hasRecurId()) {
@@ -2500,7 +2482,7 @@ public final class Appointment extends MailItem {
         if (originalInvite == null) {
           // Still no invite.  Something is seriously wrong.  Return without any further
           // checks in this method.
-          return false;
+          return;
         }
       }
       boolean updatingSameComponent = true;
@@ -2512,53 +2494,39 @@ public final class Appointment extends MailItem {
         }
       }
 
-      boolean changed = false;
       ZOrganizer originalOrganizer = originalInvite.getOrganizer();
       if (!originalInvite.isOrganizer()) {
         // This account WAS NOT the organizer.  Prevent organizer change.
         if (newInvite.hasOrganizer()) {
           String newOrgAddr = newInvite.getOrganizer().getAddress();
           if (originalOrganizer == null) {
-            if (true) {
-              newInvite.isTodo();
-              if (updatingSameComponent) {
-                throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(newOrgAddr, calDesc(newInvite));
-              } else {
-                throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
-                    newOrgAddr, calDesc(newInvite));
-              }
+            if (updatingSameComponent) {
+              throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(newOrgAddr, calDesc(newInvite));
             } else {
-              changed = true;
+              throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
+                  newOrgAddr, calDesc(newInvite));
             }
           } else {
             // Both old and new organizers are set.  They must be the same address.
             String origOrgAddr = originalOrganizer.getAddress();
             if (newOrgAddr == null || !CalendarUtils.belongToSameAccount(origOrgAddr, newOrgAddr)) {
-              if (true) {
-                if (updatingSameComponent) {
-                  throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
-                      origOrgAddr, newOrgAddr, calDesc(newInvite));
-                } else {
-                  throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
-                      origOrgAddr, newOrgAddr, calDesc(newInvite));
-                }
+              if (updatingSameComponent) {
+                throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
+                    origOrgAddr, newOrgAddr, calDesc(newInvite));
               } else {
-                changed = true;
+                throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
+                    origOrgAddr, newOrgAddr, calDesc(newInvite));
               }
             }
           }
         } else if (originalOrganizer != null) {
           // No organizer for new newInvite but there is one in the original
           String origOrgAddr = originalOrganizer.getAddress();
-          if (true) {
-            if (updatingSameComponent) {
-              throw BadOrganizerException.DEL_ORGANIZER_NOT_ALLOWED(origOrgAddr, calDesc(newInvite));
-            } else {
-              throw BadOrganizerException.MISSING_ORGANIZER_IN_SINGLE_INSTANCE(
-                  origOrgAddr, calDesc(newInvite));
-            }
+          if (updatingSameComponent) {
+            throw BadOrganizerException.DEL_ORGANIZER_NOT_ALLOWED(origOrgAddr, calDesc(newInvite));
           } else {
-            changed = true;
+            throw BadOrganizerException.MISSING_ORGANIZER_IN_SINGLE_INSTANCE(
+                origOrgAddr, calDesc(newInvite));
           }
         }
       } else {
@@ -2577,52 +2545,27 @@ public final class Appointment extends MailItem {
               newInvite.setIsOrganizer(true);
             }
             if (!newInvite.isOrganizer()) {
-              if (true) {
-                if (originalOrganizer != null) {
-                  if (updatingSameComponent) {
-                    throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
-                        origOrgAddr, newOrgAddr, calDesc(newInvite));
-                  } else {
-                    throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
-                        origOrgAddr, newOrgAddr, calDesc(newInvite));
-                  }
+              if (originalOrganizer != null) {
+                if (updatingSameComponent) {
+                  throw BadOrganizerException.CHANGE_ORGANIZER_NOT_ALLOWED(
+                      origOrgAddr, newOrgAddr, calDesc(newInvite));
                 } else {
-                  if (updatingSameComponent) {
-                    throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(
-                        newOrgAddr, calDesc(newInvite));
-                  } else {
-                    throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
-                        newOrgAddr, calDesc(newInvite));
-                  }
+                  throw BadOrganizerException.DIFF_ORGANIZER_IN_COMPONENTS(
+                      origOrgAddr, newOrgAddr, calDesc(newInvite));
                 }
               } else {
-                changed = true;
+                if (updatingSameComponent) {
+                  throw BadOrganizerException.ADD_ORGANIZER_NOT_ALLOWED(
+                      newOrgAddr, calDesc(newInvite));
+                } else {
+                  throw BadOrganizerException.ORGANIZER_INTRODUCED_FOR_EXCEPTION(
+                      newOrgAddr, calDesc(newInvite));
+                }
               }
             }
           }
         }
       }
-      if (changed) {
-        String origOrg = originalOrganizer != null ? originalOrganizer.getAddress() : null;
-        ZOrganizer newOrganizer = newInvite.getOrganizer();
-        String newOrg = newOrganizer != null ? newOrganizer.getAddress() : null;
-        boolean wasOrganizer = originalInvite.isOrganizer();
-        boolean isOrganizer = newInvite.isOrganizer();
-        ZimbraLog.calendar.info(
-            "Changed organizer: old="
-                + origOrg
-                + ", new="
-                + newOrg
-                + ", wasOrg="
-                + wasOrganizer
-                + ", isOrg="
-                + isOrganizer
-                + ", UID=\""
-                + newInvite.getUid()
-                + "\", invId="
-                + newInvite.getMailItemId());
-      }
-      return changed;
     }
 
     private MailboxBlob storeUpdatedBlob(MimeMessage mm) throws ServiceException, IOException {
@@ -2714,7 +2657,6 @@ public final class Appointment extends MailItem {
      * @param newInv
      * @param isCancel if the method is being called while processing a cancel request
      * @param allowPrivateAccess
-     * @param forceSave if TRUE then this call is guaranteed to save the current metadata state
      * @param replaceExceptionBodyWithSeriesBody if TRUE bodies of exceptions are replaced with series
      *     body for invites in toUpdate list
      * @throws ServiceException
@@ -2727,7 +2669,6 @@ public final class Appointment extends MailItem {
         Invite newInv,
         boolean isCancel,
         boolean allowPrivateAccess,
-        boolean forceSave,
         boolean replaceExceptionBodyWithSeriesBody)
         throws ServiceException {
       // TODO - as an optimization, should check to see if the invite's MM is already in here! (ie
@@ -2750,7 +2691,7 @@ public final class Appointment extends MailItem {
             // just go into create
             createBlob(invPm, newInv);
           } else {
-            if (forceSave) saveMetadata();
+            saveMetadata();
           }
           return;
         }
@@ -2795,9 +2736,7 @@ public final class Appointment extends MailItem {
                   matchedIdx = i;
                   break;
                 }
-                if (hdrs != null
-                    && hdrs.length > 0
-                    && (Integer.parseInt(hdrs[0]) == inv.getMailItemId())) {
+                if (Integer.parseInt(hdrs[0]) == inv.getMailItemId()) {
                   matchedIdx = i;
                   break;
                 }
@@ -2878,14 +2817,14 @@ public final class Appointment extends MailItem {
         }
 
         if (!updated) {
-          if (forceSave) saveMetadata();
+          saveMetadata();
           return;
         }
 
         if (mmp.getCount() == 0) {
           markBlobForDeletion();
           setContent(null, null);
-          if (forceSave) saveMetadata();
+          saveMetadata();
         } else {
           // must call this explicitly or else new part won't be added...
           mm.setContent(mmp);
@@ -3193,7 +3132,7 @@ public final class Appointment extends MailItem {
         // found
         List<Instance> instances =
             Recurrence.expandInstances(replyRecurrence, getId(), utcTime - 2000L, utcTime + 2000L);
-        if (instances == null || (instances.size() != 1)) {
+        if (instances.size() != 1) {
           continue;
         }
         cur.updateMatchingAttendeesFromReply(reply);

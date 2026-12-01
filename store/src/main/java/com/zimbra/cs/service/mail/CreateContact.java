@@ -430,7 +430,7 @@ public class CreateContact extends MailDocumentHandler  {
         }
 
         List<VCard> cards = VCard.parseVCard(text);
-        if (cards == null || cards.size() == 0)
+        if (cards.size() == 0)
             throw MailServiceException.UNABLE_TO_IMPORT_CONTACTS("no vCards present in attachment", null);
         List<ParsedContact> pclist = new ArrayList<>(cards.size());
         for (VCard vcf : cards)

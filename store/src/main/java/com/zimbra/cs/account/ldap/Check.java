@@ -59,7 +59,7 @@ public class Check {
     if (v instanceof String) return new String[] {(String) v};
     else if (v instanceof String[]) {
       String[] value = (String[]) v;
-      if (value != null && value.length > 0) return value;
+      if (value.length > 0) return value;
     }
     throw ServiceException.INVALID_REQUEST("must specifiy: " + name, null);
   }

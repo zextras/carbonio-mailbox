@@ -40,10 +40,8 @@ public class RevokeRights extends AccountDocumentHandler {
         // TODO, change to Provisioning.grantPermission?
         List<ZimbraACE> revoked = ACLUtil.revokeRight(Provisioning.getInstance(), account, aces);
         Element response = zsc.createElement(AccountConstants.REVOKE_RIGHTS_RESPONSE);
-        if (aces != null) {
-            for (ZimbraACE ace : revoked) {
-                ToXML.encodeACE(response, ace);
-            }
+        for (ZimbraACE ace : revoked) {
+            ToXML.encodeACE(response, ace);
         }
         return response;
     }

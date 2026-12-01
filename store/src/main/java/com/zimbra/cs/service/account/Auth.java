@@ -299,7 +299,7 @@ public class Auth extends AccountDocumentHandler {
       ZimbraLog.account.debug("jwt token type not supported with auth element");
       return Boolean.FALSE;
     }
-    if (jwtElem != null && authElem == null && !TokenType.JWT.equals(tokenType)) {
+    if (jwtElem != null && !TokenType.JWT.equals(tokenType)) {
       ZimbraLog.account.debug("auth token type not supported with jwt element");
       return Boolean.FALSE;
     }

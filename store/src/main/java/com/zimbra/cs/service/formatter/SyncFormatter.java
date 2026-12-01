@@ -138,20 +138,18 @@ public class SyncFormatter extends Formatter {
                 // Let's first make sure the requested invite id is valid.
                 int invId = context.itemId.getSubpartId();
                 Invite[] invs = calItem.getInvites(invId);
-                if (invs != null && invs.length > 0) {
+                if (invs.length > 0) {
                     Invite invite = invs[0];
                     MimeMessage mm = CalendarMailSender.createCalendarMessage(invite);
-                    if (mm != null) {
-                        // Go through ByteArrayInput/OutputStream to calculate the exact size in bytes.
-                        int sizeHint = mm.getSize();
-                        if (sizeHint < 0) sizeHint = 0;
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream(sizeHint);
-                        mm.writeTo(baos);
-                        byte[] bytes = baos.toByteArray();
-                        addXZimbraHeaders(context, calItem, bytes.length);
-                        ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
-                        ByteUtil.copy(bais, true, context.resp.getOutputStream(), false);
-                    }
+                    // Go through ByteArrayInput/OutputStream to calculate the exact size in bytes.
+                    int sizeHint = mm.getSize();
+                    if (sizeHint < 0) sizeHint = 0;
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream(sizeHint);
+                    mm.writeTo(baos);
+                    byte[] bytes = baos.toByteArray();
+                    addXZimbraHeaders(context, calItem, bytes.length);
+                    ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                    ByteUtil.copy(bais, true, context.resp.getOutputStream(), false);
                 }
             }
         } else {

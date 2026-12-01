@@ -20,8 +20,8 @@ public class ImapParseException extends ImapException {
         mTag = tag;
     }
 
-    protected ImapParseException(String tag, String message, boolean no, boolean parseError) {
-        super((parseError ? "parse error: " : "") + message);
+    protected ImapParseException(String tag, String message, boolean no) {
+        super(message);
         mTag = tag;
         userServerResponseNO = no;
     }
@@ -44,7 +44,7 @@ public class ImapParseException extends ImapException {
         protected ImapMaximumSizeExceededException(String tag, String exceededType) {
             super(tag,
                     String.format(sizeExceededFmt, exceededType),
-                    false /* use BAD not NO */, false /* don't prefix parse error: */);
+                    false /* use BAD not NO */);
         }
     }
 }

@@ -49,10 +49,8 @@ public class GrantRights extends AccountDocumentHandler {
 
         List<ZimbraACE> granted = ACLUtil.grantRight(Provisioning.getInstance(), account, aces);
         Element response = zsc.createElement(AccountConstants.GRANT_RIGHTS_RESPONSE);
-        if (aces != null) {
-            for (ZimbraACE ace : granted) {
-                ToXML.encodeACE(response, ace);
-            }
+        for (ZimbraACE ace : granted) {
+            ToXML.encodeACE(response, ace);
         }
 
         return response;

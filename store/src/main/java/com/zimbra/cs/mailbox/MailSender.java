@@ -1009,9 +1009,7 @@ public class MailSender {
           options.setTargetAccountBy(AccountBy.id);
         }
         ZMailbox zmbx = ZMailbox.getMailbox(options);
-        if (zmbx != null) {
-          zmbx.setName(targetUser.getName());
-        }
+        zmbx.setName(targetUser.getName());
         return zmbx;
       }
     } catch (Exception e) {

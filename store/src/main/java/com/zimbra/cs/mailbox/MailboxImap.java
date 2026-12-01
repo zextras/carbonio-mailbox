@@ -218,7 +218,7 @@ public class MailboxImap {
       List<Integer> itemIdsWithDeletedFlag = null;
       do {
         itemIdsWithDeletedFlag = DbMailItem.getIMAPDeletedItems(mbox, cutOff, purgeBatchSize);
-        if (itemIdsWithDeletedFlag != null && itemIdsWithDeletedFlag.size() > 0) {
+        if (itemIdsWithDeletedFlag.size() > 0) {
           batch++;
           ZimbraLog.purge.debug(
               "Batch %d - Found %d items with \\Deleted flags",

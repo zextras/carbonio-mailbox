@@ -509,11 +509,9 @@ public interface CalendarObject {
             LC.calendar_apple_ical_compatible_canceled_instances.booleanValue();
         ZComponent[] vcomps =
             Invite.toVComponents(fixedInvs, allowPrivateAccess, false, appleICalExdateHack);
-        if (vcomps != null) {
-          for (ZComponent vcomp : vcomps) {
-            if (filter == null || filter.match(vcomp)) {
-              components.add(vcomp);
-            }
+        for (ZComponent vcomp : vcomps) {
+          if (filter == null || filter.match(vcomp)) {
+            components.add(vcomp);
           }
         }
       }
@@ -583,7 +581,7 @@ public interface CalendarObject {
 
     @Override
     public void expand(ExpandRange range) {
-      if (item.isRecurring() == false) return;
+      if (!item.isRecurring()) return;
       Invite defInvite = item.getDefaultInviteOrNull();
       if (defInvite == null) return;
       ArrayList<Invite> inviteList = new ArrayList<>();
@@ -592,7 +590,7 @@ public interface CalendarObject {
             item.expandInstances(range.getStart(), range.getEnd(), false)) {
           InviteInfo info = instance.getInviteInfo();
           Invite inv = item.getInvite(info.getMsgId(), info.getComponentId());
-          if (instance.isException() == false) {
+          if (!instance.isException()) {
             // set recurrence-id and adjust start/end dates
             ParsedDateTime datetime = RecurId.createFromInstance(instance).getDt();
             if (defInvite.isAllDayEvent()) datetime.forceDateOnly();

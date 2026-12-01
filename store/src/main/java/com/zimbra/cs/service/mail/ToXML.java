@@ -1096,7 +1096,7 @@ public final class ToXML {
         if (!Strings.isNullOrEmpty(value)) {
           encodeContactAttr(
               el, name, value, contact, encodeContactGroupMembersBasic, octxt, returnCertInfo);
-        } else if (attachments != null) {
+        } else {
           for (Attachment attach : attachments) {
             if (attach.getName().equals(name)) {
               encodeContactAttachment(el, attach);
@@ -1131,10 +1131,8 @@ public final class ToXML {
               el, name, value, contact, encodeContactGroupMembersBasic, octxt, returnCertInfo);
         }
       }
-      if (attachments != null) {
-        for (Attachment attach : attachments) {
-          encodeContactAttachment(el, attach);
-        }
+      for (Attachment attach : attachments) {
+        encodeContactAttachment(el, attach);
       }
     }
 
@@ -1446,7 +1444,7 @@ public final class ToXML {
     public ToRecipsList add(Message msg) {
       InternetAddress[] toRecips = Mime.parseAddressHeader(msg.getRecipients());
       String sender = msg.getSender();
-      if (sender == null || sender.trim().equals("")) {
+      if (sender.trim().equals("")) {
         return this;
       }
 
@@ -1582,7 +1580,7 @@ public final class ToXML {
       }
       c.addAttribute(
           MailConstants.E_FRAG,
-          msgsByConv.isEmpty() == false ? msgsByConv.get(0).getFragment() : msgHit.getFragment(),
+          !msgsByConv.isEmpty() ? msgsByConv.get(0).getFragment() : msgHit.getFragment(),
           Element.Disposition.CONTENT);
     }
     if (addFirstHitRecips && msgHit != null) {
@@ -1925,9 +1923,7 @@ public final class ToXML {
           ZimbraLog.mailbox.error("Unable to get blob while encoding message", e);
           encodeEmail(messageElement, msg.getSender(), EmailType.FROM);
           encodeEmail(messageElement, msg.getSender(), EmailType.SENDER);
-          if (msg.getRecipients() != null) {
-            addEmails(messageElement, Mime.parseAddressHeader(msg.getRecipients()), EmailType.TO);
-          }
+          addEmails(messageElement, Mime.parseAddressHeader(msg.getRecipients()), EmailType.TO);
           messageElement.addAttribute(MailConstants.A_SUBJECT, msg.getSubject());
           Element mimePart = messageElement.addNonUniqueElement(MailConstants.E_MIMEPART);
           mimePart.addAttribute(MailConstants.A_PART, 1);
@@ -1967,7 +1963,7 @@ public final class ToXML {
       // overcome JAXB issues.
 
       String fragment = msg.getFragment();
-      if (fragment != null && !fragment.isEmpty()) {
+      if (!fragment.isEmpty()) {
         messageElement.addAttribute(MailConstants.E_FRAG, fragment, Element.Disposition.CONTENT);
       }
 
@@ -2064,7 +2060,7 @@ public final class ToXML {
       }
 
       List<MPartInfo> parts = Mime.getParts(mimeMessage, getDefaultCharset(msg));
-      if (parts != null && !parts.isEmpty()) {
+      if (!parts.isEmpty()) {
         Set<MPartInfo> bodies = Mime.getBody(parts, wantHTML);
         addParts(
             messageElement,
@@ -2279,8 +2275,8 @@ public final class ToXML {
         } catch (IOException | MessagingException ex) {
           throw ServiceException.FAILURE(ex.getMessage(), ex);
         }
-        if (parts != null && !parts.isEmpty()) {
-          addParts(ie, parts.get(0), null, "", -1, false, true, getDefaultCharset(cal), true);
+        if (!parts.isEmpty()) {
+          addParts(ie, parts.get(0), null, "", -1, false, getDefaultCharset(cal));
         }
       }
     }
@@ -2527,7 +2523,7 @@ public final class ToXML {
         }
 
         List<MPartInfo> parts = Mime.getParts(mm, getDefaultCharset(calItem));
-        if (parts != null && !parts.isEmpty()) {
+        if (!parts.isEmpty()) {
           Set<MPartInfo> bodies = Mime.getBody(parts, wantHTML);
           addParts(
               m,
@@ -2536,9 +2532,8 @@ public final class ToXML {
               part,
               maxSize,
               neuter,
-              true,
-              getDefaultCharset(calItem),
-              true);
+              getDefaultCharset(calItem)
+          );
         }
       }
 
@@ -3149,9 +3144,7 @@ public final class ToXML {
       String prefix,
       int maxSize,
       boolean neuter,
-      boolean excludeCalendarParts,
-      String defaultCharset,
-      boolean swallowContentExceptions)
+      String defaultCharset)
       throws ServiceException {
     addParts(
         root,
@@ -3160,9 +3153,9 @@ public final class ToXML {
         prefix,
         maxSize,
         neuter,
-        excludeCalendarParts,
+        true,
         defaultCharset,
-        swallowContentExceptions,
+        true,
         MsgContent.full);
   }
 
@@ -3404,27 +3397,7 @@ public final class ToXML {
    */
   private static void addContent(Element elt, MPartInfo mpi, int maxSize, String defaultCharset)
       throws IOException, MessagingException {
-    addContent(elt, mpi, maxSize, true, defaultCharset);
-  }
-
-  /**
-   * Adds the decoded text content of a message part to the {@link Element}. The content is added as
-   * the value of a new <tt>&lt;content></tt> sub-element. <i>Note: This method will only extract
-   * the content of a <b>text/*</b> or <b>xml/*</b> message part.</i>
-   *
-   * @param elt The element to add the <tt>&lt;content></tt> to.
-   * @param mpi The message part to extract the content from.
-   * @param maxSize The maximum number of characters to inline (<=0 is unlimited).
-   * @param neuter Whether to "neuter" image <tt>src</tt> attributes.
-   * @parame defaultCharset The user's default charset preference.
-   * @throws MessagingException when message parsing or CTE-decoding fails
-   * @throws IOException on error during parsing or defanging
-   * @see HtmlDefang#defang(String, boolean)
-   */
-  private static void addContent(
-      Element elt, MPartInfo mpi, int maxSize, boolean neuter, String defaultCharset)
-      throws IOException, MessagingException {
-    addContent(elt, mpi, maxSize, neuter, defaultCharset, MsgContent.full);
+    addContent(elt, mpi, maxSize, true, defaultCharset, MsgContent.full);
   }
 
   /**

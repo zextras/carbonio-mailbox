@@ -265,7 +265,7 @@ public class CheckPresetRight extends CheckRight {
         }
 
         // as a group member
-        result = checkGroupPresetRight(acl, (GranteeFlag.F_GROUP), subDomain);
+        result = checkGroupPresetRight(acl, subDomain);
         if (result != null) {
             return result;
         }
@@ -404,12 +404,12 @@ public class CheckPresetRight extends CheckRight {
      *     after a grant is made, the grant is still there on the target entry, but
      *     becomes useless.
      */
-    private Boolean checkGroupPresetRight(List<ZimbraACE> acl, short granteeFlags, boolean subDomain)
+    private Boolean checkGroupPresetRight(List<ZimbraACE> acl, boolean subDomain)
     throws ServiceException {
         Boolean result = null;
 
         for (ZimbraACE ace : acl) {
-            if (!matchesPresetRight(ace, granteeFlags, subDomain)) {
+            if (!matchesPresetRight(ace, GranteeFlag.F_GROUP, subDomain)) {
                 continue;
             }
 

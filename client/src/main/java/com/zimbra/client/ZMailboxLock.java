@@ -47,7 +47,7 @@ public class ZMailboxLock {
                 throw new LockFailedException("lock timeout");
             }
         } catch (InterruptedException e) {
-            throw new LockFailedException("lock interrupted", e);
+            throw new LockFailedException(e);
         }
     }
 
@@ -68,8 +68,8 @@ public class ZMailboxLock {
             super(message);
         }
 
-        private LockFailedException(String message, Throwable cause) {
-            super(message, cause);
+        private LockFailedException(Throwable cause) {
+            super("lock interrupted", cause);
         }
     }
 }

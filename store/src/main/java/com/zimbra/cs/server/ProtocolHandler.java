@@ -82,8 +82,8 @@ public abstract class ProtocolHandler implements Runnable {
         return shuttingDown;
     }
 
-    private void setShuttingDown(boolean value) {
-        shuttingDown = value;
+    private void markShuttingDown() {
+        shuttingDown = true;
     }
 
     void setConnection(Socket sock) {
@@ -197,7 +197,7 @@ public abstract class ProtocolHandler implements Runnable {
     }
 
     void gracefulShutdown(String reason) {
-        setShuttingDown(true);
+        markShuttingDown();
         if (reason != null) {
             log.info(reason);
         }
@@ -205,7 +205,7 @@ public abstract class ProtocolHandler implements Runnable {
         // next command and can be safely interrupted.
         // If handler is not idle, it is in the middle of processing
         // a command.  At the end of the command the handler thread
-        // will exit normally because of setShuttingDown(true) call
+        // will exit normally because of markShuttingDown() call
         // above.
         if (idle) {
             hardShutdown(null);
@@ -213,7 +213,7 @@ public abstract class ProtocolHandler implements Runnable {
     }
 
     void hardShutdown(String reason) {
-        setShuttingDown(true);
+        markShuttingDown();
         if (reason != null) {
             log.info(reason);
         }

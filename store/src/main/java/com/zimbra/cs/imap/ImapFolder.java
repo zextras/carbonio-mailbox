@@ -669,7 +669,7 @@ public final class ImapFolder implements ImapListener.ImapFolderData, java.io.Se
         if (i4msg.isExpunged()) {
             return;
         }
-        i4msg.setExpunged(true);
+        i4msg.setExpunged();
 
         SessionData sdata = sessionData;
         if (sdata != null) {
@@ -909,43 +909,37 @@ public final class ImapFolder implements ImapListener.ImapFolderData, java.io.Se
         return result;
     }
 
-    protected String cropSubsequence(String subseqStr, boolean byUID, int croplow, int crophigh) {
-        if (croplow <= 0 && crophigh <= 0) {
+    protected String cropSubsequence(String subseqStr, int croplow) {
+        if (croplow <= 0) {
             return subseqStr;
         }
         StringBuilder sb = new StringBuilder(subseqStr.length());
-        for (Pair<Integer, Integer> range : normalizeSubsequence(subseqStr, byUID)) {
+        for (Pair<Integer, Integer> range : normalizeSubsequence(subseqStr, true)) {
             int lower = range.getFirst();
             int upper = range.getSecond();
             if (croplow > 0 && upper < croplow) {
                 continue;
             }
-            if (crophigh > 0 && lower > crophigh) {
-                continue;
-            }
             if (croplow > 0) {
                 lower = Math.max(lower, croplow);
-            }
-            if (crophigh > 0) {
-                upper = Math.min(upper, crophigh);
             }
             sb.append(sb.length() == 0 ? "" : ",").append(lower).append(lower == upper ? "" : ":" + upper);
         }
         return sb.toString();
     }
 
-    protected String invertSubsequence(String subseqStr, boolean byUID, Set<ImapMessage> i4set) {
+    protected String invertSubsequence(String subseqStr, Set<ImapMessage> i4set) {
         StringBuilder sb = new StringBuilder();
 
         Iterator<ImapMessage> i4it = i4set.iterator();
-        Iterator<Pair<Integer, Integer>> itrange = normalizeSubsequence(subseqStr, byUID).iterator();
+        Iterator<Pair<Integer, Integer>> itrange = normalizeSubsequence(subseqStr, true).iterator();
         if (!itrange.hasNext()) {
             return subseqStr;
         }
         Pair<Integer, Integer> range = itrange.next();
         int lower = range.getFirst();
         int upper = range.getSecond();
-        int id = !i4it.hasNext() ? -1 : (byUID ? i4it.next().imapUid : i4it.next().sequence);
+        int id = !i4it.hasNext() ? -1 : i4it.next().imapUid;
 
         while (lower != -1) {
             if (lower > upper) {
@@ -968,12 +962,12 @@ public final class ImapFolder implements ImapListener.ImapFolderData, java.io.Se
                 if (id == lower) {
                     lower++;
                 }
-                id = !i4it.hasNext() ? -1 : (byUID ? i4it.next().imapUid : i4it.next().sequence);
+                id = !i4it.hasNext() ? -1 : i4it.next().imapUid;
             } else {
                 // the current ID lies within this range, so serialize part and fetch the next ID
                 sb.append(sb.length() == 0 ? "" : ",").append(lower).append(lower == id - 1 ? "" : ":" + (id - 1));
                 lower = id + 1;
-                id = !i4it.hasNext() ? -1 : (byUID ? i4it.next().imapUid : i4it.next().sequence);
+                id = !i4it.hasNext() ? -1 : i4it.next().imapUid;
             }
         }
         return sb.toString();

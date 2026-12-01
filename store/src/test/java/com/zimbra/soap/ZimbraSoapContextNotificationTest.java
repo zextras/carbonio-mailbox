@@ -34,10 +34,13 @@ class ZimbraSoapContextNotificationTest {
   void setUp() throws Exception {
     AuthToken token = mock(AuthToken.class);
     when(token.getAccountId()).thenReturn("acct");
-    zsc = new ZimbraSoapContext(token, "acct", SoapProtocol.Soap12, SoapProtocol.Soap12);
-    var field = ZimbraSoapContext.class.getDeclaredField("mSessionInfo");
-    field.setAccessible(true);
-    field.set(zsc, zsc.new SessionInfo("sid", 0, false));
+    Session proxySession = mock(Session.class);
+    when(proxySession.getSessionId()).thenReturn("sid");
+    zsc =
+        new ZimbraSoapContext(
+            new ZimbraSoapContext(token, "acct", SoapProtocol.Soap12, SoapProtocol.Soap12),
+            "acct",
+            proxySession);
     servletRequest = mock(HttpServletRequest.class);
     asyncContext = mock(AsyncContext.class);
     when(servletRequest.startAsync()).thenReturn(asyncContext);

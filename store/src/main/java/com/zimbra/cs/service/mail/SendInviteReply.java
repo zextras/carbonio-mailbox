@@ -302,7 +302,7 @@ public class SendInviteReply extends CalendarRequest {
       // exception instance first.  Then reply to it.
       if (calItem != null && oldInv.isRecurrence() && exceptDt != null) {
         Invite localException = oldInv.makeInstanceInvite(exceptDt);
-        long now = octxt != null ? octxt.getTimestamp() : System.currentTimeMillis();
+        long now = octxt.getTimestamp();
         localException.setDtStamp(now);
 
         String partStat = verb.getXmlPartStat();
@@ -456,8 +456,10 @@ public class SendInviteReply extends CalendarRequest {
                 mbox,
                 csd,
                 response,
+                true,
+                true,
                 sendQueue,
-                true /*set previous folder*/);
+                true);
           } else {
             sendCalendarMessage(zsc, octxt, apptFolderId, acct, mbox, csd, response, sendQueue);
           }
@@ -563,9 +565,7 @@ public class SendInviteReply extends CalendarRequest {
     zoptions.setTargetAccount(targetAcct.getId());
     zoptions.setTargetAccountBy(Key.AccountBy.id);
     ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
-    if (zmbx != null) {
-      zmbx.setName(targetAcct.getName()); /* need this when logging in using another user's auth */
-    }
+    zmbx.setName(targetAcct.getName()); /* need this when logging in using another user's auth */
     return zmbx;
   }
 

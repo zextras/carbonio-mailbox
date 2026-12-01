@@ -669,7 +669,7 @@ public final class Contact extends MailItem {
      *        permissions</ul>
      * @see #canContain(byte)
      */
-    static Contact create(int id, Folder folder, MailboxBlob mblob, ParsedContact pc, int flags, Tag.NormalizedTags ntags, CustomMetadata custom)
+    static Contact create(int id, Folder folder, MailboxBlob mblob, ParsedContact pc, int flags, Tag.NormalizedTags ntags)
     throws ServiceException {
         if (folder == null || !folder.canContain(Type.CONTACT)) {
             throw MailServiceException.CANNOT_CONTAIN();
@@ -695,7 +695,7 @@ public final class Contact extends MailItem {
         data.date = mbox.getOperationTimestamp();
         data.setFlags(flags | (pc.hasAttachment() ? Flag.BITMASK_ATTACHED : 0));
         data.setTags(ntags);
-        data.metadata = encodeMetadata(custom, pc.getFields(), pc.getAttachments());
+        data.metadata = encodeMetadata(pc.getFields(), pc.getAttachments());
         data.contentChanged(mbox);
 
         if (ZimbraLog.mailop.isInfoEnabled()) {
@@ -831,9 +831,8 @@ public final class Contact extends MailItem {
         return encodeMetadata(meta, mRGBColor, mMetaVersion, mVersion, mExtendedData, fields, attachments);
     }
 
-    private static String encodeMetadata(CustomMetadata custom, Map<String, String> fields, List<Attachment> attachments) {
-        CustomMetadataList extended = (custom == null ? null : custom.asList());
-        return encodeMetadata(new Metadata(), MailItem.DEFAULT_COLOR_RGB, 1, 1, extended, fields, attachments).toString();
+    private static String encodeMetadata(Map<String, String> fields, List<Attachment> attachments) {
+        return encodeMetadata(new Metadata(), MailItem.DEFAULT_COLOR_RGB, 1, 1, null, fields, attachments).toString();
     }
 
     static Metadata encodeMetadata(Metadata meta, Color color, int metaVersion, int version, CustomMetadataList extended,

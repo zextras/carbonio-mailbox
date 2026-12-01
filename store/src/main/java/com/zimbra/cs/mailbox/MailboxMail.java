@@ -166,7 +166,7 @@ public class MailboxMail {
               acct == null
                   ? null
                   : acct.getAttr(Provisioning.A_zimbraPrefMailDefaultCharset, null));
-      if (parts != null && !parts.isEmpty()) {
+      if (!parts.isEmpty()) {
         String defaultCharset = null;
         MPartInfo mpi = null;
         for (MPartInfo part : parts) {

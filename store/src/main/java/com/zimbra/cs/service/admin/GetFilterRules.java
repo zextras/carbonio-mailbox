@@ -63,9 +63,7 @@ public class GetFilterRules extends AdminDocumentHandler {
         rules = RuleManager.getAdminRulesAsXML(entry, FilterType.INCOMING, afType);
         for (FilterRule rule : rules) {
             if (rule.getFilterTests() != null){
-                if ( rule.getFilterTests().getTests() == null){
-                    rule.setFilterTests(null);
-                } else if (rule.getFilterTests().getTests().isEmpty()) {
+                if (rule.getFilterTests().getTests().isEmpty()) {
                     rule.setFilterTests(null);
                 }
             }

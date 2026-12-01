@@ -134,8 +134,8 @@ public class PseudoTarget {
   }
 
   static class PseudoCos extends Cos {
-    private PseudoCos(String name, String id, Map<String, Object> attrs, Provisioning prov) {
-      super(name, id, attrs, prov);
+    private PseudoCos(String id, Map<String, Object> attrs, Provisioning prov) {
+      super("pseudocos", id, attrs, prov);
     }
   }
 
@@ -152,12 +152,8 @@ public class PseudoTarget {
 
   static class PseudoServer extends Server {
     private PseudoServer(
-        String name,
-        String id,
-        Map<String, Object> attrs,
-        Map<String, Object> defaults,
-        Provisioning prov) {
-      super(name, id, attrs, defaults, prov);
+        String id, Map<String, Object> attrs, Map<String, Object> defaults, Provisioning prov) {
+      super("pseudo.pseudo", id, attrs, defaults, prov);
     }
   }
 
@@ -290,7 +286,7 @@ public class PseudoTarget {
         break;
 
       case cos:
-        targetEntry = new PseudoCos("pseudocos", zimbraId, attrMap, prov);
+        targetEntry = new PseudoCos(zimbraId, attrMap, prov);
         break;
       case dl:
         targetEntry =
@@ -307,8 +303,7 @@ public class PseudoTarget {
         targetEntry = new PseudoDomain(name, zimbraId, attrMap, config.getDomainDefaults(), prov);
         break;
       case server:
-        targetEntry =
-            new PseudoServer("pseudo.pseudo", zimbraId, attrMap, config.getServerDefaults(), prov);
+        targetEntry = new PseudoServer(zimbraId, attrMap, config.getServerDefaults(), prov);
         break;
       default:
         throw ServiceException.INVALID_REQUEST(

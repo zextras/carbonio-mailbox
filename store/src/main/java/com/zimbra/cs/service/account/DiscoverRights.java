@@ -101,7 +101,7 @@ public class DiscoverRights extends AccountDocumentHandler {
                         }
                         if (target instanceof Account) {
                             eTarget.addAttribute(AccountConstants.A_DISPLAY, ((Account) entry).getDisplayName());
-                        } else if (target instanceof Group) {
+                        } else {
                             eTarget.addAttribute(AccountConstants.A_DISPLAY, ((Group) entry).getDisplayName());
                         }
                     } else {

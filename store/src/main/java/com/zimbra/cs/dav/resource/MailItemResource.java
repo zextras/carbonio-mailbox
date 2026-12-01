@@ -246,9 +246,7 @@ public abstract class MailItemResource extends DavResource {
     zoptions.setTargetAccount(acct.getId());
     zoptions.setTargetAccountBy(Key.AccountBy.id);
     ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
-    if (zmbx != null) {
-      zmbx.setName(acct.getName()); /* need this when logging in using another user's auth */
-    }
+    zmbx.setName(acct.getName()); /* need this when logging in using another user's auth */
     return zmbx;
   }
 
@@ -314,7 +312,7 @@ public abstract class MailItemResource extends DavResource {
         ServiceException se = (ServiceException) e.getCause();
         int id = 0;
         try {
-          if (se.getCode().equals(MailServiceException.ALREADY_EXISTS) == false) throw e;
+          if (!se.getCode().equals(MailServiceException.ALREADY_EXISTS)) throw e;
           else { // get the conflicting item-id
             if (se instanceof SoapFaultException) { // destination belongs other mailbox.
               String itemIdStr = se.getArgumentValue("id");
@@ -597,9 +595,6 @@ public abstract class MailItemResource extends DavResource {
       return aces;
     }
     List<Grant> grants = effectiveAcl.getGrants();
-    if (grants == null) {
-      return aces;
-    }
     for (ACL.Grant g : grants) {
       if (!g.hasGrantee()) continue;
       aces.add(new Ace(g.getGranteeId(), g.getGrantedRights(), g.getGranteeType()));

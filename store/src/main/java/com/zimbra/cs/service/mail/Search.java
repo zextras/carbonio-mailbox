@@ -150,7 +150,6 @@ public class Search extends MailDocumentHandler {
     }
 
     SearchResponse resp = new SearchResponse(zsc, octxt, el, params, memberOfMap);
-    resp.setIncludeMailbox(false);
     resp.setSortOrder(pager.getSortOrder());
     boolean expand;
     ExpandResults expandValue = params.getInlineRule();

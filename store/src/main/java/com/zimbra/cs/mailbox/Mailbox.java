@@ -11,7 +11,6 @@ import com.google.common.base.Preconditions;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.common.primitives.Ints;
 import com.googlecode.concurrentlinkedhashmap.ConcurrentLinkedHashMap;
@@ -545,24 +544,14 @@ public class Mailbox implements MailboxStore {
     }
 
     public MailItem remove(int id) {
-      if (false) {
-        MailItem removed = null;
-        try {
-          removed = MemcachedItemCache.getInstance().remove(mbox, id);
-        } catch (ServiceException e) {
-          ZimbraLog.mailbox.error("error while removing item from cache", e);
+      MailItem removed = mapById.remove(id);
+      if (removed != null) {
+        String uuid = removed.getUuid();
+        if (uuid != null) {
+          uuid2id.remove(uuid);
         }
-        return removed;
-      } else {
-        MailItem removed = mapById.remove(id);
-        if (removed != null) {
-          String uuid = removed.getUuid();
-          if (uuid != null) {
-            uuid2id.remove(uuid);
-          }
-        }
-        return removed;
       }
+      return removed;
     }
 
     public boolean contains(MailItem item) {
@@ -814,15 +803,9 @@ public class Mailbox implements MailboxStore {
     return sessions;
   }
 
-  boolean hasListeners(Session.Type stype) {
-    if (mListeners.isEmpty()) {
-      return false;
-    } else if (stype == null) {
-      return true;
-    }
-
+  boolean hasSoapListeners() {
     for (Session s : mListeners) {
-      if (s.getType() == stype) {
+      if (s.getType() == Session.Type.SOAP) {
         return true;
       }
     }
@@ -2501,25 +2484,23 @@ public class Mailbox implements MailboxStore {
           endTransaction(success);
         }
 
-        if (success) {
-          // remove all traces of the mailbox from the Mailbox cache
-          //   (so anyone asking for the Mailbox gets NO_SUCH_MBOX or creates a fresh new empty one
-          // with a different id)
-          MailboxManager.getInstance().markMailboxDeleted(this);
+        // remove all traces of the mailbox from the Mailbox cache
+        //   (so anyone asking for the Mailbox gets NO_SUCH_MBOX or creates a fresh new empty one
+        // with a different id)
+        MailboxManager.getInstance().markMailboxDeleted(this);
 
-          // attempt to nuke the store and index
+        // attempt to nuke the store and index
+        try {
+          index.deleteIndex();
+        } catch (IOException iox) {
+          ZimbraLog.store.warn("Unable to delete index data", iox);
+        }
+
+        if (deleteStore) {
           try {
-            index.deleteIndex();
+            sm.deleteStore(this, blobs);
           } catch (IOException iox) {
-            ZimbraLog.store.warn("Unable to delete index data", iox);
-          }
-
-          if (deleteStore) {
-            try {
-              sm.deleteStore(this, blobs);
-            } catch (IOException iox) {
-              ZimbraLog.store.warn("Unable to delete message data", iox);
-            }
+            ZimbraLog.store.warn("Unable to delete message data", iox);
           }
         }
       } finally {
@@ -3160,8 +3141,8 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  MailItem[] getItemById(Collection<Integer> ids, MailItem.Type type) throws ServiceException {
-      return getItemById(Ints.toArray(ids), type);
+  MailItem[] getConversationsById(Collection<Integer> ids) throws ServiceException {
+      return getItemById(Ints.toArray(ids), Type.CONVERSATION);
   }
 
   MailItem[] getItemById(int[] ids, MailItem.Type type) throws ServiceException {
@@ -3340,7 +3321,7 @@ public class Mailbox implements MailboxStore {
   /** retrieve an item from the Mailbox's caches; return null if no item found */
   MailItem getCachedItemByUuid(String uuid) throws ServiceException {
     MailItem item = null;
-    if (item == null && mFolderCache != null) {
+    if (mFolderCache != null) {
       item = mFolderCache.get(uuid);
     }
     if (item == null) {
@@ -3670,9 +3651,6 @@ public class Mailbox implements MailboxStore {
       endTransaction(success);
     }
 
-    if (digestToID == null) {
-      digestToID = Maps.newHashMap();
-    }
     return digestToID;
   }
 
@@ -3894,9 +3872,6 @@ public class Mailbox implements MailboxStore {
         Pair<List<Integer>, TypedIdList> dataList =
             DbMailItem.getModifiedItems(
                 this, type, lastSync, sinceDate, folderIds, lastDeleteSync, limit);
-        if (dataList == null) {
-          return null;
-        }
         success = true;
         return dataList;
       } finally {
@@ -6168,7 +6143,7 @@ public class Mailbox implements MailboxStore {
                 importIt = true;
               } else {
                 Invite[] oldInvites = calItem.getInvites();
-                if ((oldInvites == null) || (oldInvites.length == 0)) {
+                if (oldInvites.length == 0) {
                   // Something is seriously wrong with the existing calendar item.  Delete it so
                   // new invite will import cleanly
                   delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
@@ -6515,8 +6490,7 @@ public class Mailbox implements MailboxStore {
               types,
               sort,
               flags,
-              color,
-              null);
+              color);
       redoRecorder.setSearchIdAndUuid(search.getId(), search.getUuid());
       success = true;
       return search;
@@ -6604,8 +6578,8 @@ public class Mailbox implements MailboxStore {
               view,
               flags,
               color,
-              showReminders,
-              null);
+              showReminders
+          );
       redoRecorder.setIdAndUuid(mpt.getId(), mpt.getUuid());
       success = true;
       return mpt;

@@ -141,7 +141,7 @@ public interface DbSearchConstraints extends Cloneable {
           && itemIds.isEmpty()
           && prohibitedItemIds.isEmpty()
           && hasIndexId == null
-          && excludeHasRecipients == false
+          && !excludeHasRecipients
           && ranges.isEmpty()
           && cursorRange == null) {
         return true;
@@ -1151,7 +1151,7 @@ public interface DbSearchConstraints extends Cloneable {
             && leaf.itemIds.isEmpty()
             && leaf.prohibitedItemIds.isEmpty()
             && leaf.hasIndexId == null
-            && leaf.excludeHasRecipients == false
+            && !leaf.excludeHasRecipients
             && leaf.ranges.isEmpty()
             && leaf.cursorRange == null) {
           onlyFolderConstraints.add(leaf);

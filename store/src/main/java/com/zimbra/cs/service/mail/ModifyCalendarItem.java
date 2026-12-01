@@ -276,7 +276,7 @@ public class ModifyCalendarItem extends CalendarRequest {
                 }
 
                 // Save the change to the series as specified by the client.
-                sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, true, forceSend, sendQueue);
+                sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, forceSend, sendQueue);
 
                 // Echo the updated inv in the response.
                 if (echo && dat.mAddInvData != null) {
@@ -298,7 +298,7 @@ public class ModifyCalendarItem extends CalendarRequest {
                 // Modifying a one-off appointment or an exception instance.  There are no
                 // complications like in the series update case.  Just update the invite with the
                 // data supplied by the client, and let the built-in notification take place.
-                sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, true, forceSend, sendQueue);
+                sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, forceSend, sendQueue);
 
                 // Echo the updated inv in the response.
                 if (echo && dat.mAddInvData != null) {
@@ -307,7 +307,7 @@ public class ModifyCalendarItem extends CalendarRequest {
             }
         } else {  // not organizer
             // Apply the change.
-            sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, true, forceSend, sendQueue);
+            sendCalendarMessage(zsc, octxt, folderId, acct, mbox, dat, response, forceSend, sendQueue);
 
             // Echo the updated inv in the response.
             if (echo && dat.mAddInvData != null) {

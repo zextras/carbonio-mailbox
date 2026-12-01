@@ -38,20 +38,14 @@ public class CsrfTokenKey {
     }
 
 	/**
-     * @param version
-     * @param key
      * @throws ServiceException
      */
-    CsrfTokenKey(long version, byte[] key) throws ServiceException {
-        keyVersion = version;
+    CsrfTokenKey() throws ServiceException {
+        keyVersion = 0;
         keyCreatedAt = System.currentTimeMillis();
-        if (key != null) {
-            csrfTokenKey = key;
-        } else {
-            SecureRandom random = new SecureRandom();
-            csrfTokenKey = new byte[KEY_SIZE_BYTES];
-            random.nextBytes(csrfTokenKey);
-        }
+        SecureRandom random = new SecureRandom();
+        csrfTokenKey = new byte[KEY_SIZE_BYTES];
+        random.nextBytes(csrfTokenKey);
     }
 
     private CsrfTokenKey(String k) throws ServiceException {
@@ -102,7 +96,7 @@ public class CsrfTokenKey {
 
         // bootstrap. automatically create new random key
         if (key == null) {
-            CsrfTokenKey csrfKey = new CsrfTokenKey(0, null);
+            CsrfTokenKey csrfKey = new CsrfTokenKey();
             HashMap<String, String> attrs = new HashMap<>();
             attrs.put(Provisioning.A_zimbraCsrfTokenKey, csrfKey.getEncoded());
             Provisioning.getInstance().modifyAttrs(config, attrs);

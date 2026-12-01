@@ -148,7 +148,7 @@ public class AddressObject extends MailItemResource {
     }
 
     private static void populateContactGroupAppleXProps(DavContext ctxt, Contact contact) {
-        if (contact.isContactGroup() == false) {
+        if (!contact.isContactGroup()) {
             return;
         }
         ContactGroup contactGroup = null;
@@ -225,10 +225,6 @@ public class AddressObject extends MailItemResource {
         } catch (ServiceException se) {
             throw new DavException.InvalidData(DavElements.CardDav.E_VALID_ADDRESS_DATA,
                     String.format("Problem parsing %s data - %s", DavProtocol.VCARD_CONTENT_TYPE, se.getMessage()));
-        }
-        if (vcards == null) {
-            throw new DavException.InvalidData(DavElements.CardDav.E_VALID_ADDRESS_DATA,
-                    String.format("Problem parsing %s data - no cards produced.", DavProtocol.VCARD_CONTENT_TYPE));
         }
         if (vcards.size() != 1) {
             throw new DavException.InvalidData(DavElements.CardDav.E_VALID_ADDRESS_DATA,
@@ -321,7 +317,7 @@ public class AddressObject extends MailItemResource {
                 }
 
                 String itemEtag = res.getEtag();
-                if (useEtag && (etag != null) && !etag.equals(itemEtag)) {
+                if (useEtag && !etag.equals(itemEtag)) {
                     throw new DavException("item etag does not match", HttpServletResponse.SC_PRECONDITION_FAILED);
                 }
                 String ifnonematch = ctxt.getRequest().getHeader(DavProtocol.HEADER_IF_NONE_MATCH);

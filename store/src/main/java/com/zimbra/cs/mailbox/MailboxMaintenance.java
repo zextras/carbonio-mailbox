@@ -69,8 +69,8 @@ public final class MailboxMaintenance {
         allowedThreads.remove(t);
     }
 
-    synchronized void setNestedAllowed(boolean allowed) {
-        nestedAllowed = allowed;
+    synchronized void setNestedAllowed() {
+        nestedAllowed = true;
     }
 
     synchronized void startInnerMaintenance() throws MailServiceException {

@@ -30,7 +30,6 @@ import com.zimbra.cs.fb.LocalFreeBusyProvider;
 import com.zimbra.cs.mailbox.Appointment.AlarmData;
 import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
 import com.zimbra.cs.mailbox.Appointment.ReplyInfo;
-import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
@@ -211,7 +210,7 @@ public class MailboxCalendar {
           iter.remove(); // help keep memory consumption low
         }
         Invite[] invites = calItem.getInvites();
-        if (invites != null && invites.length > 0) {
+        if (invites.length > 0) {
           boolean appleICalExdateHack =
               LC.calendar_apple_ical_compatible_canceled_instances.booleanValue();
           ZComponent[] comps = null;
@@ -732,8 +731,7 @@ public class MailboxCalendar {
                       ntags,
                       scid.invite.getUid(),
                       scid.message,
-                      scid.invite,
-                      null);
+                      scid.invite);
             } catch (MailServiceException e) {
               if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                 // bug 49106 - did not find the appointment above in getCalendarItemByUid(), but the
@@ -920,7 +918,7 @@ public class MailboxCalendar {
       if (calItem == null) {
         // ONLY create an calendar item if this is a REQUEST method...otherwise don't.
         if (inv.getMethod().equals("REQUEST") || inv.getMethod().equals("PUBLISH")) {
-          calItem = createCalendarItem(folderId, 0, null, inv.getUid(), pm, inv, null);
+          calItem = createCalendarItem(folderId, 0, null, inv.getUid(), pm, inv);
         } else {
           return null; // for now, just ignore this Invitation
         }
@@ -1145,11 +1143,10 @@ public class MailboxCalendar {
   Appointment createCalendarItem(
       int folderId,
       int flags,
-      Tag.NormalizedTags ntags,
+      NormalizedTags ntags,
       String uid,
       ParsedMessage pm,
-      Invite invite,
-      CustomMetadata custom)
+      Invite invite)
       throws ServiceException {
     // FIXME: assuming that we're in the middle of a AddInvite op
     CreateCalendarItemPlayer redoPlayer =
@@ -1169,8 +1166,7 @@ public class MailboxCalendar {
             ntags,
             uid,
             pm,
-            invite,
-            custom);
+            invite);
 
     if (redoRecorder != null) {
       redoRecorder.setCalendarItemAttrs(calItem.getId(), calItem.getFolderId());

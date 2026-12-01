@@ -240,7 +240,7 @@ final class AppendMessage {
                 throw new ImapMaximumSizeExceededException(tag, "message");
             }
         } else if (size <= 0) {
-            throw new ImapParseException(tag, "zero-length message", false, false);
+            throw new ImapParseException(tag, "zero-length message", false);
         }
     }
 

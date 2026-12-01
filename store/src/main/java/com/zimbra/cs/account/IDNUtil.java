@@ -279,15 +279,14 @@ public class IDNUtil {
   }
 
   private abstract static class ZimbraIDN {
-    private static final boolean sAllowUnassigned = true;
     private static final boolean sUseSTD3ASCIIRules = false;
 
     private static final ZimbraIDN INSTANCE = ZimbraIDN.getInstance();
 
     private static ZimbraIDN getInstance() {
 
-      ZimbraIDN instance = JavaIDN.getInstance(sAllowUnassigned, sUseSTD3ASCIIRules);
-      if (instance == null) instance = new GnuIDN(sAllowUnassigned, sUseSTD3ASCIIRules);
+      ZimbraIDN instance = JavaIDN.getInstance();
+      if (instance == null) instance = new GnuIDN();
 
       return instance;
     }
@@ -321,29 +320,19 @@ public class IDNUtil {
     private static final String SEGMENT_DELIM = ".";
     private final Method mMethodToASCII;
     private final Method mMethodToUnicode;
-    // keep constant field value defined in java.net.IDN, since we are using java.reflect
-    private final int ALLOW_UNASSIGNED;
-    private final int USE_STD3_ASCII_RULES;
     private int mFlags;
 
     /*
      * Java IDN support is only in JDK 1.6
      */
-    private JavaIDN(boolean allowUnassigned, boolean useSTD3ASCIIRules) throws ServiceException {
+    private JavaIDN() throws ServiceException {
       try {
         Class<?> cls = Class.forName("java.net.IDN");
         mMethodToASCII = cls.getMethod("toASCII", String.class, Integer.TYPE);
         mMethodToUnicode = cls.getMethod("toUnicode", String.class, Integer.TYPE);
         Field fieldAllowUnassigned = cls.getField("ALLOW_UNASSIGNED");
-        Field fieldUseSTD3ASCIIRules = cls.getField("USE_STD3_ASCII_RULES");
 
-        ALLOW_UNASSIGNED = fieldAllowUnassigned.getInt(null);
-        USE_STD3_ASCII_RULES = fieldUseSTD3ASCIIRules.getInt(null);
-
-        mFlags = 0;
-        if (allowUnassigned) mFlags |= ALLOW_UNASSIGNED;
-
-        if (useSTD3ASCIIRules) mFlags |= USE_STD3_ASCII_RULES;
+        mFlags = fieldAllowUnassigned.getInt(null);
 
         // all is well
         return;
@@ -358,9 +347,9 @@ public class IDNUtil {
       throw ServiceException.FAILURE("JavaIDN not supported", null);
     }
 
-    private static JavaIDN getInstance(boolean allowUnassigned, boolean useSTD3ASCIIRules) {
+    private static JavaIDN getInstance() {
       try {
-        return new JavaIDN(allowUnassigned, useSTD3ASCIIRules);
+        return new JavaIDN();
       } catch (ServiceException ignored) {
       }
       return null;
@@ -447,12 +436,10 @@ public class IDNUtil {
    * rid of GNU libidn and just use the one in JDK1.6 at some point.
    */
   private static class GnuIDN extends ZimbraIDN {
-    private final boolean mAllowUnassigned;
     private final boolean mUseSTD3ASCIIRules;
 
-    private GnuIDN(boolean allowUnassigned, boolean useSTD3ASCIIRules) {
-      mAllowUnassigned = allowUnassigned;
-      mUseSTD3ASCIIRules = useSTD3ASCIIRules;
+    private GnuIDN() {
+      mUseSTD3ASCIIRules = ZimbraIDN.sUseSTD3ASCIIRules;
     }
 
     String toASCII(String input) throws ServiceException {
@@ -463,14 +450,14 @@ public class IDNUtil {
         for (int i = 0; i < input.length(); i++) {
           char c = input.charAt(i);
           if (c == '.' || c == '\u3002' || c == '\uff0e' || c == '\uff61') {
-            o.append(IDNA.toASCII(h.toString(), mAllowUnassigned, mUseSTD3ASCIIRules));
+            o.append(IDNA.toASCII(h.toString(), true, mUseSTD3ASCIIRules));
             o.append('.');
             h = new StringBuilder();
           } else {
             h.append(c);
           }
         }
-        o.append(IDNA.toASCII(h.toString(), mAllowUnassigned, mUseSTD3ASCIIRules));
+        o.append(IDNA.toASCII(h.toString(), true, mUseSTD3ASCIIRules));
         return o.toString();
       } catch (IDNAException e) {
         throw ServiceException.FAILURE("cannot convert to ASCII", e);
@@ -484,14 +471,14 @@ public class IDNUtil {
       for (int i = 0; i < input.length(); i++) {
         char c = input.charAt(i);
         if (c == '.' || c == '\u3002' || c == '\uff0e' || c == '\uff61') {
-          o.append(IDNA.toUnicode(h.toString(), mAllowUnassigned, mUseSTD3ASCIIRules));
+          o.append(IDNA.toUnicode(h.toString(), true, mUseSTD3ASCIIRules));
           o.append(c);
           h = new StringBuilder();
         } else {
           h.append(c);
         }
       }
-      o.append(IDNA.toUnicode(h.toString(), mAllowUnassigned, mUseSTD3ASCIIRules));
+      o.append(IDNA.toUnicode(h.toString(), true, mUseSTD3ASCIIRules));
       return o.toString();
     }
   }

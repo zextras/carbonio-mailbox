@@ -228,7 +228,7 @@ public class AttrRight extends AdminRight {
         }
 
         // verify that if allAttrs, then there can be exactly one target type.
-        if (allAttrs() == true && mTargetTypes.size() != 1) {
+        if (allAttrs() && mTargetTypes.size() != 1) {
             throw ServiceException.PARSE_ERROR(
                     "there must be exactly one target type for getAttrs/setAttrs right " +
                     "that cover all attributes", null);

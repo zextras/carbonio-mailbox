@@ -245,7 +245,7 @@ public class ACLAccessManager extends AccessManager implements AdminConsoleCapab
       return hardRulesResult;
     }
 
-    return canGetAttrsInternal(grantee, target, attrsNeeded, false);
+    return canGetAttrsInternal(grantee, target, attrsNeeded);
   }
 
   @Override
@@ -277,7 +277,7 @@ public class ACLAccessManager extends AccessManager implements AdminConsoleCapab
       return hardRulesResult;
     }
 
-    return canSetAttrsInternal(grantee, target, attrsNeeded, false);
+    return canSetAttrsInternal(grantee, target, attrsNeeded);
   }
 
   @Override
@@ -665,22 +665,20 @@ public class ACLAccessManager extends AccessManager implements AdminConsoleCapab
     return allowedAttrs.canAccessAttrs(rightNeeded.getAttrs(), target);
   }
 
-  private boolean canGetAttrsInternal(
-      Account granteeAcct, Entry target, Set<String> attrsNeeded, boolean canDelegateNeeded)
+  private boolean canGetAttrsInternal(Account granteeAcct, Entry target, Set<String> attrsNeeded)
       throws ServiceException {
     AllowedAttrs allowedAttrs =
         CheckAttrRight.accessibleAttrs(
-            Grantee.getGrantee(granteeAcct), target, AdminRight.PR_GET_ATTRS, canDelegateNeeded);
+            Grantee.getGrantee(granteeAcct), target, AdminRight.PR_GET_ATTRS, false);
 
     return allowedAttrs.canAccessAttrs(attrsNeeded, target);
   }
 
-  private boolean canSetAttrsInternal(
-      Account granteeAcct, Entry target, Set<String> attrsNeeded, boolean canDelegateNeeded)
+  private boolean canSetAttrsInternal(Account granteeAcct, Entry target, Set<String> attrsNeeded)
       throws ServiceException {
     AllowedAttrs allowedAttrs =
         CheckAttrRight.accessibleAttrs(
-            Grantee.getGrantee(granteeAcct), target, AdminRight.PR_SET_ATTRS, canDelegateNeeded);
+            Grantee.getGrantee(granteeAcct), target, AdminRight.PR_SET_ATTRS, false);
     return allowedAttrs.canAccessAttrs(attrsNeeded, target);
   }
 

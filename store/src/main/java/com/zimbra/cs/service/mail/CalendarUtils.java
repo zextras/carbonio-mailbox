@@ -341,15 +341,10 @@ public class CalendarUtils {
     Invite sanitized =
         cancelInvite(
             account,
-            null,
-            false,
-            false,
             folder,
             cancel,
-            null,
             cancel.getAttendees(),
-            cancel.getRecurId(),
-            false);
+            cancel.getRecurId());
 
     sanitized.setInviteId(cancel.getMailItemId()); // zdsync
     sanitized.setDtStamp(cancel.getDTStamp()); // zdsync
@@ -1482,27 +1477,22 @@ public class CalendarUtils {
 
   private static Invite cancelInvite(
       Account acct,
-      Account senderAcct,
-      boolean asAdmin,
-      boolean onBehalfOf,
       Folder folder,
       Invite inv,
-      String comment,
       List<ZAttendee> forAttendees,
-      RecurId recurId,
-      boolean incrementSeq)
+      RecurId recurId)
       throws ServiceException {
-    boolean allowPrivateAccess = Appointment.allowPrivateAccess(folder, senderAcct, asAdmin);
+    boolean allowPrivateAccess = Appointment.allowPrivateAccess(folder, null, false);
     return cancelInvite(
         acct,
-        senderAcct,
+        null,
         allowPrivateAccess,
-        onBehalfOf,
+        false,
         inv,
-        comment,
+        null,
         forAttendees,
         recurId,
-        incrementSeq);
+        false);
   }
 
   private static Invite cancelInvite(
@@ -1582,7 +1572,7 @@ public class CalendarUtils {
       // Increment only if this account is the organizer.  If this
       // account is a non-organizer attendee, leave the sequence at
       // present value.  (bug 8465)
-      if (acct != null && inv.isOrganizer()) seq++;
+      if (inv.isOrganizer()) seq++;
     }
     cancel.setSeqNo(seq);
 

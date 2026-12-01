@@ -313,8 +313,7 @@ public class ItemAction extends MailDocumentHandler {
 
     // check if default calendar is deleted, if yes, reset default calendar id
     Integer defaultCalId = Provisioning.getInstance().getAccountByMailbox(mbox).getPrefDefaultCalendarId();
-    if (defaultCalId != null
-        && (opStr.equals(MailConstants.OP_TRASH) || opStr.equals(MailConstants.OP_HARD_DELETE))
+    if ((opStr.equals(MailConstants.OP_TRASH) || opStr.equals(MailConstants.OP_HARD_DELETE))
         && result.mSuccessIds.contains(defaultCalId.toString())) {
       ZimbraLog.mailbox.info(
           "Default calendar deleted, so setting default calendar back to \"Calendar\"");

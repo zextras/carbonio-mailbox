@@ -356,23 +356,23 @@ public class VCard {
             value = vcprop.getValue();
 
             // decode the property's value and assign to the appropriate contact field(s)
-            if (name.equals("FN"))             addField(ContactConstants.A_fullName, vcfDecode(value), "altFullName", 2, fields);
+            if (name.equals("FN"))             addField(ContactConstants.A_fullName, vcfDecode(value), "altFullName", fields);
             else if (name.equals("N"))         decodeStructured(value, NAME_FIELDS, fields);
             else if (name.equals("NICKNAME"))  // TODO: VCARD 4 NICKNAME is multi-valued (COMMA separated)
                                                //       It is treated as a single value here
-                                               addField(ContactConstants.A_nickname, vcfDecode(value), "altNickName", 2, fields);
+                                               addField(ContactConstants.A_nickname, vcfDecode(value), "altNickName", fields);
             else if (name.equals("PHOTO"))     fields.put(ContactConstants.A_image, vcfDecode(value)); // Assumption: Do not want multiple photos.
-            else if (name.equals("BDAY"))      addField(ContactConstants.A_birthday, vcfDecode(value), null, 2, fields);
+            else if (name.equals("BDAY"))      addField(ContactConstants.A_birthday, vcfDecode(value), null, fields);
             else if (name.equals("ADR"))       decodeAddress(value, vcprop, fields);
             else if (name.equals("TEL"))       decodeTelephone(value, vcprop, fields);
             else if (name.equals("URL"))       decodeURL(value, vcprop, fields);
             else if (name.equals("ORG"))       decodeStructured(value, ORG_FIELDS, fields);
-            else if (name.equals("TITLE"))     addField(ContactConstants.A_jobTitle, vcfDecode(value), "altJobTitle", 2, fields);
-            else if (name.equals("NOTE"))      addField(ContactConstants.A_notes, vcfDecode(value), null, 2, fields);
-            else if (name.equals("EMAIL"))     addField(ContactConstants.A_email, vcfDecode(value), null, 2, fields);
+            else if (name.equals("TITLE"))     addField(ContactConstants.A_jobTitle, vcfDecode(value), "altJobTitle", fields);
+            else if (name.equals("NOTE"))      addField(ContactConstants.A_notes, vcfDecode(value), null, fields);
+            else if (name.equals("EMAIL"))     addField(ContactConstants.A_email, vcfDecode(value), null, fields);
             else if (name.equals("X-ZIMBRA-MAIDENNAME"))   fields.put(ContactConstants.A_maidenName, vcfDecode(value));
             else if (name.startsWith("X-ZIMBRA-IMADDRESS"))    addField("imAddress", true, vcfDecode(value), null, 1, fields);
-            else if (name.equals("X-ZIMBRA-ANNIVERSARY"))  addField(ContactConstants.A_anniversary, vcfDecode(value), null, 2, fields);
+            else if (name.equals("X-ZIMBRA-ANNIVERSARY"))  addField(ContactConstants.A_anniversary, vcfDecode(value), null, fields);
             else if (name.equals("UID")) uid = value;
         }
 
@@ -482,8 +482,8 @@ public class VCard {
     }
 
     private static void addField(String firstKey, String value, String customPrefix,
-            int firstSuffix, Map<String, String> fields) {
-        addField(firstKey, false, value, customPrefix, firstSuffix, fields);
+            Map<String, String> fields) {
+        addField(firstKey, false, value, customPrefix, 2, fields);
     }
 
     private static void addField(String firstKey, boolean skipFirstKey, String value, String customPrefix,
@@ -504,23 +504,23 @@ public class VCard {
 
     private static void decodeTelephone(String value, VCardProperty vcprop, Map<String, String> fields) {
         value = vcfDecode(value);
-        if (vcprop.containsParam("TYPE=CAR"))         { addField(ContactConstants.A_carPhone, value, null, 2, fields); return; }
-        else if (vcprop.containsParam("TYPE=CELL"))   { addField(ContactConstants.A_mobilePhone, value, null, 2, fields); return; }
-        else if (vcprop.containsParam("TYPE=PAGER"))  { addField(ContactConstants.A_pager, value, null, 2, fields); return; }
+        if (vcprop.containsParam("TYPE=CAR"))         { addField(ContactConstants.A_carPhone, value, null, fields); return; }
+        else if (vcprop.containsParam("TYPE=CELL"))   { addField(ContactConstants.A_mobilePhone, value, null, fields); return; }
+        else if (vcprop.containsParam("TYPE=PAGER"))  { addField(ContactConstants.A_pager, value, null, fields); return; }
 
         boolean home = vcprop.containsParam("TYPE=HOME"), work = vcprop.containsParam("TYPE=WORK");
         boolean fax = vcprop.containsParam("TYPE=FAX"), voice = vcprop.containsParam("TYPE=VOICE");
         if (home) {
-            if (fax)  addField(ContactConstants.A_homeFax, value, null, 2, fields);
-            if (voice || !fax) addField(ContactConstants.A_homePhone, value, null, 2, fields);
+            if (fax)  addField(ContactConstants.A_homeFax, value, null, fields);
+            if (voice || !fax) addField(ContactConstants.A_homePhone, value, null, fields);
         }
         if (work) {
-            if (fax)  addField(ContactConstants.A_workFax, value, null, 2, fields);
-            if (voice || !fax) addField(ContactConstants.A_workPhone, value, null, 2, fields);
+            if (fax)  addField(ContactConstants.A_workFax, value, null, fields);
+            if (voice || !fax) addField(ContactConstants.A_workPhone, value, null, fields);
         }
         if (!home && !work) {
-            if (fax)  addField(ContactConstants.A_otherFax, value, null, 2, fields);
-            if (voice || !fax) addField(ContactConstants.A_otherPhone, value, null, 2, fields);
+            if (fax)  addField(ContactConstants.A_otherFax, value, null, fields);
+            if (voice || !fax) addField(ContactConstants.A_otherPhone, value, null, fields);
         }
     }
 
@@ -533,9 +533,9 @@ public class VCard {
 
     private static void decodeURL(String value, VCardProperty vcprop, Map<String, String> fields) {
         boolean home = vcprop.containsParam("TYPE=HOME"), work = vcprop.containsParam("TYPE=WORK");
-        if (home)            addField(ContactConstants.A_homeURL, value, null, 2, fields);
-        if (work)            addField(ContactConstants.A_workURL, value, null, 2, fields);
-        if (!home && !work)  addField(ContactConstants.A_otherURL, value, null, 2, fields);
+        if (home)            addField(ContactConstants.A_homeURL, value, null, fields);
+        if (work)            addField(ContactConstants.A_workURL, value, null, fields);
+        if (!home && !work)  addField(ContactConstants.A_otherURL, value, null, fields);
     }
 
     private static final String[] NAME_FIELDS = new String[] {
@@ -694,26 +694,26 @@ public class VCard {
         if (vcattrs == null || vcattrs.contains("ADR")) {
             encodeAddress(sb, "home,postal,parcel", ContactConstants.A_homeStreet,
                     ContactConstants.A_homeCity, ContactConstants.A_homeState,
-                    ContactConstants.A_homePostalCode, ContactConstants.A_homeCountry, 2, fields);
+                    ContactConstants.A_homePostalCode, ContactConstants.A_homeCountry, fields);
             encodeAddress(sb, "work,postal,parcel", ContactConstants.A_workStreet,
                     ContactConstants.A_workCity, ContactConstants.A_workState,
-                    ContactConstants.A_workPostalCode, ContactConstants.A_workCountry, 2, fields);
+                    ContactConstants.A_workPostalCode, ContactConstants.A_workCountry, fields);
             encodeAddress(sb, "postal,parcel", ContactConstants.A_otherStreet,
                     ContactConstants.A_otherCity, ContactConstants.A_otherState,
-                    ContactConstants.A_otherPostalCode, ContactConstants.A_otherCountry, 2, fields);
+                    ContactConstants.A_otherPostalCode, ContactConstants.A_otherCountry, fields);
         }
 
         if (vcattrs == null || vcattrs.contains("TEL")) {
             // omitting callback phone for now
-            encodePhone(sb, "car,voice", ContactConstants.A_carPhone, 2, fields);
-            encodePhone(sb, "home,fax", ContactConstants.A_homeFax, 2, fields);
-            encodePhone(sb, "home,voice", ContactConstants.A_homePhone, 2, fields);
-            encodePhone(sb, "cell,voice", ContactConstants.A_mobilePhone, 2, fields);
-            encodePhone(sb, "fax", ContactConstants.A_otherFax, 2, fields);
-            encodePhone(sb, "voice", ContactConstants.A_otherPhone, 2, fields);
-            encodePhone(sb, "pager", ContactConstants.A_pager, 2, fields);
-            encodePhone(sb, "work,fax", ContactConstants.A_workFax, 2, fields);
-            encodePhone(sb, "work,voice", ContactConstants.A_workPhone, 2, fields);
+            encodePhone(sb, "car,voice", ContactConstants.A_carPhone, fields);
+            encodePhone(sb, "home,fax", ContactConstants.A_homeFax, fields);
+            encodePhone(sb, "home,voice", ContactConstants.A_homePhone, fields);
+            encodePhone(sb, "cell,voice", ContactConstants.A_mobilePhone, fields);
+            encodePhone(sb, "fax", ContactConstants.A_otherFax, fields);
+            encodePhone(sb, "voice", ContactConstants.A_otherPhone, fields);
+            encodePhone(sb, "pager", ContactConstants.A_pager, fields);
+            encodePhone(sb, "work,fax", ContactConstants.A_workFax, fields);
+            encodePhone(sb, "work,voice", ContactConstants.A_workPhone, fields);
         }
 
         if (vcattrs == null || vcattrs.contains("EMAIL")) {
@@ -753,11 +753,9 @@ public class VCard {
                             // We want just the subtype, ignoring any name etc
                             try {
                                 ContentType ct = new ContentType(attach.getContentType());
-                                if (ct != null) {
-                                    String subType = ct.getSubType();
-                                    if (!Strings.isNullOrEmpty(subType)) {
-                                        field += ";TYPE=" + ct.getSubType().toUpperCase();
-                                    }
+                                String subType = ct.getSubType();
+                                if (!Strings.isNullOrEmpty(subType)) {
+                                    field += ";TYPE=" + ct.getSubType().toUpperCase();
                                 }
                             } catch (ParseException e) {
                             }
@@ -892,7 +890,7 @@ public class VCard {
     }
 
     private static void encodeAddress(StringBuilder sb, String type, String streetKey, String cityKey, String stateKey, String zipKey, String countryKey,
-                                                    int firstSuffix, Map<String, String> fields) {
+                                                    Map<String, String> fields) {
         if (sb == null || type == null)
             return;
         String street = fields.get(streetKey);
@@ -907,7 +905,7 @@ public class VCard {
         if (!addr.equals(";;;;;;")) {
             sb.append("ADR;TYPE=").append(type).append(':').append(addr).append("\r\n");
         }
-        for (int suffix = firstSuffix; suffix < 20 ;suffix++) {
+        for (int suffix = 2; suffix < 20 ;suffix++) {
             String key = new StringBuilder(streetKey).append(suffix).toString();
             street = fields.get(key);
             key = new StringBuilder(cityKey).append(suffix).toString();
@@ -927,7 +925,7 @@ public class VCard {
         }
     }
 
-    private static void encodePhone(StringBuilder sb, String type, String firstKey, int firstSuffix, Map<String, String> fields) {
+    private static void encodePhone(StringBuilder sb, String type, String firstKey, Map<String, String> fields) {
         if (sb == null || type == null)
             return;
 
@@ -938,7 +936,7 @@ public class VCard {
             // FIXME: really are supposed to reformat the phone to some standard
             sb.append("TEL;TYPE=").append(type).append(':').append(phone).append("\r\n");
         }
-        for (int suffix = firstSuffix; suffix < 20 ;suffix++) {
+        for (int suffix = 2; suffix < 20 ;suffix++) {
             String key = new StringBuilder(firstKey).append(suffix).toString();
             phone = fields.get(key);
             if (phone == null)

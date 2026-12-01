@@ -141,10 +141,8 @@ public abstract class Group extends MailTarget implements AliasedEntry {
             Set<Group> groups = getOwnedGroups(acct);
 
             Set<String> ids = Sets.newHashSet();
-            if (groups != null) {
-                for (Group group : groups) {
-                    ids.add(group.getId());
-                }
+            for (Group group : groups) {
+                ids.add(group.getId());
             }
 
             return ids;

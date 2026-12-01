@@ -97,7 +97,7 @@ public class MailboxContact {
 
       int flags = 0;
       Contact con =
-          Contact.create(contactId, mbox.getFolderById(folderId), mblob, pc, flags, ntags, null);
+          Contact.create(contactId, mbox.getFolderById(folderId), mblob, pc, flags, ntags);
       redoRecorder.setContactId(contactId);
 
       mbox.index.add(con);
