@@ -21,8 +21,6 @@ import com.zimbra.cs.db.DbPool;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
-import com.zimbra.cs.mailbox.MailItem.Type;
-import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.redolog.op.DeleteItemFromDumpster;
 import com.zimbra.cs.redolog.op.PurgeOldMessages;

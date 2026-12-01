@@ -6,7 +6,6 @@
 package com.zimbra.client;
 
 import com.google.common.base.Joiner;
-import com.zimbra.client.ZFolder.Color;
 import com.zimbra.client.ZMailbox.ZActionResult;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;

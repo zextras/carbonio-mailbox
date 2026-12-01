@@ -9,7 +9,6 @@ import com.google.common.collect.Lists;
 import com.zimbra.common.mailbox.FolderConstants;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.index.SortBy;
-import com.zimbra.cs.mailbox.MailItem.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

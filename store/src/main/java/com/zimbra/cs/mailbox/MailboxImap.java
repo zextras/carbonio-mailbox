@@ -24,7 +24,6 @@ import com.zimbra.cs.imap.ImapMessage;
 import com.zimbra.cs.index.SearchParams;
 import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.MailItem.PendingDelete;
-import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.pop3.Pop3Message;
 import com.zimbra.cs.redolog.op.ImapCopyItem;

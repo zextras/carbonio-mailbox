@@ -31,7 +31,6 @@ import com.zimbra.cs.fb.LocalFreeBusyProvider;
 import com.zimbra.cs.mailbox.Appointment.AlarmData;
 import com.zimbra.cs.mailbox.Appointment.CalendarMetadata;
 import com.zimbra.cs.mailbox.Appointment.ReplyInfo;
-import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Tag.NormalizedTags;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
@@ -1055,9 +1054,9 @@ public class MailboxCalendar {
         }
         if (Provisioning.getInstance().onLocalServer(orgAccount)) {
           // Run in the context of organizer's mailbox.
-          Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(orgAccount);
-          OperationContext orgOctxt = new OperationContext(mbox);
-          new MailboxCalendar(mbox).processICalReply(orgOctxt, inv, sender);
+          Mailbox orgMbox = MailboxManager.getInstance().getMailboxByAccount(orgAccount);
+          OperationContext orgOctxt = new OperationContext(orgMbox);
+          new MailboxCalendar(orgMbox).processICalReply(orgOctxt, inv, sender);
         } else {
           // Organizer's mailbox is on a remote server.
           String uri = AccountUtil.getSoapUri(orgAccount);

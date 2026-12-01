@@ -15,7 +15,6 @@ import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
-import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Tag.NormalizedTags;
 import com.zimbra.cs.redolog.op.AlterItemTag;
