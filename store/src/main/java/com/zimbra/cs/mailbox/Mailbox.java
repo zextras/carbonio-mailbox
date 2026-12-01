@@ -2870,7 +2870,7 @@ public class Mailbox implements MailboxStore {
       if (type != MailItem.Type.CONVERSATION && type != MailItem.Type.UNKNOWN) {
         throw MailItem.noSuchItem(id, type);
       }
-      Message msg = new MailboxMail(this).getCachedMessage(-id);
+      Message msg = getCachedMessage(-id);
       if (msg == null) {
         ZimbraLog.mailbox.debug("message not cached");
         cachedMsg = false;
@@ -3006,12 +3006,12 @@ public class Mailbox implements MailboxStore {
           if (!MailItem.isAcceptableType(type, MailItem.Type.CONVERSATION)) {
             throw MailItem.noSuchItem(ids[i], type);
           }
-          Message msg = new MailboxMail(this).getCachedMessage(-ids[i]);
+          Message msg = getCachedMessage(-ids[i]);
           if (msg != null) {
             if (msg.getConversationId() == ids[i]) {
               item = new VirtualConversation(this, msg);
             } else {
-              item = new MailboxMail(this).getCachedConversation(key = msg.getConversationId());
+              item = getCachedConversation(key = msg.getConversationId());
             }
           } else {
             // need to fetch the message in order to get its conv...
@@ -3103,6 +3103,14 @@ public class Mailbox implements MailboxStore {
     }
     logCacheActivity(key, item == null ? MailItem.Type.UNKNOWN : item.getType(), item);
     return item;
+  }
+
+  private Message getCachedMessage(Integer id) throws ServiceException {
+    return (Message) getCachedItem(id, MailItem.Type.MESSAGE);
+  }
+
+  Conversation getCachedConversation(Integer id) throws ServiceException {
+    return (Conversation) getCachedItem(id, MailItem.Type.CONVERSATION);
   }
 
   MailItem getCachedItem(Integer key, MailItem.Type type) throws ServiceException {

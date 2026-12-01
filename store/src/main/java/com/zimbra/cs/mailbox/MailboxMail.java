@@ -1040,7 +1040,7 @@ public class MailboxMail {
 
     Integer convId = mbox.mConvHashes.get(hash);
     if (convId != null) {
-      conv = getCachedConversation(convId);
+      conv = mbox.getCachedConversation(convId);
     }
     if (conv != null) {
       return conv;
@@ -1088,10 +1088,6 @@ public class MailboxMail {
     return (Message) mbox.getItem(data);
   }
 
-  Message getCachedMessage(Integer id) throws ServiceException {
-    return (Message) mbox.getCachedItem(id, MailItem.Type.MESSAGE);
-  }
-
   Conversation getConversationById(int id) throws ServiceException {
     return (Conversation) mbox.getItemById(id, MailItem.Type.CONVERSATION);
   }
@@ -1100,9 +1096,6 @@ public class MailboxMail {
     return (Conversation) mbox.getItem(data);
   }
 
-  Conversation getCachedConversation(Integer id) throws ServiceException {
-    return (Conversation) mbox.getCachedItem(id, MailItem.Type.CONVERSATION);
-  }
 
   MailItem[] getConversationsById(Collection<Integer> ids) throws ServiceException {
       return mbox.getItemById(Ints.toArray(ids), MailItem.Type.CONVERSATION);
