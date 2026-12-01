@@ -39,6 +39,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -282,7 +283,7 @@ public class ItemActionHelper {
       if (rootFolderIdForConv == null) {
         continue;
       }
-      Folder rootFolder = mbox.getFolderById(octxt, rootFolderIdForConv);
+      Folder rootFolder = new MailboxFolders(mbox).getFolderById(octxt, rootFolderIdForConv);
       String rootFolderPath = rootFolder.getPath();
       rootFolderPath = "/".equals(rootFolderPath) ? "" : rootFolderPath;
       String targetFolderPath =
@@ -290,10 +291,10 @@ public class ItemActionHelper {
               acctRelativePath.startsWith("/") ? acctRelativePath : "/" + acctRelativePath);
       Folder targetFolder;
       try {
-        targetFolder = mbox.getFolderByPath(octxt, targetFolderPath);
+        targetFolder = new MailboxFolders(mbox).getFolderByPath(octxt, targetFolderPath);
       } catch (MailServiceException.NoSuchItemException e) {
         targetFolder =
-            mbox.createFolder(
+            new MailboxFolders(mbox).createFolder(
                 octxt,
                 targetFolderPath,
                 new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -572,7 +573,7 @@ public class ItemActionHelper {
         && mIidFolder.getId() != Mailbox.ID_FOLDER_TRASH
         && mIidFolder.getId() != Mailbox.ID_FOLDER_SPAM) {
       try {
-        Folder folder = mMailbox.getFolderById(mOpCtxt, mIidFolder.getId());
+        Folder folder = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, mIidFolder.getId());
         if (folder instanceof Mountpoint
             && !((Mountpoint) folder).getOwnerId().equals(mIidFolder.getAccountId())) {
           mIidFolder = ((Mountpoint) folder).getTarget();
@@ -832,9 +833,9 @@ public class ItemActionHelper {
       boolean fromSpam = item.inSpam();
       if ((fromSpam && toMailbox) || (!fromSpam && toSpam)) {
         try {
-          Folder dest = mMailbox.getFolderById(mOpCtxt, mIidFolder.getId());
+          Folder dest = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, mIidFolder.getId());
           SpamReport report = new SpamReport(toSpam, "remote " + mOperation, dest.getPath());
-          Folder source = mMailbox.getFolderById(mOpCtxt, item.getFolderId());
+          Folder source = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, item.getFolderId());
           report.setSourceFolderPath(source.getPath());
           report.setDestAccountName(target.getName());
           SpamHandler.getInstance().handle(mOpCtxt, mMailbox, item.getId(), item.getType(), report);

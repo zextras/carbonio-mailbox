@@ -312,7 +312,7 @@ public class MailSender {
     String sentFolder = identity.getAttr(Provisioning.A_zimbraPrefSentMailFolder, null);
     if (sentFolder != null) {
       try {
-        folderId = mbox.getFolderByPath(null, sentFolder).getId();
+        folderId = new MailboxFolders(mbox).getFolderByPath(null, sentFolder).getId();
       } catch (NoSuchItemException nsie) {
       }
     }
@@ -325,7 +325,7 @@ public class MailSender {
         .getAttr(Provisioning.A_zimbraPrefSentMailFolder, null);
     if (sentFolder != null) {
       try {
-        folderId = mbox.getFolderByPath(null, sentFolder).getId();
+        folderId = new MailboxFolders(mbox).getFolderByPath(null, sentFolder).getId();
       } catch (NoSuchItemException nsie) {
       }
     }

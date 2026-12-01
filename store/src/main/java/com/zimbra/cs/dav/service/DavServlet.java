@@ -80,6 +80,7 @@ import com.zimbra.cs.dav.service.method.Unlock;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.calendar.cache.AccountCtags;
@@ -675,7 +676,7 @@ public class DavServlet extends ZimbraServlet {
                 return false;
             }
             Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-            Pair<Folder, String> match = mbox.getFolderByPathLongestMatch(ctxt.getOperationContext(), Mailbox.ID_FOLDER_USER_ROOT, requestPath);
+            Pair<Folder, String> match = new MailboxFolders(mbox).getFolderByPathLongestMatch(ctxt.getOperationContext(), Mailbox.ID_FOLDER_USER_ROOT, requestPath);
             Folder targetFolder = match.getFirst();
             if (!(targetFolder instanceof Mountpoint)) {
                 return false;

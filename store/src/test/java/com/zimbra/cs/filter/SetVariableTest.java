@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -1365,7 +1366,7 @@ public class SetVariableTest extends MailboxTestSuite {
               true);
       assertEquals(1, ids.size());
       Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("test", folder.getName());
 
       RuleManager.clearCachedRules(account);
@@ -1401,7 +1402,7 @@ public class SetVariableTest extends MailboxTestSuite {
               true);
       assertEquals(1, ids.size());
       msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-      folder = mbox.getFolderById(null, msg.getFolderId());
+      folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("test", folder.getName());
 
       RuleManager.clearCachedRules(account);
@@ -1439,7 +1440,7 @@ public class SetVariableTest extends MailboxTestSuite {
               true);
       assertEquals(1, ids.size());
       msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-      folder = mbox.getFolderById(null, msg.getFolderId());
+      folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("var test 5", folder.getName());
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -1488,7 +1489,7 @@ public class SetVariableTest extends MailboxTestSuite {
               true);
       assertEquals(1, ids.size());
       Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("coyote@ACME.Example.COM", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -2929,7 +2930,7 @@ public class SetVariableTest extends MailboxTestSuite {
               true);
       assertEquals(1, ids.size());
       msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("${1}", folder.getName());
     } catch (Exception e) {
       fail("No exception should be thrown: " + e);

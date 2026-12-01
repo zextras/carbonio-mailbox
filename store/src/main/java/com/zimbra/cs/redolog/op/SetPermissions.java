@@ -10,6 +10,7 @@ import java.io.IOException;
 import com.zimbra.cs.mailbox.*;
 import com.zimbra.cs.redolog.RedoLogInput;
 import com.zimbra.cs.redolog.RedoLogOutput;
+import com.zimbra.cs.mailbox.MailboxFolders;
 
 public class SetPermissions extends RedoableOp {
 
@@ -56,6 +57,6 @@ public class SetPermissions extends RedoableOp {
         } else {
             acl = new ACL(new MetadataList(mACL));
         }
-        mbox.setPermissions(getOperationContext(), mFolderId, acl);
+        new MailboxFolders(mbox).setPermissions(getOperationContext(), mFolderId, acl);
     }
 }

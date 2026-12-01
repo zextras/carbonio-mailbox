@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -45,7 +46,7 @@ public final class ExistingMessageHandlerTest extends MailboxTestSuite {
             new DeliveryContext());
 
     Folder f =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null, "test", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     ExistingMessageHandler handler =
         new ExistingMessageHandler(octx, mbox, msg.getId(), (int) msg.getSize());

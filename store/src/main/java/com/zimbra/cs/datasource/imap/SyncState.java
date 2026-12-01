@@ -10,6 +10,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.DataSource;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -25,7 +26,7 @@ final class SyncState {
 
     SyncState(Mailbox mbox) throws ServiceException {
         this.mbox = mbox;
-        inboxFolder = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+        inboxFolder = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
         folders = Collections.synchronizedMap(new HashMap<>());
     }
 

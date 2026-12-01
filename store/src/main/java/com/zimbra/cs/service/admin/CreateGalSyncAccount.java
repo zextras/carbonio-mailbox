@@ -25,6 +25,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.admin.message.CreateGalSyncAccountRequest;
@@ -146,10 +147,10 @@ public class CreateGalSyncAccount extends AdminDocumentHandler {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
     Folder contactFolder = null;
     try {
-      contactFolder = mbox.getFolderByPath(null, folder);
+      contactFolder = new MailboxFolders(mbox).getFolderByPath(null, folder);
     } catch (MailServiceException.NoSuchItemException e) {
       contactFolder =
-          mbox.createFolder(
+          new MailboxFolders(mbox).createFolder(
               null, folder, new Folder.FolderOptions().setDefaultView(MailItem.Type.CONTACT));
     }
 
@@ -163,7 +164,7 @@ public class CreateGalSyncAccount extends AdminDocumentHandler {
       }
     }
 
-    mbox.grantAccess(
+    new MailboxFolders(mbox).grantAccess(
         null, folderId, domain.getId(), ACL.GRANTEE_DOMAIN, ACL.stringToRights("r"), null);
 
     // create datasource

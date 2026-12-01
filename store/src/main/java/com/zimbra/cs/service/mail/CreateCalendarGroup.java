@@ -7,6 +7,7 @@ import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
@@ -52,7 +53,7 @@ public class CreateCalendarGroup extends MailDocumentHandler {
     fopt.setDefaultView(MailItem.Type.CALENDAR_GROUP);
     setCustomMetadata(calendarIds, fopt);
 
-    final var group = mbox.createFolder(octxt, req.getName(), 1, fopt);
+    final var group = new MailboxFolders(mbox).createFolder(octxt, req.getName(), 1, fopt);
 
     return buildResponse(zsc, group);
   }

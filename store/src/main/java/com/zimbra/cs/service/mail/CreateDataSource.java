@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.admin.type.DataSourceType;
 import java.util.HashMap;
@@ -54,7 +55,7 @@ public class CreateDataSource extends MailDocumentHandler {
     boolean returnFolderId = false;
     if (folderId == -1) {
       folderId =
-          mbox.createFolder(
+          new MailboxFolders(mbox).createFolder(
                   null, "/" + getUniqueDSFolderName(mbox, name), new Folder.FolderOptions())
               .getId();
       folderIdStr = String.valueOf(folderId);
@@ -148,7 +149,7 @@ public class CreateDataSource extends MailDocumentHandler {
     String name = dsName;
     while (true) {
       try {
-        mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, name);
+        new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, name);
         name = dsName + "_" + new Random().nextInt(1000);
       } catch (NoSuchItemException e) {
         break;
@@ -179,14 +180,14 @@ public class CreateDataSource extends MailDocumentHandler {
     String id = eDataSource.getAttribute(MailConstants.A_ID, null);
 
     try {
-      mbox.getFolderById(null, folderId);
+      new MailboxFolders(mbox).getFolderById(null, folderId);
     } catch (NoSuchItemException e) {
       throw ServiceException.INVALID_REQUEST("Invalid folder id: " + folderId, null);
     }
     for (DataSource ds : account.getAllDataSources()) {
       if (id != null && ds.getId().equals(id)) continue;
       try {
-        for (Folder fldr : mbox.getFolderById(null, ds.getFolderId()).getSubfolderHierarchy()) {
+        for (Folder fldr : new MailboxFolders(mbox).getFolderById(null, ds.getFolderId()).getSubfolderHierarchy()) {
           if (fldr.getId() == folderId)
             if ((DataSourceType.pop3.equals(dsType))
                 && (DataSourceType.pop3.equals(ds.getType()))) {

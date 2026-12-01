@@ -11,6 +11,7 @@ import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Tag;
@@ -29,7 +30,7 @@ public class SetRetentionPolicyTest extends MailboxTestSuite {
 
     // Create folder.
     Folder folder =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null, "/redo", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     assertEquals(0, folder.getRetentionPolicy().getPurgePolicy().size());
 
@@ -44,7 +45,7 @@ public class SetRetentionPolicyTest extends MailboxTestSuite {
     redoPlayer.setMailboxId(mbox.getId());
     redoPlayer.testDeserialize(data);
     redoPlayer.redo();
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
     assertEquals(1, folder.getRetentionPolicy().getPurgePolicy().size());
     assertEquals("45m", folder.getRetentionPolicy().getPurgePolicy().get(0).getLifetime());
   }

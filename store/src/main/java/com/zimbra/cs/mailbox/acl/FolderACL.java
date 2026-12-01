@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.AuthProvider;
@@ -225,7 +226,7 @@ public class FolderACL {
   private Short getEffectivePermissionsLocal() throws ServiceException {
     Mailbox ownerMbx =
         MailboxManager.getInstance().getMailboxByAccountId(mShareTarget.getAccountId());
-    Folder folder = ownerMbx.getFolderById(null, mShareTarget.getFolderId());
+    Folder folder = new MailboxFolders(ownerMbx).getFolderById(null, mShareTarget.getFolderId());
     return getEffectivePermissionsLocal(mOctxt, ownerMbx, folder);
   }
 

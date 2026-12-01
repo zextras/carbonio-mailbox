@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 
 /**
  * RFC 2518bis section 5.
@@ -139,7 +140,7 @@ public class Collection extends MailItemResource {
         try {
             Mailbox mbox = getMailbox(ctxt);
             Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(view);
-            Folder f = mbox.createFolder(ctxt.getOperationContext(), name, mId, fopt);
+            Folder f = new MailboxFolders(mbox).createFolder(ctxt.getOperationContext(), name, mId, fopt);
             return (Collection)UrlNamespace.getResourceFromMailItem(ctxt, f);
         } catch (ServiceException e) {
             if (e.getCode().equals(MailServiceException.ALREADY_EXISTS))

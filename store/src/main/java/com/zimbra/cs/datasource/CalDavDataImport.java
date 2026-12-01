@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -100,7 +101,7 @@ public class CalDavDataImport extends MailItemImport {
       else folders = syncFolders();
       OperationContext octxt = new OperationContext(mbox);
       for (CalendarFolder f : folders) {
-        f.folder = mbox.getFolderById(octxt, f.id);
+        f.folder = new MailboxFolders(mbox).getFolderById(octxt, f.id);
         if (f.folder.getDefaultView() == MailItem.Type.APPOINTMENT) {
           sync(octxt, f);
         }
@@ -226,7 +227,7 @@ public class CalDavDataImport extends MailItemImport {
     HashMap<String, DataSourceItem> allFolders = getAllFolderMappings(ds);
     Folder rootFolder = null;
     try {
-      rootFolder = mbox.getFolderById(octxt, getRootFolderId(ds));
+      rootFolder = new MailboxFolders(mbox).getFolderById(octxt, getRootFolderId(ds));
     } catch (NoSuchItemException e) {
       // folder may be deleted. delete the datasource
       ZimbraLog.datasource.info(
@@ -261,7 +262,7 @@ public class CalDavDataImport extends MailItemImport {
         }
         // check if the folder is valid
         try {
-          folder = mbox.getFolderById(octxt, f.itemId);
+          folder = new MailboxFolders(mbox).getFolderById(octxt, f.itemId);
         } catch (ServiceException se) {
           if (se.getCode() != MailServiceException.NO_SUCH_FOLDER) {
             throw se;
@@ -272,7 +273,7 @@ public class CalDavDataImport extends MailItemImport {
       if (f.itemId == 0) {
         try {
           // check if we can use the folder
-          folder = mbox.getFolderByName(octxt, rootFolder.getId(), name);
+          folder = new MailboxFolders(mbox).getFolderByName(octxt, rootFolder.getId(), name);
           if (folder.getDefaultView() != MailItem.Type.APPOINTMENT) {
             name = name + " (" + getDataSource().getName() + ")";
             folder = null;
@@ -285,7 +286,7 @@ public class CalDavDataImport extends MailItemImport {
           fopt.setDefaultView(MailItem.Type.APPOINTMENT)
               .setFlags(DEFAULT_FOLDER_FLAGS)
               .setColor(getDefaultColor());
-          folder = mbox.createFolder(octxt, name, rootFolder.getId(), fopt);
+          folder = new MailboxFolders(mbox).createFolder(octxt, name, rootFolder.getId(), fopt);
         }
         f.itemId = folder.getId();
         f.folderId = folder.getFolderId();
@@ -333,7 +334,7 @@ public class CalDavDataImport extends MailItemImport {
       int[] fidArray = new int[allFolders.size()];
       int i = 0;
       for (DataSourceItem f : allFolders.values()) {
-        Folder folder = mbox.getFolderById(octxt, f.itemId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(octxt, f.itemId);
         if (folder != null && folder.getDefaultView() != MailItem.Type.APPOINTMENT) {
           continue;
         }

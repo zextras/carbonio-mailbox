@@ -19,6 +19,7 @@ import com.zimbra.cs.account.ZimbraAuthToken;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.acl.AclPushSerializer;
@@ -405,8 +406,8 @@ class AccountResourceIT {
 
 	private static void shareRootFolder(Account owner, Account grantee) throws Exception {
 		Mailbox mailbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-		Folder rootFolder = mailbox.getFolderById(new OperationContext(owner), Mailbox.ID_FOLDER_USER_ROOT);
-		ACL.Grant grant = mailbox.grantAccess(
+		Folder rootFolder = new MailboxFolders(mailbox).getFolderById(new OperationContext(owner), Mailbox.ID_FOLDER_USER_ROOT);
+		ACL.Grant grant = new MailboxFolders(mailbox).grantAccess(
 				new OperationContext(owner), Mailbox.ID_FOLDER_USER_ROOT,
 				grantee.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
 		String serialized = AclPushSerializer.serialize(rootFolder, grant);

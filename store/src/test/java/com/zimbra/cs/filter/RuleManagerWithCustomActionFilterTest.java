@@ -14,6 +14,7 @@ import com.zimbra.cs.extension.ExtensionTestUtil;
 import com.zimbra.cs.extension.ExtensionUtil;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -128,7 +129,7 @@ public final class RuleManagerWithCustomActionFilterTest extends MailboxTestSuit
 						true);
 		assertEquals(1, ids.size());
 		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-		assertEquals("Inbox", mbox.getFolderById(null, msg.getFolderId()).getName());
+		assertEquals("Inbox", new MailboxFolders(mbox).getFolderById(null, msg.getFolderId()).getName());
 		assertArrayEquals(new String[]{"socialcast", "priority"}, msg.getTags());
 	}
 

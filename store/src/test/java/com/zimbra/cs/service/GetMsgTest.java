@@ -19,6 +19,7 @@ import com.zimbra.common.zmime.ZSharedFileInputStream;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -225,7 +226,7 @@ public class GetMsgTest extends MailboxTestSuite {
             sharedAccountMessage.getMsg().getEmails().stream()
                 .filter(emailInfo -> Objects.equals("n", emailInfo.getAddressType()))
                 .count());
-    final Folder sharedInboxFolder = sharedMbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    final Folder sharedInboxFolder = new MailboxFolders(sharedMbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     Assertions.assertEquals(1, sharedInboxFolder.getSize());
   }
 

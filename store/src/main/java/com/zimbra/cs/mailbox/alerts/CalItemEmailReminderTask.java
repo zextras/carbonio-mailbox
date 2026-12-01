@@ -26,6 +26,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.Util;
 import com.zimbra.cs.mailbox.calendar.ZOrganizer;
@@ -126,7 +127,7 @@ public class CalItemEmailReminderTask extends CalItemReminderTaskBase {
             organizer = "";
         }
 
-        String folder = calItem.getMailbox().getFolderById(null, calItem.getFolderId()).getName();
+        String folder = new MailboxFolders(calItem.getMailbox()).getFolderById(null, calItem.getFolderId()).getName();
 
         String description = html ? invite.getDescriptionHtml() : invite.getDescription();
         if (description == null)

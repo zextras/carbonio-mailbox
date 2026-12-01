@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.DocumentHandler;
@@ -193,7 +194,7 @@ public class ItemId implements java.io.Serializable {
           int hopCount = 0;
           // resolve local mountpoint to a real folder; deal with possible mountpoint chain
           while (isMountpoint && hopCount < ZimbraSoapContext.MAX_HOP_COUNT) {
-            Folder folder = mbox.getFolderById(octxt, folderId);
+            Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
             isMountpoint = folder instanceof Mountpoint;
             if (isMountpoint) {
               Mountpoint mp = (Mountpoint) folder;

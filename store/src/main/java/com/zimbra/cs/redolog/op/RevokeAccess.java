@@ -12,6 +12,7 @@ import java.io.IOException;
 
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -76,6 +77,6 @@ public class RevokeAccess extends RedoableOp {
             return;
         }
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.revokeAccess(getOperationContext(), dueToExpiry, folderId, grantee);
+        new MailboxFolders(mbox).revokeAccess(getOperationContext(), dueToExpiry, folderId, grantee);
     }
 }

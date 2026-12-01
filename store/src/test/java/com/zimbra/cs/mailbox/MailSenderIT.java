@@ -66,11 +66,11 @@ public class MailSenderIT extends MailboxTestSuite {
   final Mailbox userMailbox = MailboxManager.getInstance().getMailboxByAccount(userAccount);
   final OperationContext delegatedAccountOpCtx = new OperationContext(delegatedAccount);
   // Check email is in delegated sent and read
-  final Folder delegatedSent = delegatedMailbox.getFolderByPath(delegatedAccountOpCtx, "sent");
+  final Folder delegatedSent = new MailboxFolders(delegatedMailbox).getFolderByPath(delegatedAccountOpCtx, "sent");
   assertEquals(0, delegatedSent.getUnreadCount());
   assertEquals(1, delegatedSent.getSize());
   // Check email is in user sent and read
-  final Folder userSent = userMailbox.getFolderByPath(operationContext, "sent");
+  final Folder userSent = new MailboxFolders(userMailbox).getFolderByPath(operationContext, "sent");
   assertEquals(0, userSent.getUnreadCount());
   assertEquals(0, userSent.getSize());
  }

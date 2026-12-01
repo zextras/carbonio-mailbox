@@ -20,6 +20,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -109,8 +110,8 @@ public class AccountAction extends Account {
 
 	public AccountAction grantFolderRightTo(Account target, String rights, int folderId)
 			throws ServiceException {
-		mailboxManager
-				.getMailboxByAccount(account)
+		new MailboxFolders(mailboxManager
+				.getMailboxByAccount(account))
 				.grantAccess(
 						null, folderId, target.getId(), ACL.GRANTEE_USER, ACL.stringToRights(rights), null);
 		return this;
@@ -131,8 +132,8 @@ public class AccountAction extends Account {
 
 
 	public AccountAction grantPublicFolderRight(int folderId, String rights) throws ServiceException {
-		mailboxManager
-				.getMailboxByAccount(account)
+		new MailboxFolders(mailboxManager
+				.getMailboxByAccount(account))
 				.grantAccess(
 						null, folderId, GUID_PUBLIC, ACL.GRANTEE_PUBLIC, ACL.stringToRights(rights), null);
 		return this;

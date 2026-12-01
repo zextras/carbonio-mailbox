@@ -29,6 +29,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -463,7 +464,7 @@ public class UrlNamespace {
 
     // simple case.  root folder or if id is specified.
     if ("/".equals(path)) {
-      item = mbox.getFolderByPath(octxt, "/");
+      item = new MailboxFolders(mbox).getFolderByPath(octxt, "/");
     } else if (id > 0) {
       item = mbox.getItemById(octxt, id, MailItem.Type.UNKNOWN);
     }
@@ -490,7 +491,7 @@ public class UrlNamespace {
     Folder f = null;
     if (index != -1) {
       try {
-        f = mbox.getFolderByPath(octxt, folderPath);
+        f = new MailboxFolders(mbox).getFolderByPath(octxt, folderPath);
       } catch (MailServiceException.NoSuchItemException e) {
       }
     }
@@ -559,7 +560,7 @@ public class UrlNamespace {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
     OperationContext octxt = ctxt.getOperationContext();
     ArrayList<DavResource> rss = new ArrayList<>();
-    for (Folder f : mbox.getVisibleFolders(octxt)) rss.add(getResourceFromMailItem(ctxt, f));
+    for (Folder f : new MailboxFolders(mbox).getVisibleFolders(octxt)) rss.add(getResourceFromMailItem(ctxt, f));
     return rss;
   }
 

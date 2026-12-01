@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -179,14 +180,14 @@ public class ShareInfo {
       throws ServiceException {
 
     // use the easy one first
-    Set<Folder> folders = mbox.getVisibleFolders(octxt);
+    Set<Folder> folders = new MailboxFolders(mbox).getVisibleFolders(octxt);
 
     // if an admin  is doing this, it can see the entire mailbox of the owner,
     // and mbox.getVisibleFolders will return null
     // in this case get the entire folder tree
 
     if (folders == null) {
-      FolderNode root = mbox.getFolderTree(octxt, null, false);
+      FolderNode root = new MailboxFolders(mbox).getFolderTree(octxt, null, false);
       // flatten it
       folders = FolderUtil.flattenAndSortFolderTree(root);
     }
@@ -251,10 +252,10 @@ public class ShareInfo {
       try {
         // get the root node...
         int folderId = Mailbox.ID_FOLDER_USER_ROOT;
-        Folder folder = mbox.getFolderById(octxt, folderId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
 
         // for each subNode...
-        Set<Folder> visibleFolders = mbox.getVisibleFolders(octxt);
+        Set<Folder> visibleFolders = new MailboxFolders(mbox).getVisibleFolders(octxt);
         getLocalMountpoints(folder, visibleFolders, mountpoints);
       } finally {
         mbox.lock.release();

@@ -43,6 +43,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Alarm;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -1594,7 +1595,7 @@ public class CalendarUtils {
    */
   public static void migrateAppointmentsAndTasks(Mailbox mbox) throws ServiceException {
     // get the list of folders.
-    List<Folder> folderList = mbox.getFolderList(null, SortBy.NONE);
+    List<Folder> folderList = new MailboxFolders(mbox).getFolderList(null, SortBy.NONE);
 
     for (Folder folder : folderList) {
       int targetId;

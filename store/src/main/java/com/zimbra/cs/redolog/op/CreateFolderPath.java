@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -170,7 +171,7 @@ public class CreateFolderPath extends RedoableOp {
         fopt.setDefaultView(defaultView).setFlags(flags).setUrl(url).setCustomMetadata(custom);
 
         try {
-            mailbox.createFolder(getOperationContext(), path, fopt);
+            new MailboxFolders(mailbox).createFolder(getOperationContext(), path, fopt);
         } catch (MailServiceException e) {
             String code = e.getCode();
             if (code.equals(MailServiceException.ALREADY_EXISTS)) {

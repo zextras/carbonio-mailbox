@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.ContactGroup;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.service.UserServletContext;
 import com.zimbra.cs.service.UserServletException;
 import com.zimbra.cs.service.formatter.FormatterFactory.FormatType;
@@ -64,7 +65,7 @@ public class ContactFolderFormatter extends Formatter {
         while (contacts.hasNext())
             printContact(contacts.next(), out, ifmt, d);
         if (allContacts) {
-            for (Folder folder : context.targetMailbox.getFolderList(context.opContext, SortBy.NONE)) {
+            for (Folder folder : new MailboxFolders(context.targetMailbox).getFolderList(context.opContext, SortBy.NONE)) {
                 // local contact folders only
                 if (folder == context.target || folder.getType() == MailItem.Type.MOUNTPOINT ||
                         folder.getDefaultView() != MailItem.Type.CONTACT) {

@@ -15,6 +15,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -323,7 +324,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 		// message should be stored in foo
 		Integer item = mbox
 				.getItemIds(null,
-						mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 				.getIds(MailItem.Type.MESSAGE).get(0);
 		Message msg = new MailboxMail(mbox).getMessageById(null, item);
 		assertEquals("Hello World", msg.getFragment());

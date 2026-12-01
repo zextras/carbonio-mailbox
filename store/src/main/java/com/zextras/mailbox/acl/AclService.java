@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.type.TargetBy;
@@ -67,7 +68,7 @@ public class AclService {
       final OperationContext operationContext, final String targetAccountId)
       throws ServiceException {
     final Mailbox targetMailbox = mailboxManager.getMailboxByAccountId(targetAccountId);
-    final FolderNode rootFolder = targetMailbox.getFolderTree(operationContext, null, false);
+    final FolderNode rootFolder = new MailboxFolders(targetMailbox).getFolderTree(operationContext, null, false);
     final Set<Folder> allFolders = FolderUtil.flattenAndSortFolderTree(rootFolder);
     allFolders.forEach(
         folder ->
@@ -90,7 +91,7 @@ public class AclService {
       Mailbox targetMailbox) throws ServiceException {
     if (grant.getGrantGranteeType().asByte() != ACL.GRANTEE_PUBLIC) {
       final String granteeId = grant.getGranteeId();
-      targetMailbox.revokeAccess(
+      new MailboxFolders(targetMailbox).revokeAccess(
           operationContext, folder.getId(), granteeId);
     }
   }
@@ -119,7 +120,7 @@ public class AclService {
       OperationContext operationContext, final String targetAccountId) throws ServiceException {
     final Mailbox grantorMailbox = mailboxManager.getMailboxByAccountId(targetAccountId);
 
-    final FolderNode rootFolder = grantorMailbox.getFolderTree(operationContext, null, false);
+    final FolderNode rootFolder = new MailboxFolders(grantorMailbox).getFolderTree(operationContext, null, false);
     final Set<Folder> allFolders = FolderUtil.flattenAndSortFolderTree(rootFolder);
     return allFolders.stream()
         .map(Folder::getACLGrants)

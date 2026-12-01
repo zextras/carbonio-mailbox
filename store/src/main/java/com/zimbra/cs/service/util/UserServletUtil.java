@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -98,7 +99,7 @@ public class UserServletUtil {
         // special-case the fetch-by-IMAP-id option
         if (context.imapId > 0) {
             // fetch the folder from the path
-            Folder folder = mbox.getFolderByPath(context.opContext, context.itemPath);
+            Folder folder = new MailboxFolders(mbox).getFolderByPath(context.opContext, context.itemPath);
 
             // and then fetch the item from the "imap_id" query parameter
             return new MailboxImap(mbox).getItemByImapId(context.opContext, context.imapId, folder.getId());
@@ -161,7 +162,7 @@ public class UserServletUtil {
                     // is found, then the request is proxied to the owner's mailbox host,
                     // and the current requestor's credential is used to validate against
                     // the ACL.
-                    Pair<Folder, String> match = mbox.getFolderByPathLongestMatch(null, Mailbox.ID_FOLDER_USER_ROOT, context.itemPath);
+                    Pair<Folder, String> match = new MailboxFolders(mbox).getFolderByPathLongestMatch(null, Mailbox.ID_FOLDER_USER_ROOT, context.itemPath);
                     Folder reachable = match.getFirst();
                     if (reachable instanceof Mountpoint) {
                         context.target = reachable;

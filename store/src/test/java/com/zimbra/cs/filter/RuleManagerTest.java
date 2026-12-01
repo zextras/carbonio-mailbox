@@ -13,6 +13,7 @@ import com.zimbra.common.util.ArrayUtil;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -44,7 +45,7 @@ public final class RuleManagerTest extends MailboxTestSuite {
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
   Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-  assertEquals("socialcast", mbox.getFolderById(null, msg.getFolderId()).getName());
+  assertEquals("socialcast", new MailboxFolders(mbox).getFolderById(null, msg.getFolderId()).getName());
   assertEquals("priority", ArrayUtil.getFirstElement(msg.getTags()));
 
   RuleManager.clearCachedRules(account);
@@ -55,7 +56,7 @@ public final class RuleManagerTest extends MailboxTestSuite {
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
   msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-  assertEquals("zimbra", mbox.getFolderById(null, msg.getFolderId()).getName());
+  assertEquals("zimbra", new MailboxFolders(mbox).getFolderById(null, msg.getFolderId()).getName());
   assertEquals("priority", ArrayUtil.getFirstElement(msg.getTags()));
  }
 

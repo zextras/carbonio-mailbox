@@ -17,6 +17,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -111,7 +112,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			assertEquals(1, ids.size());
 			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("Test", msg.getSubject());
-			com.zimbra.cs.mailbox.Folder folder = mbox.getFolderById(null, msg.getFolderId());
+			com.zimbra.cs.mailbox.Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
 			assertEquals("HelloWorld", folder.getName());
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -150,14 +151,14 @@ class FileIntoCopyTest extends MailboxTestSuite {
 		// message should be stored in foo
 		Integer item = Objects.requireNonNull(mbox
 				.getItemIds(null,
-						mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 				.getIds(Type.MESSAGE)).get(0);
 		Message msg = new MailboxMail(mbox).getMessageById(null, item);
 		assertEquals("Hello World", msg.getFragment());
 		// message should be stored in bar
 		item = Objects.requireNonNull(mbox
 				.getItemIds(null,
-						mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "bar").getId())
+						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "bar").getId())
 				.getIds(Type.MESSAGE)).get(0);
 		msg = new MailboxMail(mbox).getMessageById(null, item);
 		assertEquals("Hello World", msg.getFragment());
@@ -201,7 +202,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 		// message should be stored in foo
 		Integer item = Objects.requireNonNull(mbox
 				.getItemIds(null,
-						mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 				.getIds(Type.MESSAGE)).get(0);
 		Message msg = new MailboxMail(mbox).getMessageById(null, item);
 		assertEquals("Hello World", msg.getFragment());
@@ -239,14 +240,14 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			// message should be stored in bar
 			Integer item = Objects.requireNonNull(mbox
 					.getItemIds(null,
-							mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "bar").getId())
+							new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "bar").getId())
 					.getIds(Type.MESSAGE)).get(0);
 			Message msg = new MailboxMail(mbox).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
 			// message should be stored in foo
 			item = Objects.requireNonNull(mbox
 					.getItemIds(null,
-							mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+							new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 					.getIds(Type.MESSAGE)).get(0);
 			msg = new MailboxMail(mbox).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
@@ -288,7 +289,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			// message should be stored in foo
 			Integer item = Objects.requireNonNull(mbox
 					.getItemIds(null,
-							mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+							new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 					.getIds(Type.MESSAGE)).get(0);
 			Message msg = new MailboxMail(mbox).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
@@ -328,7 +329,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			// message should be stored in foo
 			Integer item = Objects.requireNonNull(mbox
 					.getItemIds(null,
-							mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+							new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 					.getIds(Type.MESSAGE)).get(0);
 			Message msg = new MailboxMail(mbox).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
@@ -366,7 +367,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			// message should be stored in foo
 			Integer item = Objects.requireNonNull(mbox
 					.getItemIds(null,
-							mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+							new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 					.getIds(Type.MESSAGE)).get(0);
 			Message msg = new MailboxMail(mbox).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
@@ -550,7 +551,7 @@ class FileIntoCopyTest extends MailboxTestSuite {
 			msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(Mailbox.ID_FOLDER_INBOX, msg.getFolderId());
 			msg = new MailboxMail(mbox).getMessageById(null, ids.get(1).getId());
-			Folder folder = mbox.getFolderById(null, msg.getFolderId());
+			Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
 			assertEquals("copyAndJunk", folder.getName());
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -577,10 +578,10 @@ class FileIntoCopyTest extends MailboxTestSuite {
 					fakeDeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(2, ids.size());
 			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
-			Folder folder = mbox.getFolderById(null, msg.getFolderId());
+			Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
 			assertEquals(" abc", folder.getName());
 			msg = new MailboxMail(mbox).getMessageById(null, ids.get(1).getId());
-			folder = mbox.getFolderById(null, msg.getFolderId());
+			folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
 			assertEquals("abc", folder.getName());
 		} catch (Exception e) {
 			e.printStackTrace();

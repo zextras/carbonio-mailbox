@@ -23,6 +23,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.util.IOUtil;
@@ -631,9 +632,9 @@ public final class ZimbraQuery {
         // to see if there are any individual folders that they DO have rights to...
         // if there are any, then we'll need to run special searches in those
         // folders
-        Set<Folder> allVisibleFolders = mailbox.getVisibleFolders(octxt);
+        Set<Folder> allVisibleFolders = new MailboxFolders(mailbox).getVisibleFolders(octxt);
         if (allVisibleFolders == null) {
-          allVisibleFolders = new HashSet<>(mailbox.getFolderList(octxt, SortBy.NONE));
+          allVisibleFolders = new HashSet<>(new MailboxFolders(mailbox).getFolderList(octxt, SortBy.NONE));
         }
         for (Folder f : allVisibleFolders) {
           if (f.getType() == MailItem.Type.FOLDER
@@ -646,7 +647,7 @@ public final class ZimbraQuery {
         }
       }
 
-      Set<Folder> visibleFolders = mailbox.getVisibleFolders(octxt);
+      Set<Folder> visibleFolders = new MailboxFolders(mailbox).getVisibleFolders(octxt);
 
       localOps = handleLocalPermissionChecks(localOps, visibleFolders, allowPrivateAccess);
 

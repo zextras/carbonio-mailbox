@@ -23,6 +23,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -63,7 +64,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     }
 
     private Folder getDefaultFolder() throws ServiceException {
-        return mailbox.getFolderById(octxt, Mailbox.ID_FOLDER_INBOX);
+        return new MailboxFolders(mailbox).getFolderById(octxt, Mailbox.ID_FOLDER_INBOX);
     }
 
     @Override
@@ -146,7 +147,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         // See if the message is already in the target folder.
         Folder targetFolder = null;
         try {
-            targetFolder = mailbox.getFolderByPath(octxt, folderPath);
+            targetFolder = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
         } catch (NoSuchItemException ignored) {
         }
         if (targetFolder != null && source.getFolderId() == targetFolder.getId()) {
@@ -159,7 +160,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         ZimbraLog.filter.info("Copying existing message %d to folder %s.", messageId, folderPath);
         if (isLocalExistingFolder(folderPath)) {
             // Copy item into to a local folder.
-            Folder target = mailbox.getFolderByPath(octxt, folderPath);
+            Folder target = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
             Message newMsg = (Message) mailbox.copy(octxt, messageId, MailItem.Type.MESSAGE, target.getId());
             filtered = true;
             filed = true;
@@ -187,7 +188,7 @@ public final class ExistingMessageHandler implements FilterHandler {
      */
     private boolean isLocalExistingFolder(String folderPath)
     throws ServiceException {
-        Pair<Folder, String> folderAndPath = mailbox.getFolderByPathLongestMatch(
+        Pair<Folder, String> folderAndPath = new MailboxFolders(mailbox).getFolderByPathLongestMatch(
             octxt, Mailbox.ID_FOLDER_USER_ROOT, folderPath);
         Folder folder = folderAndPath.getFirst();
         String remainingPath = folderAndPath.getSecond();

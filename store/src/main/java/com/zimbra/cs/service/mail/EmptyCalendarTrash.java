@@ -10,6 +10,7 @@ import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.FolderActionEmptyOpTypes;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.soap.ZimbraSoapContext;
@@ -47,7 +48,7 @@ public class EmptyCalendarTrash extends ItemAction {
 
     private void emptyTrash(Mailbox mbox, OperationContext octxt, ZimbraSoapContext zsc) throws ServiceException {
         var trashItemId = new ItemId(String.valueOf(FolderConstants.ID_FOLDER_TRASH), zsc);
-        mbox.emptyFolder(octxt, trashItemId.getId(), true, FolderActionEmptyOpTypes.APPOINTMENTS);
+        new MailboxFolders(mbox).emptyFolder(octxt, trashItemId.getId(), true, FolderActionEmptyOpTypes.APPOINTMENTS);
     }
 
     private void removeCalendarsFromGroups(Mailbox mbox, OperationContext octxt, List<String> calendarIds) throws ServiceException {

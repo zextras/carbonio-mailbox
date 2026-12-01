@@ -39,6 +39,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -600,11 +601,11 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                   int folderId = Mailbox.ID_FOLDER_INBOX;
                   if (recipient.getFolder() != null) {
                     try {
-                      Folder folder = mbox.getFolderByPath(null, recipient.getFolder());
+                      Folder folder = new MailboxFolders(mbox).getFolderByPath(null, recipient.getFolder());
                       folderId = folder.getId();
                     } catch (ServiceException se) {
                       if (se.getCode().equals(MailServiceException.NO_SUCH_FOLDER)) {
-                        Folder folder = mbox.createFolder(
+                        Folder folder = new MailboxFolders(mbox).createFolder(
                             null,
                             recipient.getFolder(),
                             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));

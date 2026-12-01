@@ -12,6 +12,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.RecordIMAPSessionResponse;
@@ -38,7 +39,7 @@ public class RecordIMAPSession extends MailDocumentHandler {
         new MailboxImap(mbox).recordImapSession(folderIdent.id);
 
         int lastItemId = mbox.getLastItemId();
-        Folder folder = mbox.getFolderById(null, folderIdent.id);
+        Folder folder = new MailboxFolders(mbox).getFolderById(null, folderIdent.id);
 
         RecordIMAPSessionResponse resp = new RecordIMAPSessionResponse(lastItemId, folder.getUuid());
         return zsc.jaxbToElement(resp);

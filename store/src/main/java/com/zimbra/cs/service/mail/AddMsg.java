@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -91,9 +92,9 @@ public class AddMsg extends MailDocumentHandler {
             folderId = new ItemId(folderStr, zsc).getId();
         } catch (ServiceException e) { }
         if (folderId > 0) {
-            folder = mbox.getFolderById(octxt, folderId);
+            folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
         } else {
-            folder = mbox.getFolderByPath(octxt, folderStr);
+            folder = new MailboxFolders(mbox).getFolderByPath(octxt, folderStr);
             folderId = folder.getId();
         }
         mLog.debug("folder = %s", folder.getName());

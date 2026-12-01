@@ -43,6 +43,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -214,7 +215,7 @@ public interface CalendarObject {
         try {
           Mailbox mbox = getMailbox(ctxt);
           OperationContext octxt = ctxt.getOperationContext();
-          Folder folder = mbox.getFolderById(octxt, mFolderId);
+          Folder folder = new MailboxFolders(mbox).getFolderById(octxt, mFolderId);
           allowPrivateAccess =
               Appointment.allowPrivateAccess(
                   folder, ctxt.getAuthAccount(), octxt.isUsingAdminPrivileges());
@@ -484,7 +485,7 @@ public interface CalendarObject {
       try {
         Mailbox mbox = getMailbox(ctxt);
         OperationContext octxt = ctxt.getOperationContext();
-        Folder folder = mbox.getFolderById(octxt, mFolderId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(octxt, mFolderId);
         allowPrivateAccess =
             Appointment.allowPrivateAccess(
                 folder, ctxt.getAuthAccount(), octxt.isUsingAdminPrivileges());

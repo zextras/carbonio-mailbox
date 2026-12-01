@@ -25,7 +25,7 @@ public class DumpsterTest extends MailboxTestSuite {
     final Account account = createAccount().create();
     account.setDumpsterEnabled(true);
     mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-    mbox.createFolder(null, "/Briefcase/f", new Folder.FolderOptions().setDefaultView(Type.FOLDER));
+    new MailboxFolders(mbox).createFolder(null, "/Briefcase/f", new Folder.FolderOptions().setDefaultView(Type.FOLDER));
   }
 
   @Test
@@ -174,15 +174,15 @@ public class DumpsterTest extends MailboxTestSuite {
   @Test
   void folderTest() throws Exception {
     Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(Type.FOLDER);
-    Folder rootSource = mbox.createFolder(null, "/DumpsterTestSource", fopt);
-    Folder subFolder1 = mbox.createFolder(null, "/DumpsterTestSource/test1", fopt);
+    Folder rootSource = new MailboxFolders(mbox).createFolder(null, "/DumpsterTestSource", fopt);
+    Folder subFolder1 = new MailboxFolders(mbox).createFolder(null, "/DumpsterTestSource/test1", fopt);
 
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(subFolder1.mId);
     Message msg =
         new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     try {
-      mbox.getFolderByPath(null, "/DumpsterTestSource");
-      mbox.getFolderByPath(null, "/DumpsterTestSource/test1");
+      new MailboxFolders(mbox).getFolderByPath(null, "/DumpsterTestSource");
+      new MailboxFolders(mbox).getFolderByPath(null, "/DumpsterTestSource/test1");
     } catch (Exception e) {
       fail();
     }

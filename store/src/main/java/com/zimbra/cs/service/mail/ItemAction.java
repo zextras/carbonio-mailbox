@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -472,7 +473,7 @@ public class ItemAction extends MailDocumentHandler {
 
   private String getDataSourceOfItem(OperationContext octxt, Mailbox mbox, MailItem item)
       throws ServiceException {
-    Folder folder = mbox.getFolderById(octxt, item.getFolderId());
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, item.getFolderId());
     Map<Integer, String> dataSources = new HashMap<>();
     for (DataSource ds : Provisioning.getInstance().getAccountByMailbox(mbox).getAllDataSources()) {
       dataSources.put(ds.getFolderId(), ds.getId());
@@ -569,7 +570,7 @@ public class ItemAction extends MailDocumentHandler {
       if (Provisioning.getInstance().onLocalServer(owner)) {
         try {
           Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-          Folder folder = mbox.getFolderById(octxt, iidFolder.getId());
+          Folder folder = new MailboxFolders(mbox).getFolderById(octxt, iidFolder.getId());
           if (!(folder instanceof Mountpoint)) break;
           iidFolder = ((Mountpoint) folder).getTarget();
         } catch (ServiceException e) {

@@ -16,6 +16,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
@@ -30,7 +31,7 @@ final class LocalFolder {
 
     public static LocalFolder fromId(Mailbox mbox, int id) throws ServiceException {
         try {
-            return new LocalFolder(mbox, mbox.getFolderById(null, id));
+            return new LocalFolder(mbox, new MailboxFolders(mbox).getFolderById(null, id));
         } catch (MailServiceException.NoSuchItemException e) {
             return null;
         }
@@ -38,7 +39,7 @@ final class LocalFolder {
 
     public static LocalFolder fromPath(Mailbox mbox, String path) throws ServiceException {
         try {
-            return new LocalFolder(mbox, mbox.getFolderByPath(null, path));
+            return new LocalFolder(mbox, new MailboxFolders(mbox).getFolderByPath(null, path));
         } catch (MailServiceException.NoSuchItemException e) {
             return null;
         }
@@ -67,7 +68,7 @@ final class LocalFolder {
 
     public void create() throws ServiceException {
         debug("creating folder");
-        folder = mbox.createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+        folder = new MailboxFolders(mbox).createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     }
 
     public void updateFlags(ListData ld) throws ServiceException {
@@ -89,7 +90,7 @@ final class LocalFolder {
         }
         if (folder.getDefaultView() != MailItem.Type.MESSAGE) {
             debug("Setting default view to TYPE_MESSAGE");
-            mbox.setFolderDefaultView(null, folder.getId(), MailItem.Type.MESSAGE);
+            new MailboxFolders(mbox).setFolderDefaultView(null, folder.getId(), MailItem.Type.MESSAGE);
         }
     }
 
@@ -131,7 +132,7 @@ final class LocalFolder {
     }
 
     public void emptyFolder() throws ServiceException {
-        mbox.emptyFolder(null, getId(), false);
+        new MailboxFolders(mbox).emptyFolder(null, getId(), false);
     }
 
     public Set<Integer> getMessageIds() throws ServiceException {
@@ -140,7 +141,7 @@ final class LocalFolder {
 
     public Folder getFolder() throws ServiceException {
         if (folder == null) {
-            folder = mbox.getFolderByPath(null, path);
+            folder = new MailboxFolders(mbox).getFolderByPath(null, path);
         }
         return folder;
     }

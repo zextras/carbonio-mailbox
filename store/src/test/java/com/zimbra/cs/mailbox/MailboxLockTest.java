@@ -132,7 +132,7 @@ public class MailboxLockTest  extends MailboxTestSuite {
 						mbox.lock.lock(false);
 						try {
 							ItemId iid = new ItemId(mbox, Mailbox.ID_FOLDER_USER_ROOT);
-							FolderNode node = mbox.getFolderTree(null, iid, true);
+							FolderNode node = new MailboxFolders(mbox).getFolderTree(null, iid, true);
 						} catch (ServiceException e) {
 							e.printStackTrace();
 							fail("ServiceException");
@@ -154,7 +154,7 @@ public class MailboxLockTest  extends MailboxTestSuite {
 					for (int i = 0; i < loopCount; i++) {
 						mbox.lock.lock(true);
 						try {
-							mbox.createFolder(null, "foo-" + Thread.currentThread().getName() + "-" + i,
+							new MailboxFolders(mbox).createFolder(null, "foo-" + Thread.currentThread().getName() + "-" + i,
 									new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
 						} catch (ServiceException e) {
 							e.printStackTrace();
@@ -211,7 +211,7 @@ public class MailboxLockTest  extends MailboxTestSuite {
 					//but not guaranteeing that purge is called while reader is waiting
 					//i.e. if purge/release happens in writeThread before we actually get to lock call in this thread
 					//subtle, and shouldn't matter since promote is called either way, but if we see races in test this could be cause
-					mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+					new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
 					for (int i = 0; i < lockCount; i++) {
 						mbox.lock.release();
 					}

@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Metadata;
@@ -180,7 +181,7 @@ public class CtagInfoCache {
     }
     if (Provisioning.getInstance().onLocalServer(acct)) {
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-      Folder folder = mbox.getFolderById(null, folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, folderId);
       if (folder != null) calInfo = new CtagInfo(folder);
       else
         ZimbraLog.calendar.warn(

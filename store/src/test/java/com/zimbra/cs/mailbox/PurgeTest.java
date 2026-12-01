@@ -52,7 +52,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Create folder and test messages.
     Folder folder =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null,
             "/folderPurgePolicy",
             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -68,21 +68,21 @@ class PurgeTest extends MailboxTestSuite {
             folder.getId(),
             "test2",
             System.currentTimeMillis() - (30 * Constants.MILLIS_PER_MINUTE));
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
 
     // Run purge with default settings and make sure nothing was deleted.
     mbox.purgeMessages(null);
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
     assertEquals(2, folder.getSize());
 
     // Add retention policy.
     Policy p = Policy.newUserPolicy("45m");
     RetentionPolicy purgePolicy = new RetentionPolicy(List.of(p));
-    mbox.setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, purgePolicy);
+    new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, purgePolicy);
 
     // Purge the folder cache and make sure that purge policy is reloaded from metadata.
     mbox.purge(MailItem.Type.FOLDER);
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
     List<Policy> purgeList = folder.getRetentionPolicy().getPurgePolicy();
     assertEquals(1, purgeList.size());
     assertEquals("45m", purgeList.get(0).getLifetime());
@@ -94,9 +94,9 @@ class PurgeTest extends MailboxTestSuite {
     assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, older.getId()));
 
     // Remove purge policy and verify that the folder state was properly updated.
-    mbox.setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, null);
+    new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, null);
     mbox.purge(MailItem.Type.FOLDER);
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
     assertEquals(0, folder.getRetentionPolicy().getPurgePolicy().size());
   }
 
@@ -107,7 +107,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Create folder and test messages.
     Tag tag = new MailboxTags(mbox).createTag(null, "tag", (byte) 0);
-    Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     Message older =
         TestUtil.addMessage(
             mbox,
@@ -136,7 +136,7 @@ class PurgeTest extends MailboxTestSuite {
     // Add retention policy.
     Policy p = Policy.newUserPolicy("45m");
     RetentionPolicy purgePolicy = new RetentionPolicy(List.of(p));
-    mbox.setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, purgePolicy);
+    new MailboxFolders(mbox).setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, purgePolicy);
 
     // Purge the tag cache and make sure that purge policy is reloaded from metadata.
     mbox.purge(MailItem.Type.TAG);
@@ -147,7 +147,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Run purge and make sure one of the messages was deleted.
     mbox.purgeMessages(null);
-    inbox = mbox.getFolderById(null, inbox.getId());
+    inbox = new MailboxFolders(mbox).getFolderById(null, inbox.getId());
     assertEquals(2, inbox.getSize());
     new MailboxMail(mbox).getMessageById(null, newer.getId());
     new MailboxMail(mbox).getMessageById(null, notTagged.getId());
@@ -155,7 +155,7 @@ class PurgeTest extends MailboxTestSuite {
     assertThrows(NoSuchItemException.class, () -> new MailboxMail(mbox).getMessageById(null, older.getId()));
 
     // Remove purge policy and verify that the folder state was properly updated.
-    mbox.setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, null);
+    new MailboxFolders(mbox).setRetentionPolicy(null, tag.getId(), MailItem.Type.TAG, null);
     mbox.purge(MailItem.Type.TAG);
     tag = new MailboxTags(mbox).getTagById(null, tag.getId());
     assertEquals(0, tag.getRetentionPolicy().getPurgePolicy().size());
@@ -405,7 +405,7 @@ class PurgeTest extends MailboxTestSuite {
     // Insert messages
     String prefix = "testAll ";
     Mailbox mbox = getMailbox();
-    Folder folder = mbox.createFolder(null, "/testAll", new Folder.FolderOptions());
+    Folder folder = new MailboxFolders(mbox).createFolder(null, "/testAll", new Folder.FolderOptions());
 
     Message toPurge =
         TestUtil.addMessage(
@@ -437,7 +437,7 @@ class PurgeTest extends MailboxTestSuite {
     // Insert messages
     String prefix = "testAllSafeguard ";
     Mailbox mbox = getMailbox();
-    Folder folder = mbox.createFolder(null, "/testAllSafeguard", new Folder.FolderOptions());
+    Folder folder = new MailboxFolders(mbox).createFolder(null, "/testAllSafeguard", new Folder.FolderOptions());
 
     Message toPurge =
         TestUtil.addMessage(
@@ -527,7 +527,7 @@ class PurgeTest extends MailboxTestSuite {
     Mailbox mbox = getMailbox();
     String folderPath = "/Trash/testFolderInTrash";
     Folder f =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null, folderPath, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     String subject = "testFolderInTrash";
     Message msg =
@@ -543,7 +543,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Make sure both the message and folder were deleted.
    assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, msg.getId()));
-   assertThrows(NoSuchItemException.class, ()-> mbox.getFolderById(null, f.getId()));
+   assertThrows(NoSuchItemException.class, ()-> new MailboxFolders(mbox).getFolderById(null, f.getId()));
   }
 
   /** Confirms that recently moved trash folders do not get purged when ChangeDate is true. */
@@ -557,7 +557,7 @@ class PurgeTest extends MailboxTestSuite {
     Mailbox mbox = getMailbox();
     String folderPath = "/Inbox/testRecentFolderInTrashChangeDate";
     Folder f =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null, folderPath, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     String subject = "testRecentFolderInTrashChangeDate";
     Message msg =
@@ -583,7 +583,7 @@ class PurgeTest extends MailboxTestSuite {
     Mailbox mbox = getMailbox();
     String folderPath = "/Inbox/testRecentFolderInTrashNoChangeDate";
     Folder f =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null, folderPath, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     String subject = "testRecentFolderInTrashNoChangeDate";
     Message msg =
@@ -603,7 +603,7 @@ class PurgeTest extends MailboxTestSuite {
     Mailbox mbox =
         MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Folder folder =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null,
             "/invalidFolderMessageLifetime",
             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -611,7 +611,7 @@ class PurgeTest extends MailboxTestSuite {
     RetentionPolicy purgePolicy = new RetentionPolicy(List.of(p));
 
     final ServiceException serviceException = assertThrows(ServiceException.class,
-        () -> mbox.setRetentionPolicy(null, folder.getId(), Type.FOLDER, purgePolicy));
+        () -> new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), Type.FOLDER, purgePolicy));
     assertEquals("invalid request: Invalid duration: 45x", serviceException.getMessage());
   }
 
@@ -620,7 +620,7 @@ class PurgeTest extends MailboxTestSuite {
     Mailbox mbox =
         MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     Folder folder =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null,
             "/multipleUserPolicy",
             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -631,7 +631,7 @@ class PurgeTest extends MailboxTestSuite {
     final ServiceException serviceException =
         assertThrows(
             ServiceException.class,
-            () -> mbox.setRetentionPolicy(null, folder.getId(), Type.FOLDER, purgePolicy));
+            () -> new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), Type.FOLDER, purgePolicy));
     assertEquals(
         "invalid request: Cannot set more than one user retention policy per folder.",
         serviceException.getMessage());
@@ -776,7 +776,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Create folder and test messages.
     Folder folder =
-        mbox.createFolder(
+        new MailboxFolders(mbox).createFolder(
             null,
             "/purgeWithSystemPolicy",
             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -792,7 +792,7 @@ class PurgeTest extends MailboxTestSuite {
             folder.getId(),
             "newer",
             System.currentTimeMillis() - (30 * Constants.MILLIS_PER_MINUTE));
-    folder = mbox.getFolderById(null, folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
 
     // Add user and system retention policy.
     Config config = Provisioning.getInstance().getConfig();
@@ -802,7 +802,7 @@ class PurgeTest extends MailboxTestSuite {
     Policy p1 = Policy.newUserPolicy("90m");
     Policy p2 = Policy.newSystemPolicy(system.getId());
     RetentionPolicy purgePolicy = new RetentionPolicy(Arrays.asList(p1, p2));
-    mbox.setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, purgePolicy);
+    new MailboxFolders(mbox).setRetentionPolicy(null, folder.getId(), MailItem.Type.FOLDER, purgePolicy);
 
     // Run purge and make sure one of the messages was deleted.
     mbox.purgeMessages(null);

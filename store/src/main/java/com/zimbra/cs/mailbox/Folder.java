@@ -440,7 +440,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
       int parentId = folder.getFolderId();
       if (parentId == getId()) return true;
       if (parentId == Mailbox.ID_FOLDER_ROOT) return false;
-      folder = folder.getMailbox().getFolderById(null, parentId);
+      folder = new MailboxFolders(folder.getMailbox()).getFolderById(null, parentId);
     }
   }
 

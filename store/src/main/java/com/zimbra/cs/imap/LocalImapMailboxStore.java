@@ -28,6 +28,7 @@ import com.zimbra.cs.imap.ImapFlagCache.ImapFlag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Metadata;
@@ -169,16 +170,16 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
             ZimbraLog.imap.debug("Unexpected call 'getCurrentMODSEQ(%s)' when local mailbox is %s", folderId, mailbox);
         }
         assert((folderId.accountId == null) || folderId.accountId.equals(mailbox.getAccountId()));
-        return mailbox.getFolderById(null, folderId.id).getImapMODSEQ();
+        return new MailboxFolders(mailbox).getFolderById(null, folderId.id).getImapMODSEQ();
     }
 
     @Override
     public Collection<FolderStore> getVisibleFolders(OperationContext octxt, ImapCredentials credentials,
             String owner, ImapPath relativeTo)
     throws ServiceException {
-        Collection<Folder> folders = mailbox.getVisibleFolders(octxt);
+        Collection<Folder> folders = new MailboxFolders(mailbox).getVisibleFolders(octxt);
         if (folders == null) {
-            folders = mailbox.getFolderById(octxt, relativeTo == null ?
+            folders = new MailboxFolders(mailbox).getFolderById(octxt, relativeTo == null ?
                     Mailbox.ID_FOLDER_USER_ROOT : relativeTo.asItemId().getId()).getSubfolderHierarchy();
         }
         String root = relativeTo == null ? "" : "/" + relativeTo.asResolvedPath();

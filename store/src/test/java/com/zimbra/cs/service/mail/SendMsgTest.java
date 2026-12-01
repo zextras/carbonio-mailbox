@@ -28,6 +28,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
@@ -253,8 +254,8 @@ public class SendMsgTest extends MailboxTestSuite {
             .toArray());
 
     final Mailbox sharedMbox = mailboxManager.getMailboxByAccount(sender);
-    Assertions.assertEquals(1, sharedMbox.getFolderById(null, Mailbox.ID_FOLDER_AUTO_CONTACTS).getSize());
-    Assertions.assertEquals(0, sharedMbox.getFolderById(null, Mailbox.ID_FOLDER_CONTACTS).getSize());
+    Assertions.assertEquals(1, new MailboxFolders(sharedMbox).getFolderById(null, Mailbox.ID_FOLDER_AUTO_CONTACTS).getSize());
+    Assertions.assertEquals(0, new MailboxFolders(sharedMbox).getFolderById(null, Mailbox.ID_FOLDER_CONTACTS).getSize());
   }
 
   @Test
@@ -298,7 +299,7 @@ public class SendMsgTest extends MailboxTestSuite {
             GetContactsResponse.class);
     Assertions.assertEquals(1, sharedAccountContacts.getContacts().size());
     final Mailbox sharedMbox = mailboxManager.getMailboxByAccount(shared);
-    Assertions.assertEquals(1, sharedMbox.getFolderById(null, Mailbox.ID_FOLDER_AUTO_CONTACTS).getSize());
-    Assertions.assertEquals(0, sharedMbox.getFolderById(null, Mailbox.ID_FOLDER_CONTACTS).getSize());
+    Assertions.assertEquals(1, new MailboxFolders(sharedMbox).getFolderById(null, Mailbox.ID_FOLDER_AUTO_CONTACTS).getSize());
+    Assertions.assertEquals(0, new MailboxFolders(sharedMbox).getFolderById(null, Mailbox.ID_FOLDER_CONTACTS).getSize());
   }
 }

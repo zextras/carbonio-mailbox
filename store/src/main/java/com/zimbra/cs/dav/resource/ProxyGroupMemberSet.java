@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.ACL.Grant;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 
 public class ProxyGroupMemberSet extends ResourceProperty {
@@ -56,7 +57,7 @@ public class ProxyGroupMemberSet extends ResourceProperty {
         Set<Account> accts = Sets.newHashSet();
         try {
             Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-            Folder f = mbox.getFolderById(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR);
+            Folder f = new MailboxFolders(mbox).getFolderById(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR);
             ACL acl = f.getEffectiveACL();
             if (acl == null) {
                 return accts;

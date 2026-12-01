@@ -22,7 +22,7 @@ public class CalendarFolders {
 
   public void validateCalendarIds(OperationContext octxt, List<Integer> calendarIds) throws ServiceException {
     for (int id : calendarIds) {
-      if (!mbox.getFolderById(octxt, id).isCalendar()) {
+      if (!new MailboxFolders(mbox).getFolderById(octxt, id).isCalendar()) {
         throw ServiceException.FAILURE("Item with ID " + id + " is NOT a calendar");
       }
     }

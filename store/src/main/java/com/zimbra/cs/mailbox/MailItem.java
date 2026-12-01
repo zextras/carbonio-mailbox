@@ -642,7 +642,7 @@ public abstract sealed class MailItem
           String sent = Provisioning.getInstance().getAccountByMailbox(mailbox)
               .getAttr(Provisioning.A_zimbraPrefSentMailFolder, null);
           if (sent != null) {
-            sentFolder = mailbox.getFolderByPath(null, sent).getId();
+            sentFolder = new MailboxFolders(mailbox).getFolderByPath(null, sent).getId();
           }
         } catch (ServiceException e) {
         }
@@ -1250,7 +1250,7 @@ public abstract sealed class MailItem
     if (mData.folderId <= Mailbox.HIGHEST_SYSTEM_ID) {
       return (mData.folderId == Mailbox.ID_FOLDER_TRASH);
     }
-    Folder folder = mMailbox.getFolderById(null, getFolderId());
+    Folder folder = new MailboxFolders(mMailbox).getFolderById(null, getFolderId());
     return folder.inTrash();
   }
 

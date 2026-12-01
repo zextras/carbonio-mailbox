@@ -359,7 +359,7 @@ public final class MailboxTest extends MailboxTestSuite {
 
 		try {
 			Folder f =
-					mbox.createFolder(
+					new MailboxFolders(mbox).createFolder(
 							null, "foo", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
 			Folder fParent = (Folder) f.getParent();
 
@@ -673,7 +673,7 @@ public final class MailboxTest extends MailboxTestSuite {
 	void getVisibleFolders() throws Exception {
 		Mailbox mbox =
 				MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-		mbox.getVisibleFolders(new OperationContext(mbox));
+		new MailboxFolders(mbox).getVisibleFolders(new OperationContext(mbox));
 	}
 
 	@Test

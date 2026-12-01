@@ -27,6 +27,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
 import com.zimbra.cs.mailbox.Mailbox.MailboxData;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.ZOrganizer;
@@ -144,7 +145,7 @@ public class GetMsgTest extends MailboxTestSuite {
     String organizerString = organizer.prettyPrint();
     assertTrue(organizerString.contains("a=\"test@zimbra.com\" url=\"test@zimbra.com\""));
 
-    mbox1.grantAccess(null, 10, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
+    new MailboxFolders(mbox1).grantAccess(null, 10, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
 
     NewMountpointSpec mpSpec = new NewMountpointSpec("sharedcal");
     mpSpec.setFlags("#");
@@ -179,7 +180,7 @@ public class GetMsgTest extends MailboxTestSuite {
         new FolderAction()
             .handle(
                 JaxbUtil.jaxbToElement(folderActionReq), ServiceTestUtil.getRequestContext(acct2));
-    mbox1.revokeAccess(null, 10, acct2.getId());
+    new MailboxFolders(mbox1).revokeAccess(null, 10, acct2.getId());
   }
 
   private static Invite getGenerateInvite(Account acct1, String fragment, ZVCalendar calendar)

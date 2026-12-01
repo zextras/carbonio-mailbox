@@ -757,7 +757,7 @@ public class ContactAutoComplete {
                 throw ServiceException.FAILURE("Permission denied: cannot access requested folder", null);
             }
             final ItemId rootItemId = new ItemId(mbox, Mailbox.ID_FOLDER_USER_ROOT);
-            final Set<Folder> allFolders = FolderUtil.flattenAndSortFolderTree(mbox.getFolderTree(octxt, rootItemId, true));
+            final Set<Folder> allFolders = FolderUtil.flattenAndSortFolderTree(new MailboxFolders(mbox).getFolderTree(octxt, rootItemId, true));
             for (Folder folder : allFolders) {
                 if (folder.getDefaultView() == MailItem.Type.CONTACT && !folder.inTrash()) {
                     if (folder instanceof Mountpoint && !(octxt.isDelegatedRequest(mbox))) {
@@ -773,7 +773,7 @@ public class ContactAutoComplete {
             }
         } else {
             for (int fid : folderIDs) {
-                Folder folder = mbox.getFolderById(octxt, fid);
+                Folder folder = new MailboxFolders(mbox).getFolderById(octxt, fid);
                 folders.add(folder);
                 if (folder instanceof Mountpoint) {
                     Mountpoint mp = (Mountpoint) folder;

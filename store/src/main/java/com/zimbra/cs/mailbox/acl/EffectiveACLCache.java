@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.MetadataList;
 import com.zimbra.cs.memcached.MemcachedConnector;
@@ -88,7 +89,7 @@ public final class EffectiveACLCache {
 
     public void purgeMailbox(Mailbox mbox) throws ServiceException {
         String accountId = mbox.getAccountId();
-        List<Folder> folders = mbox.getFolderList(null, SortBy.NONE);
+        List<Folder> folders = new MailboxFolders(mbox).getFolderList(null, SortBy.NONE);
         List<EffectiveACLCacheKey> keys = new ArrayList<>(folders.size());
         for (Folder folder : folders) {
             EffectiveACLCacheKey key = new EffectiveACLCacheKey(accountId, folder.getId());

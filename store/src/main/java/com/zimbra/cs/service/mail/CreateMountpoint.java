@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -89,11 +90,11 @@ public class CreateMountpoint extends MailDocumentHandler {
         Mountpoint mpt;
         try {
             Color itemColor = rgb != null ? new Color(rgb) : new Color(color);
-            mpt = mbox.createMountpoint(octxt, iidParent.getId(), name, ownerId, remoteId, remoteUuid, MailItem.Type.of(view),
+            mpt = new MailboxFolders(mbox).createMountpoint(octxt, iidParent.getId(), name, ownerId, remoteId, remoteUuid, MailItem.Type.of(view),
                     Flag.toBitmask(flags), itemColor, reminderEnabled);
         } catch (ServiceException se) {
             if (se.getCode() == MailServiceException.ALREADY_EXISTS && fetchIfExists) {
-                Folder folder = mbox.getFolderByName(octxt, iidParent.getId(), name);
+                Folder folder = new MailboxFolders(mbox).getFolderByName(octxt, iidParent.getId(), name);
                 if (folder instanceof Mountpoint)
                     mpt = (Mountpoint) folder;
                 else

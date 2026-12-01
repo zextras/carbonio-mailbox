@@ -15,6 +15,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -64,7 +65,7 @@ public class TagAction extends ItemAction  {
         if (operation.equals(OP_RETENTION_POLICY)) {
             ItemId iid = new ItemId(action.getAttribute(MailConstants.A_ID), zsc);
             RetentionPolicy rp = new RetentionPolicy(action.getElement(MailConstants.E_RETENTION_POLICY));
-            mbox.setRetentionPolicy(octxt, iid.getId(), MailItem.Type.TAG, rp);
+            new MailboxFolders(mbox).setRetentionPolicy(octxt, iid.getId(), MailItem.Type.TAG, rp);
             successes = new ItemIdFormatter(zsc).formatItemId(iid);
         } else {
             successes = Joiner.on(",").join(handleCommon(context, request, MailItem.Type.TAG).getSuccessIds());

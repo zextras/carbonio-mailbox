@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -56,10 +57,10 @@ class ImapHandlerTest extends MailboxTestSuite {
 		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
-		ImapPath pathSpam = new MockImapPath(null, mbox.getFolderById(null, Mailbox.ID_FOLDER_SPAM),
+		ImapPath pathSpam = new MockImapPath(null, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_SPAM),
 				creds);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathSpam, params);
@@ -120,10 +121,10 @@ class ImapHandlerTest extends MailboxTestSuite {
 		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
-		ImapPath pathSpam = new MockImapPath(null, mbox.getFolderById(null, Mailbox.ID_FOLDER_SPAM),
+		ImapPath pathSpam = new MockImapPath(null, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_SPAM),
 				creds);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathSpam, params);
@@ -192,7 +193,7 @@ class ImapHandlerTest extends MailboxTestSuite {
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathInbox, params);
@@ -217,7 +218,7 @@ class ImapHandlerTest extends MailboxTestSuite {
 		Message m1 = TestUtil.addMessage(mbox, "Message 1 blue");
 		Message m2 = TestUtil.addMessage(mbox, "Message 2 green red");
 		Message m3 = TestUtil.addMessage(mbox, "Message 3 green white");
-		SearchFolder searchFolder = mbox.createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
+		SearchFolder searchFolder = new MailboxFolders(mbox).createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
 				"lookForGreen" /* name */, "green" /* query */, "message", "none", 0, (byte) 0);
 		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
 		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());

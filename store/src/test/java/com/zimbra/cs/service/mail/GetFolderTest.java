@@ -20,6 +20,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -53,7 +54,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT)
 				.setUrl("https://calendar.example.com/calendar.ics");
-		Folder calFolder = mbox.createFolder(null, "ExternalCal", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "ExternalCal", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		// Fetch the folder via GetFolder
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
@@ -90,10 +91,10 @@ public class GetFolderTest extends MailboxTestSuite {
 						.setDefaultView(Type.APPOINTMENT)
 						.setUrl("https://calendar.example.com/calendar.ics");
 		Folder calFolder =
-				mbox.createFolder(null, "ExternalCalWithSyncDate", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+				new MailboxFolders(mbox).createFolder(null, "ExternalCalWithSyncDate", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		long expectedSyncEpochMillis = 1735744115000L;
-		mbox.setSubscriptionData(null, calFolder.getId(), expectedSyncEpochMillis, "test-guid");
+		new MailboxFolders(mbox).setSubscriptionData(null, calFolder.getId(), expectedSyncEpochMillis, "test-guid");
 
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
 		request
@@ -124,7 +125,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		// Create a calendar folder that will be the root of the CalDAV datasource
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT);
-		Folder calFolder = mbox.createFolder(null, "CalDAV Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		// Create a CalDAV datasource pointing to this folder
 		Map<String, Object> dsAttrs = new HashMap<>();
@@ -166,7 +167,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions().setDefaultView(Type.APPOINTMENT);
-		Folder calFolder = mbox.createFolder(null, "CalDAV Root Import-Only", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Root Import-Only", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		Map<String, Object> dsAttrs = new HashMap<>();
 		dsAttrs.put(Provisioning.A_zimbraDataSourceFolderId, String.valueOf(calFolder.getId()));
@@ -203,7 +204,7 @@ public class GetFolderTest extends MailboxTestSuite {
 
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT);
-		Folder calFolder = mbox.createFolder(null, "CalDAV Root With Sync Date", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Root With Sync Date", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		Map<String, Object> dsAttrs = new HashMap<>();
 		dsAttrs.put(Provisioning.A_zimbraDataSourceFolderId, String.valueOf(calFolder.getId()));
@@ -241,7 +242,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions().setDefaultView(Type.APPOINTMENT);
-		Folder calFolder = mbox.createFolder(null, "CalDAV Root Sync Token", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Root Sync Token", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		Map<String, Object> dsAttrs = new HashMap<>();
 		dsAttrs.put(Provisioning.A_zimbraDataSourceFolderId, String.valueOf(calFolder.getId()));
@@ -282,7 +283,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		var acct = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		Folder calFolder = mbox.createFolder(
+		Folder calFolder = new MailboxFolders(mbox).createFolder(
 				null,
 				"CalDAV Root Notify Metadata",
 				Mailbox.ID_FOLDER_USER_ROOT,
@@ -324,7 +325,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		var acct = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		Folder regularFolder = mbox.createFolder(
+		Folder regularFolder = new MailboxFolders(mbox).createFolder(
 				null,
 				"Regular Calendar Notify Metadata",
 				Mailbox.ID_FOLDER_USER_ROOT,
@@ -354,7 +355,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		// Create a regular calendar folder (not a datasource root)
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT);
-		Folder calFolder = mbox.createFolder(null, "Regular Calendar", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder calFolder = new MailboxFolders(mbox).createFolder(null, "Regular Calendar", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		// Fetch the folder via GetFolder
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
@@ -386,7 +387,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		// Create a CalDAV datasource root folder
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT);
-		Folder rootFolder = mbox.createFolder(null, "CalDAV Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder rootFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		// Create a CalDAV datasource
 		Map<String, Object> dsAttrs = new HashMap<>();
@@ -402,7 +403,7 @@ public class GetFolderTest extends MailboxTestSuite {
 				acct, DataSourceType.caldav, "My CalDAV", dsAttrs);
 
 		// Create a sub-folder (simulating what CalDAV import would create)
-		Folder subFolder = mbox.createFolder(null, "Work Calendar", rootFolder.getId(), folderOptions);
+		Folder subFolder = new MailboxFolders(mbox).createFolder(null, "Work Calendar", rootFolder.getId(), folderOptions);
 
 		// Fetch the sub-folder via GetFolder
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
@@ -430,7 +431,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		// Create a CalDAV datasource root folder with importOnly=true
 		Folder.FolderOptions folderOptions = new Folder.FolderOptions()
 				.setDefaultView(Type.APPOINTMENT);
-		Folder rootFolder = mbox.createFolder(null, "CalDAV Import-Only Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
+		Folder rootFolder = new MailboxFolders(mbox).createFolder(null, "CalDAV Import-Only Root", Mailbox.ID_FOLDER_USER_ROOT, folderOptions);
 
 		Map<String, Object> dsAttrs = new HashMap<>();
 		dsAttrs.put(Provisioning.A_zimbraDataSourceFolderId, String.valueOf(rootFolder.getId()));
@@ -446,7 +447,7 @@ public class GetFolderTest extends MailboxTestSuite {
 				acct, DataSourceType.caldav, "My CalDAV Import-Only", dsAttrs);
 
 		// Create a sub-folder under the import-only datasource root
-		Folder subFolder = mbox.createFolder(null, "Work Calendar", rootFolder.getId(), folderOptions);
+		Folder subFolder = new MailboxFolders(mbox).createFolder(null, "Work Calendar", rootFolder.getId(), folderOptions);
 
 		// Fetch the sub-folder via GetFolder
 		Element request = new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST);
@@ -471,7 +472,7 @@ public class GetFolderTest extends MailboxTestSuite {
 		var acct = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		mbox.createFolder(
+		new MailboxFolders(mbox).createFolder(
 				null,
 				"Inbox/foo/bar/baz",
 				new Folder.FolderOptions().setDefaultView(Type.FOLDER));
@@ -518,9 +519,9 @@ public class GetFolderTest extends MailboxTestSuite {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
 		Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(Type.FOLDER);
-		mbox.createFolder(null, "foo", fopt);
-		mbox.createFolder(null, "bar/baz", fopt);
-		mbox.createFolder(null, "Inbox/woot", fopt);
+		new MailboxFolders(mbox).createFolder(null, "foo", fopt);
+		new MailboxFolders(mbox).createFolder(null, "bar/baz", fopt);
+		new MailboxFolders(mbox).createFolder(null, "Inbox/woot", fopt);
 
 		Element request =
 				new Element.XMLElement(MailConstants.GET_FOLDER_REQUEST)
@@ -558,10 +559,10 @@ public class GetFolderTest extends MailboxTestSuite {
 		Mailbox mbox2 = MailboxManager.getInstance().getMailboxByAccount(acct2);
 
 		Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(Type.FOLDER);
-		int folderId = mbox2.createFolder(null, "foo", fopt).getId();
-		Folder folder = mbox2.getFolderById(null, folderId);
-		mbox2.createFolder(null, "bar", folderId, fopt);
-		mbox2.grantAccess(
+		int folderId = new MailboxFolders(mbox2).createFolder(null, "foo", fopt).getId();
+		Folder folder = new MailboxFolders(mbox2).getFolderById(null, folderId);
+		new MailboxFolders(mbox2).createFolder(null, "bar", folderId, fopt);
+		new MailboxFolders(mbox2).grantAccess(
 				null,
 				folderId,
 				acct.getId(),
@@ -570,7 +571,7 @@ public class GetFolderTest extends MailboxTestSuite {
 				null);
 
 		Mountpoint mpt =
-				mbox.createMountpoint(
+				new MailboxFolders(mbox).createMountpoint(
 						null,
 						Mailbox.ID_FOLDER_USER_ROOT,
 						"remote",

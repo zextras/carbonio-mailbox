@@ -12,6 +12,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ public class SetActiveSyncDisabledTest extends MailboxTestSuite {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
 
 		// Create folder.
-		Folder folder = mbox.createFolder(null, "/test",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "/test",
 				new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
 		assertFalse(folder.isActiveSyncDisabled());
 
@@ -40,7 +41,7 @@ public class SetActiveSyncDisabledTest extends MailboxTestSuite {
 		redoPlayer.setMailboxId(mbox.getId());
 		redoPlayer.testDeserialize(data);
 		redoPlayer.redo();
-		folder = mbox.getFolderById(null, folder.getId());
+		folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
 		assertTrue(folder.isActiveSyncDisabled());
 	}
 
@@ -48,7 +49,7 @@ public class SetActiveSyncDisabledTest extends MailboxTestSuite {
 	void setDisableActiveSyncSystemFolder() throws Exception {
 		final Account account = createAccount().create();
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-		Folder folder = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+		Folder folder = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
 		assertFalse(folder.isActiveSyncDisabled());
 
 		//try setting disableActiveSync to true!!

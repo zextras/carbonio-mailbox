@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -84,8 +85,8 @@ class SendMsgIT extends MailboxTestSuite {
     // Grant shared@ root folder access to delegated@
     final short rwidx = ACL.stringToRights("rwidx");
     final Mailbox sharedAcctMailbox = MailboxManager.getInstance().getMailboxByAccount(sharedAcct);
-    final Folder rootSharedAcctFolder = sharedAcctMailbox.getFolderByPath(null, "/");
-    sharedAcctMailbox.grantAccess(
+    final Folder rootSharedAcctFolder = new MailboxFolders(sharedAcctMailbox).getFolderByPath(null, "/");
+    new MailboxFolders(sharedAcctMailbox).grantAccess(
         null,
         rootSharedAcctFolder.getFolderId(),
         delegatedAcct.getId(),

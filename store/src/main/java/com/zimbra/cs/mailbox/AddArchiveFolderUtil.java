@@ -65,7 +65,7 @@ public class AddArchiveFolderUtil {
     try {
       mailbox.beginTransaction("createArchiveFolder", null);
       try {
-        Folder userRoot = mailbox.getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT);
+        Folder userRoot = new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT);
         if (userRoot == null) {
           ZimbraLog.mailbox.warn(
               "USER_ROOT folder not found in mailbox for account: %s", accountId);
@@ -111,7 +111,7 @@ public class AddArchiveFolderUtil {
     @Override
     public boolean archiveSystemFolderExistsIn(Mailbox mailbox) {
       try {
-        mailbox.getFolderById(null, Mailbox.ID_FOLDER_ARCHIVE);
+        new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_ARCHIVE);
         return true;
       } catch (ServiceException e) {
         return false;

@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import java.util.ArrayList;
@@ -58,7 +59,7 @@ public class AclPushTest extends MailboxTestSuite {
 
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner1);
 
-  Folder folder = mbox.createFolder(null, "shared",
+  Folder folder = new MailboxFolders(mbox).createFolder(null, "shared",
     new Folder.FolderOptions()
       .setDefaultView(Type.FOLDER));
 
@@ -66,9 +67,9 @@ public class AclPushTest extends MailboxTestSuite {
   List<DbPendingAclPush.Entry> mboxIdToItemIds = null;
   mbox.lock.lock();
   try {
-   mbox.grantAccess(octxt, folder.getId(), principal1.getId(),
+   new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), principal1.getId(),
      ACL.GRANTEE_USER, ACL.stringToRights("r"), null);
-   mbox.grantAccess(octxt, folder.getId(), principal1.getId(),
+   new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), principal1.getId(),
      ACL.GRANTEE_USER, ACL.stringToRights("rw"), null);
 
    mboxIdToItemIds = DbPendingAclPush
@@ -93,10 +94,10 @@ public class AclPushTest extends MailboxTestSuite {
 		Account grantee = principal2;
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
 
-		Folder folder = mbox.createFolder(null, "shared",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "shared",
 				new Folder.FolderOptions()
 						.setDefaultView(Type.FOLDER));
-		Folder folder2 = mbox.createFolder(null, "shared; hello",
+		Folder folder2 = new MailboxFolders(mbox).createFolder(null, "shared; hello",
 				new Folder.FolderOptions()
 						.setDefaultView(Type.FOLDER));
 
@@ -105,9 +106,9 @@ public class AclPushTest extends MailboxTestSuite {
 
 		mbox.lock.lock();
 		try {
-			mbox.grantAccess(octxt, folder.getId(), grantee.getId(),
+			new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), grantee.getId(),
 					ACL.GRANTEE_USER, ACL.stringToRights("r"), null);
-			mbox.grantAccess(octxt, folder2.getId(), grantee.getId(),
+			new MailboxFolders(mbox).grantAccess(octxt, folder2.getId(), grantee.getId(),
 					ACL.GRANTEE_USER, ACL.stringToRights("rw"), null);
 
 			mboxIdToItemIds = DbPendingAclPush
@@ -128,10 +129,10 @@ public class AclPushTest extends MailboxTestSuite {
   @Test
   void pushesEntryNotOlderThanThePushTime() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner1);
-    Folder folder = mbox.createFolder(null, "pushed later",
+    Folder folder = new MailboxFolders(mbox).createFolder(null, "pushed later",
         new Folder.FolderOptions().setDefaultView(Type.FOLDER));
     synchronized (AclPushTask.class) {
-      mbox.grantAccess(new OperationContext(owner1), folder.getId(), principal1.getId(),
+      new MailboxFolders(mbox).grantAccess(new OperationContext(owner1), folder.getId(), principal1.getId(),
           ACL.GRANTEE_USER, ACL.stringToRights("r"), null);
       AclPushTask.doWork();
       insertEntry(mbox.getId(), folder.getId(), System.currentTimeMillis() + 60_000);

@@ -44,6 +44,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.VCardParamsAndValue;
 import com.zimbra.cs.service.FileUploadServlet;
@@ -283,7 +284,7 @@ public class AddressObject extends MailItemResource {
                 Mailbox mailbox = ctxt.getTargetMailbox();
                 AddressObject ao = getAddressObjectByUID(ctxt, uid,
                     Provisioning.getInstance().getAccountByMailbox(mailbox),
-                            ctxt.getTargetMailbox().getFolderById(ctxt.getOperationContext(), where.mId), baseName);
+                            new MailboxFolders(ctxt.getTargetMailbox()).getFolderById(ctxt.getOperationContext(), where.mId), baseName);
                 if (ao != null) {
                     if (!allowUpdate) {
                         throw new DavException.CardDavUidConflict(

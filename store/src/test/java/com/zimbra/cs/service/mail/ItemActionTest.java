@@ -24,6 +24,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -53,7 +54,7 @@ public class ItemActionTest extends MailboxTestSuite {
 
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.grantAccess(
+    new MailboxFolders(mbox).grantAccess(
         null, Mailbox.ID_FOLDER_INBOX, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
     String targets = Mailbox.ID_FOLDER_INBOX + "," + Mailbox.ID_FOLDER_TRASH;
 
@@ -64,7 +65,7 @@ public class ItemActionTest extends MailboxTestSuite {
         .addAttribute(MailConstants.A_ID, targets);
     new ItemAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     assertFalse(inbox.isTagged(Flag.FlagInfo.NO_INHERIT), "inbox doesn't have \\NoInherit");
     assertNull(inbox.getEffectiveACL(), "no ACL on inbox");
   }
@@ -83,7 +84,7 @@ public class ItemActionTest extends MailboxTestSuite {
     String targetFolderName = "folder1";
     ItemActionHelper.MOVE(
         null, mbox, SoapProtocol.Soap12, Arrays.asList(msgId * -1), null, targetFolderName);
-    Folder newFolder = mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, targetFolderName);
+    Folder newFolder = new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, targetFolderName);
     Message msg = new MailboxMail(mbox).getMessageById(null, msgId);
     assertEquals(msg.getFolderId(), newFolder.getId());
   }
@@ -285,11 +286,11 @@ public class ItemActionTest extends MailboxTestSuite {
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
     Message msg1 = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE);
-    int folder1Id = mbox.createFolder(null, "folder1", fopt).getId();
+    int folder1Id = new MailboxFolders(mbox).createFolder(null, "folder1", fopt).getId();
     ItemId iid1 = new ItemId(mbox, folder1Id);
-    int folder2Id = mbox.createFolder(null, "folder2", fopt).getId();
+    int folder2Id = new MailboxFolders(mbox).createFolder(null, "folder2", fopt).getId();
     new ItemId(mbox, folder2Id);
-    int folder3Id = mbox.createFolder(null, "folder3", fopt).getId();
+    int folder3Id = new MailboxFolders(mbox).createFolder(null, "folder3", fopt).getId();
     ItemId iid3 = new ItemId(mbox, folder3Id);
 
     ItemActionHelper.MOVE(

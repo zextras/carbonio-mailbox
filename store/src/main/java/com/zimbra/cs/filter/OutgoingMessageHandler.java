@@ -19,6 +19,7 @@ import com.zimbra.cs.filter.jsieve.ActionFlag;
 import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -79,7 +80,7 @@ public final class OutgoingMessageHandler implements FilterHandler {
     @Override
     public String getDefaultFolderPath()
     throws ServiceException {
-        return mailbox.getFolderById(octxt, defaultFolderId).getPath();
+        return new MailboxFolders(mailbox).getFolderById(octxt, defaultFolderId).getPath();
     }
 
     @Override

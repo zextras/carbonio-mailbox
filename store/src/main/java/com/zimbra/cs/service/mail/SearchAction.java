@@ -15,6 +15,7 @@ import com.zimbra.cs.httpclient.URLUtil;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.AuthProvider;
 import com.zimbra.soap.JaxbUtil;
@@ -93,7 +94,7 @@ public class SearchAction extends MailDocumentHandler {
       throws ServiceException {
     Folder folder = null;
     if (action.getFolder() != null) {
-      folder = mbox.getFolderByPath(octxt, action.getFolder());
+      folder = new MailboxFolders(mbox).getFolderByPath(octxt, action.getFolder());
     } else {
       throw ServiceException.INVALID_REQUEST("Target folder name not provided", null);
     }

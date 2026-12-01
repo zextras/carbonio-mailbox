@@ -40,6 +40,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
@@ -507,7 +508,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
           String mountpointName = getMountpointName(account, grantee, sharedFolderPath);
           MailItem.Type viewType = shareData.getFolderDefaultViewCode();
           Mountpoint mtpt =
-              granteeMbox.createMountpoint(
+              new MailboxFolders(granteeMbox).createMountpoint(
                   null,
                   getMptParentFolderId(viewType, prov),
                   mountpointName,

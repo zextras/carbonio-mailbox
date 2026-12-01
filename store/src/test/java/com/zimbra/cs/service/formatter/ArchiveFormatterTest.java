@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.service.util.ItemData;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,7 +29,7 @@ public class ArchiveFormatterTest extends MailboxTestSuite {
 	void tagDecode() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-		ItemData id = new ItemData(mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX));
+		ItemData id = new ItemData(new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX));
 
 		id.tags = null;
 		String[] tags = ArchiveFormatter.getTagNames(id);

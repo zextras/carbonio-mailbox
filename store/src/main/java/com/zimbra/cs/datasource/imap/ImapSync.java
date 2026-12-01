@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailclient.CommandFailedException;
 import com.zimbra.cs.mailclient.auth.Authenticator;
@@ -185,7 +186,7 @@ public class ImapSync extends MailItemImport {
       return true; // Always force full sync for ZCS import
     }
     DataSourceManager dsm = DataSourceManager.getInstance();
-    Folder inbox = dsm.getMailbox(dataSource).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    Folder inbox = new MailboxFolders(dsm.getMailbox(dataSource)).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     return dsm.isSyncEnabled(dataSource, inbox) && getFolderSyncState(inbox.getId()) == null;
   }
 
@@ -220,7 +221,7 @@ public class ImapSync extends MailItemImport {
     if (dataSource.isImportOnly() || (dataSource.isOffline() && fullSync)) {
       SyncUtil.setSyncEnabled(mbox, Mailbox.ID_FOLDER_INBOX, true);
     }
-    localRootFolder = getMailbox().getFolderById(null, dataSource.getFolderId());
+    localRootFolder = new MailboxFolders(getMailbox()).getFolderById(null, dataSource.getFolderId());
     if (!localRootFolder.isTagged(Flag.FlagInfo.SYNCFOLDER)) {
       new MailboxTags(getMailbox())
           .alterTag(
@@ -380,7 +381,7 @@ public class ImapSync extends MailItemImport {
 
   public Folder getFolder(int id) throws ServiceException {
     try {
-      return localRootFolder.getMailbox().getFolderById(null, id);
+      return new MailboxFolders(localRootFolder.getMailbox()).getFolderById(null, id);
     } catch (MailServiceException.NoSuchItemException e) {
       return null;
     }

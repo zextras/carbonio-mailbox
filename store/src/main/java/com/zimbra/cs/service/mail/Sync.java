@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.OperationContextData;
@@ -111,19 +112,19 @@ public class Sync extends MailDocumentHandler {
       iidFolder =
           new ItemId(request.getAttribute(MailConstants.A_FOLDER, DEFAULT_FOLDER_ID + ""), zsc);
       OperationContext octxtOwner = new OperationContext(mbox);
-      root = mbox.getFolderById(octxtOwner, iidFolder.getId());
+      root = new MailboxFolders(mbox).getFolderById(octxtOwner, iidFolder.getId());
     } catch (MailServiceException.NoSuchItemException nsie) {
     }
 
-    Set<Folder> visible = octxt.isDelegatedRequest(mbox) ? mbox.getVisibleFolders(octxt) : null;
+    Set<Folder> visible = octxt.isDelegatedRequest(mbox) ? new MailboxFolders(mbox).getVisibleFolders(octxt) : null;
 
     FolderNode rootNode = null;
     if (root == null || iidFolder == null) {
       // resolve grantee names of all ACLs on the mailbox
-      rootNode = mbox.getFolderTree(octxt, null, true);
+      rootNode = new MailboxFolders(mbox).getFolderTree(octxt, null, true);
     } else {
       // resolve grantee names of all ACLs on all sub-folders of the requested folder
-      rootNode = mbox.getFolderTree(octxt, iidFolder, true);
+      rootNode = new MailboxFolders(mbox).getFolderTree(octxt, iidFolder, true);
     }
     OperationContextData.addGranteeNames(octxt, rootNode);
 

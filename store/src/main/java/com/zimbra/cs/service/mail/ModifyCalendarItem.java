@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -111,7 +112,7 @@ public class ModifyCalendarItem extends CalendarRequest {
             }
             if (!isInterMboxMove && iidFolder != null) {
                 if (iidFolder.getId() != calItem.getFolderId()) {
-                    Folder destFolder = requestedMailbox.getFolderById(octxt, iidFolder.getId());
+                    Folder destFolder = new MailboxFolders(requestedMailbox).getFolderById(octxt, iidFolder.getId());
                     if (destFolder.inTrash()) {
                         throw ServiceException.INVALID_REQUEST("cannot combine with a move to trash", null);
                     }

@@ -12,6 +12,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -85,7 +86,7 @@ public class LocalImapMailboxStoreTest extends MailboxTestSuite {
 
 	@Test
 	void testOpenImapFolder() throws Exception {
-		Folder folder = mbox.createFolder(null, "TestOpenImapFolder",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "TestOpenImapFolder",
 				new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
 		int folderId = folder.getId();
 		List<ImapMessage> expected = new LinkedList<ImapMessage>();

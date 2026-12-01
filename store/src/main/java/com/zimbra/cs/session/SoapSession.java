@@ -36,6 +36,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTags;
@@ -214,7 +215,7 @@ public class SoapSession extends Session {
 
         mVisibleFolderIds =
             MailItem.toId(
-                mbox.getVisibleFolders(new OperationContext(getAuthenticatedAccountId())));
+                new MailboxFolders(mbox).getVisibleFolders(new OperationContext(getAuthenticatedAccountId())));
         mNextFolderCheck =
             DebugConfig.visibileFolderRecalcInterval > 0
                 ? now + DebugConfig.visibileFolderRecalcInterval
@@ -1263,7 +1264,7 @@ public class SoapSession extends Session {
     }
 
     // first, get the user's folder hierarchy
-    FolderNode root = mbox.getFolderTree(octxt, null, false);
+    FolderNode root = new MailboxFolders(mbox).getFolderTree(octxt, null, false);
     OperationContextData.setNeedGranteeName(octxt, false);
     GetFolder.encodeFolderNode(root, eRefresh, ifmt, octxt);
 
@@ -1335,7 +1336,7 @@ public class SoapSession extends Session {
       }
 
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-      FolderNode remote = mbox.getFolderTree(octxt, new ItemId(mbox, mpt.getRemoteId()), false);
+      FolderNode remote = new MailboxFolders(mbox).getFolderTree(octxt, new ItemId(mbox, mpt.getRemoteId()), false);
 
       if (remote != null && remote.mFolder != null && !remote.mFolder.isHidden()) {
         ItemIdFormatter ifmt = new ItemIdFormatter(octxt.getAuthenticatedUser(), mbox, false);

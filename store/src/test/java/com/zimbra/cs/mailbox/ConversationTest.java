@@ -36,7 +36,7 @@ public class ConversationTest extends MailboxTestSuite {
   assertEquals(3, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "3 messages in conv");
 
   // empty trash and make sure we're down to 1 message in the conversation
-  mbox.emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
+  new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
   assertEquals(1, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "1 message remaining in conv (cache)");
 
   // clear the cache and make sure the counts are correct in the DB as well
@@ -48,7 +48,7 @@ public class ConversationTest extends MailboxTestSuite {
   assertNull(tombstoneConvs, "No conv tombstone yet");
 
   mbox.move(null, msgId, MailItem.Type.MESSAGE, Mailbox.ID_FOLDER_TRASH);
-  mbox.emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
+  new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, true);
   list = mbox.getTombstones(modSeq);
   tombstoneConvs = list.getIds(MailItem.Type.CONVERSATION);
   assertNotNull(tombstoneConvs, "conv tombstone exist");
@@ -78,7 +78,7 @@ public class ConversationTest extends MailboxTestSuite {
   account.setMailTrashLifetime("30d");
   account.setMailPurgeUseChangeDateForTrash(false);
   mbox.purgeMessages(null);
-  assertEquals(0, mbox.getFolderById(null, Mailbox.ID_FOLDER_TRASH).getSize(), "empty Trash folder");
+  assertEquals(0, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_TRASH).getSize(), "empty Trash folder");
   assertEquals(1, new MailboxMail(mbox).getConversationById(null, convId).getSize(), "1 message remaining in conv (cache)");
 
   // clear the cache and make sure the counts are correct in the DB as well

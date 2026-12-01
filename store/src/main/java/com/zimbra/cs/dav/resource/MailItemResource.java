@@ -36,6 +36,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.service.AuthProvider;
@@ -491,7 +492,7 @@ public abstract class MailItemResource extends DavResource {
           Type type = Type.APPOINTMENT;
           try {
             Mailbox mbox = getMailbox(ctxt);
-            mbox.setFolderDefaultView(ctxt.getOperationContext(), mId, type);
+            new MailboxFolders(mbox).setFolderDefaultView(ctxt.getOperationContext(), mId, type);
             // Update the view for this collection. This collection may get cached if display name
             // is modified.
             // See UrlNamespace.addToRenamedResource()
@@ -580,7 +581,7 @@ public abstract class MailItemResource extends DavResource {
         acl.grantAccess(ace.getZimbraId(), ace.getGranteeType(), ace.getRights(), null);
     }
     Mailbox mbox = getMailbox(ctxt);
-    mbox.setPermissions(ctxt.getOperationContext(), getId(), acl);
+    new MailboxFolders(mbox).setPermissions(ctxt.getOperationContext(), getId(), acl);
   }
 
   public List<Ace> getAce(DavContext ctxt) throws ServiceException, DavException {
@@ -589,7 +590,7 @@ public abstract class MailItemResource extends DavResource {
     MailItem item = mbox.getItemById(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN);
     Folder f = null;
     if (item.getType() == MailItem.Type.FOLDER) f = (Folder) item;
-    else f = mbox.getFolderById(ctxt.getOperationContext(), item.getParentId());
+    else f = new MailboxFolders(mbox).getFolderById(ctxt.getOperationContext(), item.getParentId());
     ACL effectiveAcl = f.getEffectiveACL();
     if (effectiveAcl == null) {
       return aces;

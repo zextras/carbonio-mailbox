@@ -39,7 +39,7 @@ class FolderTest extends MailboxTestSuite {
 
     private static void checkName(Mailbox mbox, String name, boolean valid) {
         try {
-            mbox.createFolder(null, name, Mailbox.ID_FOLDER_USER_ROOT, new Folder.FolderOptions().setDefaultView(
+            new MailboxFolders(mbox).createFolder(null, name, Mailbox.ID_FOLDER_USER_ROOT, new Folder.FolderOptions().setDefaultView(
                 Type.FOLDER));
             if (!valid) {
                 Assertions.fail("should not have been allowed to create folder: [" + name + "]");
@@ -66,7 +66,7 @@ class FolderTest extends MailboxTestSuite {
     }
 
     private int checkMODSEQ(String msg, Mailbox mbox, int folderId, int lastMODSEQ) throws Exception {
-        int modseq = mbox.getFolderById(null, folderId).getImapMODSEQ();
+        int modseq = new MailboxFolders(mbox).getFolderById(null, folderId).getImapMODSEQ();
         assertTrue(modseq != lastMODSEQ, "modseq change after " + msg);
         return modseq;
     }
@@ -75,7 +75,7 @@ class FolderTest extends MailboxTestSuite {
  void accountShouldHaveAnArchiveFolder() throws Exception {
   Account acct = Provisioning.getInstance().getAccountByName(testAccount.getName());
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-  Folder archive = mbox.getFolderById(null, Mailbox.ID_FOLDER_ARCHIVE);
+  Folder archive = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_ARCHIVE);
   assertNotNull(archive, "Archive folder should have been added");
   assertEquals("Archive", archive.getName(), "Archive folder should have correct name");
   assertEquals(Folder.FOLDER_IS_IMMUTABLE, archive.getAttributes(), "Archive folder should have correct attributes");
@@ -87,7 +87,7 @@ class FolderTest extends MailboxTestSuite {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
   // initial state: empty folder
-  Folder f = mbox.createFolder(null, "foo", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+  Folder f = new MailboxFolders(mbox).createFolder(null, "foo", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
   int folderId = f.getId(), modseq = f.getImapMODSEQ();
 
   // add a message to the folder
@@ -122,7 +122,7 @@ class FolderTest extends MailboxTestSuite {
   // add a draft reply to the message (don't care about modseq change)
   ParsedMessage pm = new ParsedMessage(ThreaderTest.getSecondMessage(), false);
   new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT, Integer.toString(msgId), MailSender.MSGTYPE_REPLY, null, null, 0L);
-  modseq = mbox.getFolderById(null, folderId).getImapMODSEQ();
+  modseq = new MailboxFolders(mbox).getFolderById(null, folderId).getImapMODSEQ();
 
   // move conversation out of folder
   int convId = new MailboxMail(mbox).getMessageById(null, msgId).getConversationId();
@@ -135,7 +135,7 @@ class FolderTest extends MailboxTestSuite {
 
   // tag message
   Tag tag = new MailboxTags(mbox).createTag(null, "taggity", (byte) 3);
-  modseq = mbox.getFolderById(null, folderId).getImapMODSEQ();
+  modseq = new MailboxFolders(mbox).getFolderById(null, folderId).getImapMODSEQ();
   new MailboxTags(mbox).alterTag(null, msgId, MailItem.Type.MESSAGE, tag.getName(), true, null);
   modseq = checkMODSEQ("add tag", mbox, folderId, modseq);
 
@@ -164,14 +164,14 @@ class FolderTest extends MailboxTestSuite {
  void checkpointRECENT() throws Exception {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
   int changeId = mbox.getLastChangeID();
-  Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+  Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
   int modMetadata = inbox.getModifiedSequence();
   int modContent = inbox.getSavedSequence();
   assertEquals(0, inbox.getImapRECENTCutoff());
 
   new MailboxImap(mbox).recordImapSession(Mailbox.ID_FOLDER_INBOX);
 
-  inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+  inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
   assertEquals(changeId, mbox.getLastChangeID());
   assertEquals(modMetadata, inbox.getModifiedSequence());
   assertEquals(modContent, inbox.getSavedSequence());
@@ -183,7 +183,7 @@ class FolderTest extends MailboxTestSuite {
   try {
    testAccount.setDefaultFolderFlags("*");
    Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
-   Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+   Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
    assertTrue(inbox.isFlagSet(Flag.BITMASK_SUBSCRIBED));
   } finally {
    testAccount.setDefaultFolderFlags(null); //don't leave account in modified state since other tests (such as create) assume no default flags
@@ -195,21 +195,21 @@ class FolderTest extends MailboxTestSuite {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
 
   Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(Type.FOLDER);
-  Folder root = mbox.createFolder(null, "/Root", fopt);
-  mbox.createFolder(null, "/Root/test1", fopt);
-  mbox.createFolder(null, "/Root/test2", fopt);
+  Folder root = new MailboxFolders(mbox).createFolder(null, "/Root", fopt);
+  new MailboxFolders(mbox).createFolder(null, "/Root/test1", fopt);
+  new MailboxFolders(mbox).createFolder(null, "/Root/test2", fopt);
 
   // Verify folders exist
-  assertDoesNotThrow(() -> mbox.getFolderByPath(null, "/Root"));
-  assertDoesNotThrow(() -> mbox.getFolderByPath(null, "/Root/test1"));
-  assertDoesNotThrow(() -> mbox.getFolderByPath(null, "/Root/test2"));
+  assertDoesNotThrow(() -> new MailboxFolders(mbox).getFolderByPath(null, "/Root"));
+  assertDoesNotThrow(() -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test1"));
+  assertDoesNotThrow(() -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test2"));
 
   // delete the root folder and make sure it and all the leaves are gone
   mbox.delete(null, root.mId, MailItem.Type.FOLDER);
 
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderByPath(null, "/Root"));
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderByPath(null, "/Root/test1"));
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderByPath(null, "/Root/test2"));
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderByPath(null, "/Root"));
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test1"));
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderByPath(null, "/Root/test2"));
  }
 
  /**
@@ -218,14 +218,14 @@ class FolderTest extends MailboxTestSuite {
  @Test
  void deleteParent() throws Exception {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
-  Folder parent = mbox.createFolder(null, "/" + "deleteParent-parent", new Folder.FolderOptions());
+  Folder parent = new MailboxFolders(mbox).createFolder(null, "/" + "deleteParent-parent", new Folder.FolderOptions());
   int parentId = parent.getId();
-  Folder child = mbox.createFolder(null, "deleteParent-child", parent.getId(), new Folder.FolderOptions());
+  Folder child = new MailboxFolders(mbox).createFolder(null, "deleteParent-child", parent.getId(), new Folder.FolderOptions());
   int childId = child.getId();
   mbox.delete(null, parent.getId(), parent.getType());
 
   // Look up parent by id
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderById(null, parentId),
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderById(null, parentId),
       "Parent folder lookup by id should have not succeeded");
 
   // Look up parent by query
@@ -237,7 +237,7 @@ class FolderTest extends MailboxTestSuite {
   assertEquals(0, results.size(), "Parent folder query returned data.  id=" + parentId);
 
   // Look up child by id
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderById(null, childId),
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderById(null, childId),
       "Child folder lookup by id should have not succeeded");
 
   // Look up child by query
@@ -255,14 +255,14 @@ class FolderTest extends MailboxTestSuite {
  @Test
  void emptyFolderNonrecursive() throws Exception {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
-  Folder parent = mbox.createFolder(null, "/" + "emptyParent", new Folder.FolderOptions());
+  Folder parent = new MailboxFolders(mbox).createFolder(null, "/" + "emptyParent", new Folder.FolderOptions());
   int parentId = parent.getId();
-  Folder child = mbox.createFolder(null, "emptyChild", parent.getId(), new Folder.FolderOptions());
+  Folder child = new MailboxFolders(mbox).createFolder(null, "emptyChild", parent.getId(), new Folder.FolderOptions());
   int childId = child.getId();
-  mbox.emptyFolder(null, parent.getId(), false);
+  new MailboxFolders(mbox).emptyFolder(null, parent.getId(), false);
 
   // Look up parent by id
-  mbox.getFolderById(null, parentId);
+  new MailboxFolders(mbox).getFolderById(null, parentId);
 
   // Look up parent by query
   String sql =
@@ -273,7 +273,7 @@ class FolderTest extends MailboxTestSuite {
   assertEquals(1, results.size(), "Parent folder query returned no data.  id=" + parentId);
 
   // Look up child by id
-  mbox.getFolderById(null, childId);
+  new MailboxFolders(mbox).getFolderById(null, childId);
 
   // Look up child by query
   sql =
@@ -290,14 +290,14 @@ class FolderTest extends MailboxTestSuite {
  @Test
  void testEmptyFolderRecursive() throws Exception {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
-  Folder parent = mbox.createFolder(null, "/" + "emptyRecursiveParent", new Folder.FolderOptions());
+  Folder parent = new MailboxFolders(mbox).createFolder(null, "/" + "emptyRecursiveParent", new Folder.FolderOptions());
   int parentId = parent.getId();
-  Folder child = mbox.createFolder(null, "emptyRecursiveChild", parent.getId(), new Folder.FolderOptions());
+  Folder child = new MailboxFolders(mbox).createFolder(null, "emptyRecursiveChild", parent.getId(), new Folder.FolderOptions());
   int childId = child.getId();
-  mbox.emptyFolder(null, parent.getId(), true);
+  new MailboxFolders(mbox).emptyFolder(null, parent.getId(), true);
 
   // Look up parent by id
-  mbox.getFolderById(null, parentId);
+  new MailboxFolders(mbox).getFolderById(null, parentId);
 
   // Look up parent by query
   String sql =
@@ -308,7 +308,7 @@ class FolderTest extends MailboxTestSuite {
   assertEquals(1, results.size(), "Parent folder query returned no data.  id=" + parentId);
 
   // Look up child by id
-  assertThrows(NoSuchItemException.class, () -> mbox.getFolderById(null, childId),
+  assertThrows(NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderById(null, childId),
       "Child folder lookup by id should have not succeeded");
 
   // Look up child by query
@@ -331,7 +331,7 @@ class FolderTest extends MailboxTestSuite {
   Folder top = null;
 
   for (int i = 1; i <= NUM_LEVELS; i++) {
-   Folder folder = mbox.createFolder(null, "manySubfolders " + i, parentId, new Folder.FolderOptions());
+   Folder folder = new MailboxFolders(mbox).createFolder(null, "manySubfolders " + i, parentId, new Folder.FolderOptions());
    if (i == 1) {
     top = folder;
    }
@@ -360,7 +360,7 @@ class FolderTest extends MailboxTestSuite {
   Message m3 = addTestMessage(mbox, "RE: " + name);
   ZimbraLog.test.debug("Created message 3, id=" + m3.getId());
 
-  Folder f = mbox.createFolder(null, name, Mailbox.ID_FOLDER_INBOX, new Folder.FolderOptions());
+  Folder f = new MailboxFolders(mbox).createFolder(null, name, Mailbox.ID_FOLDER_INBOX, new Folder.FolderOptions());
   mbox.move(null, m1.getId(), m1.getType(), f.getId());
   mbox.move(null, m2.getId(), m2.getType(), f.getId());
 
@@ -398,13 +398,13 @@ class FolderTest extends MailboxTestSuite {
  void updateHierarchy() throws Exception {
   Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
 
-  Folder f1 = mbox.createFolder(null, "/f1-hierarchy", new Folder.FolderOptions());
-  Folder f2 = mbox.createFolder(null, "/f1-hierarchy/f2", new Folder.FolderOptions());
-  mbox.createFolder(null, "/f1-hierarchy/f2/f3", new Folder.FolderOptions());
+  Folder f1 = new MailboxFolders(mbox).createFolder(null, "/f1-hierarchy", new Folder.FolderOptions());
+  Folder f2 = new MailboxFolders(mbox).createFolder(null, "/f1-hierarchy/f2", new Folder.FolderOptions());
+  new MailboxFolders(mbox).createFolder(null, "/f1-hierarchy/f2/f3", new Folder.FolderOptions());
   assertEquals(3, f1.getSubfolderHierarchy().size(), "Hierarchy size before delete");
 
   mbox.delete(null, f2.getId(), f2.getType());
-  f1 = mbox.getFolderById(null, f1.getId());
+  f1 = new MailboxFolders(mbox).getFolderById(null, f1.getId());
   List<Folder> hierarchy = f1.getSubfolderHierarchy();
   assertEquals(1, hierarchy.size(), "Hierarchy size after delete");
   assertEquals(f1.getId(), hierarchy.get(0).getId(), "Folder id");
@@ -463,7 +463,7 @@ class FolderTest extends MailboxTestSuite {
 //        fopt.setUrl(url);
 
   // create the folder and make sure all the options were applied
-  Folder folder = mbox.createFolder(null, "test-create", Mailbox.ID_FOLDER_CONTACTS, fopt);
+  Folder folder = new MailboxFolders(mbox).createFolder(null, "test-create", Mailbox.ID_FOLDER_CONTACTS, fopt);
 
   assertEquals("test-create", folder.getName(), "correct name");
   assertEquals(Mailbox.ID_FOLDER_CONTACTS, folder.getFolderId(), "correct parent");
@@ -481,7 +481,7 @@ class FolderTest extends MailboxTestSuite {
 
   // check again after forcing a reload from disk, just in case
   mbox.purge(MailItem.Type.FOLDER);
-  folder = mbox.getFolderById(null, folder.getId());
+  folder = new MailboxFolders(mbox).getFolderById(null, folder.getId());
 
   assertEquals("test-create", folder.getName(), "correct name");
   assertEquals(Mailbox.ID_FOLDER_CONTACTS, folder.getFolderId(), "correct parent");

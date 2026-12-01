@@ -383,7 +383,7 @@ public class MailboxCalendar {
     boolean success = false;
     try {
       mbox.beginTransaction("enableSharedReminders", octxt, redoRecorder);
-      Mountpoint mpt = mbox.getMountpointById(octxt, mountpointId);
+      Mountpoint mpt = new MailboxFolders(mbox).getMountpointById(octxt, mountpointId);
       mpt.enableReminder(enable);
       success = true;
     } finally {

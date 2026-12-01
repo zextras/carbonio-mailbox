@@ -17,6 +17,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -261,7 +262,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 			mbox.delete(null, msg.getId(), msg.getType());
 		}
 
-		mbox.emptyFolder(null, Mailbox.ID_FOLDER_TRASH, false);
+		new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, false);
 
 		Iterable<MailboxBlobInfo> allBlobs = null;
 		allBlobs = DbMailItem.getAllBlobs(conn, mbox.getSchemaGroupId(), vol.getId(), -1, -1);

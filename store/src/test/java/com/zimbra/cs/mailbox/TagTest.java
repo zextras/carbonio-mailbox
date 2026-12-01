@@ -151,7 +151,7 @@ public class TagTest extends MailboxTestSuite {
 	private void checkInboxCounts(String msg, Mailbox mbox, int count, int unread, int deleted,
 			int deletedUnread) throws Exception {
 		// check folder counts against in-memory folder object
-		Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+		Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
 		assertEquals(count, inbox.getSize(), msg + " (folder messages)");
 		assertEquals(unread, inbox.getUnreadCount(), msg + " (folder unread)");
 		assertEquals(deleted, inbox.getDeletedCount(), msg + " (folder deleted)");
@@ -159,7 +159,7 @@ public class TagTest extends MailboxTestSuite {
 
 		// then force a reload from DB to validate persisted data
 		mbox.purge(MailItem.Type.FOLDER);
-		inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+		inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
 		assertEquals(count, inbox.getSize(), msg + " (folder messages)");
 		assertEquals(unread, inbox.getUnreadCount(), msg + " (folder unread)");
 		assertEquals(deleted, inbox.getDeletedCount(), msg + " (folder deleted)");
@@ -349,7 +349,7 @@ public class TagTest extends MailboxTestSuite {
 		mbox.delete(null, msgId, MailItem.Type.MESSAGE);
 		checkThreeTagCounts("delete the unread message explicitly", mbox, 1, 0, 0, 0, 1, 0);
 
-		mbox.emptyFolder(null, Mailbox.ID_FOLDER_INBOX, true);
+		new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_INBOX, true);
 		checkThreeTagCounts("delete the read message by emptying its folder", mbox, 0, 0, 0, 0, 0, 0);
 
 		dopt.setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_DELETED).setTags(new String[]{tag1, tag2});
@@ -370,7 +370,7 @@ public class TagTest extends MailboxTestSuite {
 		checkItemTags(mbox, msgId4, Flag.BITMASK_UNREAD | Flag.BITMASK_DELETED, tag1, tag3);
 		checkThreeTagCounts("mark the remaining message as \\Deleted", mbox, 0, 0, 0, 0, 0, 0);
 
-		mbox.emptyFolder(null, Mailbox.ID_FOLDER_INBOX, true);
+		new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_INBOX, true);
 		checkThreeTagCounts("delete that remaining message by emptying its folder", mbox, 0, 0, 0, 0, 0,
 				0);
 
@@ -495,7 +495,7 @@ public class TagTest extends MailboxTestSuite {
 		}
 
 		// just need insert or write to implicitly create a tag
-		mbox.grantAccess(null, Mailbox.ID_FOLDER_INBOX, account2.getId(), ACL.GRANTEE_USER,
+		new MailboxFolders(mbox).grantAccess(null, Mailbox.ID_FOLDER_INBOX, account2.getId(), ACL.GRANTEE_USER,
 				ACL.RIGHT_INSERT, null);
 		int msgid = -1;
 		try {
@@ -507,7 +507,7 @@ public class TagTest extends MailboxTestSuite {
 		}
 
 		// similar rights are needed to tag an existing item
-		mbox.grantAccess(null, Mailbox.ID_FOLDER_INBOX, account2.getId(), ACL.GRANTEE_USER,
+		new MailboxFolders(mbox).grantAccess(null, Mailbox.ID_FOLDER_INBOX, account2.getId(), ACL.GRANTEE_USER,
 				ACL.RIGHT_WRITE, null);
 		try {
 			new MailboxTags(mbox).alterTag(octxt2, msgid, MailItem.Type.MESSAGE, tag3, true, null);

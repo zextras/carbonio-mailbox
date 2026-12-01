@@ -41,6 +41,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Threader;
@@ -657,7 +658,7 @@ class ImapFolderSync {
             }
         }
         // Empty local folder so that it will be resynced later
-        mailbox.emptyFolder(null, tracker.getItemId(), false);
+        new MailboxFolders(mailbox).emptyFolder(null, tracker.getItemId(), false);
         localFolder.emptyFolder();
         tracker.deleteMappings();
         tracker.setUidValidity(mailboxInfo.getUidValidity());
@@ -1080,7 +1081,7 @@ class ImapFolderSync {
             return false;
         try {
             msg = new MailboxMail(mailbox).getMessageById(null, msgTracker.getItemId());
-            folder = mailbox.getFolderById(null, msg.getFolderId());
+            folder = new MailboxFolders(mailbox).getFolderById(null, msg.getFolderId());
         } catch (MailServiceException.NoSuchItemException e) {
             return false;
         }
