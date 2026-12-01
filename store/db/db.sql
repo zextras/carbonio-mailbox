@@ -131,6 +131,15 @@ CREATE TABLE deleted_account (
    deleted_at  INTEGER UNSIGNED NOT NULL      -- UNIX-style timestamp
 ) ENGINE = InnoDB;
 
+CREATE TABLE tag_totals (
+   account_id  VARCHAR(127) NOT NULL,
+   tag_id      INTEGER NOT NULL,
+   item_count  INTEGER NOT NULL DEFAULT 0,
+   unread      INTEGER NOT NULL DEFAULT 0,
+   version     BIGINT NOT NULL DEFAULT 0,
+   PRIMARY KEY (account_id, tag_id)
+) ENGINE = InnoDB;
+
 -- -----------------------------------------------------------------------
 -- mailbox metadata info
 -- -----------------------------------------------------------------------
