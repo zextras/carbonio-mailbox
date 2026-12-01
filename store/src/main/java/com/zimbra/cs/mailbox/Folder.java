@@ -1157,7 +1157,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     //   decrements the unread count for its conversation, folder and tags
     List<Integer> targets = new ArrayList<>();
     for (UnderlyingData data : unreaddata) {
-      Message msg = mMailbox.getMessage(data);
+      Message msg = new MailboxMail(mMailbox).getMessage(data);
       if (msg.checkChangeID() || !msg.canAccess(ACL.RIGHT_WRITE)) {
         msg.updateUnread(-1, msg.isTagged(Flag.FlagInfo.DELETED) ? -1 : 0);
         msg.metadataChanged();

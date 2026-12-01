@@ -397,7 +397,7 @@ public abstract sealed class MailItem
       if (updateFolderMODSEQ
           && !isAcceptableType(Type.FOLDER, Type.of(type))
           && !isAcceptableType(Type.TAG, Type.of(type))) {
-        mbox.getFolderById(folderId).updateHighestMODSEQ();
+        new MailboxFolders(mbox).getFolderById(folderId).updateHighestMODSEQ();
       }
     }
 
@@ -925,7 +925,7 @@ public abstract sealed class MailItem
    */
   public String getPath() throws ServiceException {
     Folder folder =
-        !inDumpster() ? getFolder() : getMailbox().getFolderById(Mailbox.ID_FOLDER_TRASH);
+        !inDumpster() ? getFolder() : new MailboxFolders(getMailbox()).getFolderById(Mailbox.ID_FOLDER_TRASH);
     if (folder == null) return null;
 
     String path = folder.getPath(), name = getName();
@@ -1355,7 +1355,7 @@ public abstract sealed class MailItem
     }
     // check to see what access has been granted on the enclosing folder
     Folder folder =
-        !inDumpster() ? getFolder() : getMailbox().getFolderById(Mailbox.ID_FOLDER_TRASH);
+        !inDumpster() ? getFolder() : new MailboxFolders(getMailbox()).getFolderById(Mailbox.ID_FOLDER_TRASH);
     short granted = 0;
     // leaf nodes rely on the parent folder's ACL for iwda rights
     // even if the ACL is explicitly set on the item, so just
@@ -1707,7 +1707,7 @@ public abstract sealed class MailItem
    *     cached.
    */
   Folder getFolder() throws ServiceException {
-    return !inDumpster() ? mMailbox.getFolderById(mData.folderId) : null;
+    return !inDumpster() ? new MailboxFolders(mMailbox).getFolderById(mData.folderId) : null;
   }
 
   abstract boolean isTaggable();
@@ -2373,7 +2373,7 @@ public abstract sealed class MailItem
     String[] tags = mData.getTags();
     for (String name : tags) {
       try {
-        mMailbox.getTagByName(name).updateUnread(delta, deletedDelta);
+        new MailboxTags(mMailbox).getTagByName(name).updateUnread(delta, deletedDelta);
       } catch (MailServiceException.NoSuchItemException nsie) {
         ZimbraLog.mailbox.warn("item %d has nonexistent tag %s", mId, name);
       }
@@ -2396,7 +2396,7 @@ public abstract sealed class MailItem
     String[] tags = mData.getTags();
     for (String name : tags) {
       try {
-        mMailbox.getTagByName(name).updateSize(countDelta, deletedDelta);
+        new MailboxTags(mMailbox).getTagByName(name).updateSize(countDelta, deletedDelta);
       } catch (MailServiceException.NoSuchItemException nsie) {
         ZimbraLog.mailbox.warn("item %d has nonexistent tag %s", mId, name);
       }
@@ -2447,13 +2447,13 @@ public abstract sealed class MailItem
 
       for (String tagName : removed) {
         try {
-          alterTag(mMailbox.getTagByName(tagName), false);
+          alterTag(new MailboxTags(mMailbox).getTagByName(tagName), false);
         } catch (MailServiceException.NoSuchItemException nsie) {
         }
       }
       for (String tagName : added) {
         try {
-          alterTag(mMailbox.getTagByName(tagName), true);
+          alterTag(new MailboxTags(mMailbox).getTagByName(tagName), true);
         } catch (MailServiceException.NoSuchItemException nsie) {
         }
       }
@@ -2509,7 +2509,7 @@ public abstract sealed class MailItem
     parent = detach ? null : parent;
 
     if (shareIndex && !isTagged(Flag.FlagInfo.COPIED)) {
-      alterSystemFlag(mMailbox.getFlagById(Flag.ID_COPIED));
+      alterSystemFlag(new MailboxTags(mMailbox).getFlagById(Flag.ID_COPIED));
       if (ZimbraLog.mailop.isDebugEnabled()) {
         ZimbraLog.mailop.debug("setting copied flag for %s", getMailopContext(this));
       }
@@ -2641,7 +2641,7 @@ public abstract sealed class MailItem
     copy.finishCreation(null);
 
     if (shareIndex && !isTagged(Flag.FlagInfo.COPIED)) {
-      Flag copiedFlag = mMailbox.getFlagById(Flag.ID_COPIED);
+      Flag copiedFlag = new MailboxTags(mMailbox).getFlagById(Flag.ID_COPIED);
       addTag(copiedFlag);
       copy.addTag(copiedFlag);
       if (parent != null) parent.inheritedTagChanged(copiedFlag, true);
@@ -3127,12 +3127,12 @@ public abstract sealed class MailItem
         for (Map.Entry<Integer, DbMailItem.LocationCount> entry : info.folderCounts.entrySet()) {
           int folderID = entry.getKey();
           DbMailItem.LocationCount lcount = entry.getValue();
-          mbox.getFolderById(folderID).updateSize(-lcount.count, -lcount.deleted, -lcount.size);
+          new MailboxFolders(mbox).getFolderById(folderID).updateSize(-lcount.count, -lcount.deleted, -lcount.size);
         }
         for (Map.Entry<String, DbMailItem.LocationCount> entry : info.tagCounts.entrySet()) {
           String tag = entry.getKey();
           DbMailItem.LocationCount lcount = entry.getValue();
-          mbox.getTagByName(tag).updateSize(-lcount.count, -lcount.deleted);
+          new MailboxTags(mbox).getTagByName(tag).updateSize(-lcount.count, -lcount.deleted);
         }
 
         // we're doing an old-item expunge or the like rather than a single delete/empty op
@@ -3274,7 +3274,7 @@ public abstract sealed class MailItem
     info.itemIds.add(getType(), id, getFolderId(), mData.uuid);
 
     if (!inDumpster()) {
-      if (mData.unreadCount != 0 && mMailbox.getFlagById(Flag.ID_UNREAD).canTag(this)) {
+      if (mData.unreadCount != 0 && new MailboxTags(mMailbox).getFlagById(Flag.ID_UNREAD).canTag(this)) {
         info.unreadIds.add(id);
       }
       boolean isDeleted = isTagged(Flag.FlagInfo.DELETED);
@@ -3340,12 +3340,12 @@ public abstract sealed class MailItem
     }
 
     for (Map.Entry<Integer, DbMailItem.LocationCount> entry : info.folderCounts.entrySet()) {
-      Folder folder = mMailbox.getFolderById(entry.getKey());
+      Folder folder = new MailboxFolders(mMailbox).getFolderById(entry.getKey());
       DbMailItem.LocationCount lcount = entry.getValue();
       folder.updateSize(-lcount.count, -lcount.deleted, -lcount.size);
     }
     for (Map.Entry<String, DbMailItem.LocationCount> entry : info.tagCounts.entrySet()) {
-      Tag tag = mMailbox.getTagByName(entry.getKey());
+      Tag tag = new MailboxTags(mMailbox).getTagByName(entry.getKey());
       DbMailItem.LocationCount lcount = entry.getValue();
       tag.updateSize(-lcount.count, -lcount.deleted);
     }
@@ -3455,7 +3455,7 @@ public abstract sealed class MailItem
     if (acl != null) {
       rights = acl.isEmpty() ? null : acl;
       if (!isTagged(Flag.FlagInfo.NO_INHERIT)) {
-        alterTag(mMailbox.getFlagById(Flag.ID_NO_INHERIT), true);
+        alterTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_NO_INHERIT), true);
       }
     }
   }
@@ -3689,7 +3689,7 @@ public abstract sealed class MailItem
       throw ServiceException.PERM_DENIED("cannot grant access to the owner of the item");
     }
     // if there's an ACL on the item, the item does not inherit from its parent
-    alterTag(mMailbox.getFlagById(Flag.ID_NO_INHERIT), true);
+    alterTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_NO_INHERIT), true);
 
     markItemModified(Change.ACL);
     long intShareLifetime = getMaxAllowedInternalShareLifetime(account);
@@ -3760,7 +3760,7 @@ public abstract sealed class MailItem
       return;
     }
     // if there's an ACL on the item, the item does not inherit from its parent
-    alterTag(mMailbox.getFlagById(Flag.ID_NO_INHERIT), true);
+    alterTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_NO_INHERIT), true);
 
     markItemModified(Change.ACL);
     rights.revokeAccess(zimbraId);
@@ -3795,7 +3795,7 @@ public abstract sealed class MailItem
       throw ServiceException.PERM_DENIED("you do not have admin rights to item " + getPath());
     }
     // if we're setting an ACL on the folder, the folder does not inherit from its parent
-    alterTag(mMailbox.getFlagById(Flag.ID_NO_INHERIT), true);
+    alterTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_NO_INHERIT), true);
 
     markItemModified(Change.ACL);
     if (acl != null && acl.isEmpty()) {

@@ -96,7 +96,7 @@ public class MailboxImap implements MailboxImapStore {
     boolean success = false;
     try {
       mbox.beginTransaction("openImapFolder", octxt);
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       Pair<List<ImapMessage>, Boolean> i4list = DbMailItem.loadImapFolder(folder, limit, cursorId);
       success = true;
       return i4list;
@@ -112,7 +112,7 @@ public class MailboxImap implements MailboxImapStore {
       mbox.beginTransaction("openPop3Folder", octxt);
       ImmutableSet.Builder<Folder> folders = ImmutableSet.builder();
       for (int folderId : folderIds) {
-        folders.add(mbox.getFolderById(folderId));
+        folders.add(new MailboxFolders(mbox).getFolderById(folderId));
       }
       List<Pop3Message> p3list = DbMailItem.loadPop3Folder(folders.build(), popSince);
       success = true;
@@ -126,7 +126,7 @@ public class MailboxImap implements MailboxImapStore {
     boolean success = false;
     try {
       mbox.beginTransaction("getImapRecent", octxt);
-      Folder folder = mbox.checkAccess(mbox.getFolderById(folderId));
+      Folder folder = mbox.checkAccess(new MailboxFolders(mbox).getFolderById(folderId));
       int recent = folder.getImapRECENT();
       success = true;
       return recent;
@@ -139,7 +139,7 @@ public class MailboxImap implements MailboxImapStore {
     boolean success = false;
     try {
       mbox.beginTransaction("getImapRecentCutoff", octxt);
-      Folder folder = mbox.checkAccess(mbox.getFolderById(folderId));
+      Folder folder = mbox.checkAccess(new MailboxFolders(mbox).getFolderById(folderId));
       int cutoff = folder.getImapRECENTCutoff();
       success = true;
       return cutoff;
@@ -177,7 +177,7 @@ public class MailboxImap implements MailboxImapStore {
     boolean success = false;
     try {
       mbox.beginTransaction("recordImapSession", null);
-      mbox.getFolderById(folderId).checkpointRECENT();
+      new MailboxFolders(mbox).getFolderById(folderId).checkpointRECENT();
       success = true;
     } finally {
       mbox.endTransaction(success);
@@ -336,7 +336,7 @@ public class MailboxImap implements MailboxImapStore {
       mbox.beginTransaction("icopy", octxt, redoRecorder);
       ImapCopyItem redoPlayer = (ImapCopyItem) mbox.currentChange().getRedoPlayer();
 
-      Folder target = mbox.getFolderById(folderId);
+      Folder target = new MailboxFolders(mbox).getFolderById(folderId);
 
       // fetch the items to copy and make sure the caller is up-to-date on change IDs
       MailItem[] items = mbox.getItemById(itemIds, type);

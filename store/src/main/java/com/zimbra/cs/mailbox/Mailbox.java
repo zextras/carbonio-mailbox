@@ -2887,11 +2887,11 @@ public class Mailbox implements MailboxStore {
       if (type != MailItem.Type.CONVERSATION && type != MailItem.Type.UNKNOWN) {
         throw MailItem.noSuchItem(id, type);
       }
-      Message msg = getCachedMessage(-id);
+      Message msg = new MailboxMail(this).getCachedMessage(-id);
       if (msg == null) {
         ZimbraLog.mailbox.debug("message not cached");
         cachedMsg = false;
-        msg = getMessageById(-id);
+        msg = new MailboxMail(this).getMessageById(-id);
       }
       int convId = msg.getConversationId();
       if (msg.getConversationId() != id) {
@@ -3051,12 +3051,12 @@ public class Mailbox implements MailboxStore {
           if (!MailItem.isAcceptableType(type, MailItem.Type.CONVERSATION)) {
             throw MailItem.noSuchItem(ids[i], type);
           }
-          Message msg = getCachedMessage(-ids[i]);
+          Message msg = new MailboxMail(this).getCachedMessage(-ids[i]);
           if (msg != null) {
             if (msg.getConversationId() == ids[i]) {
               item = new VirtualConversation(this, msg);
             } else {
-              item = getCachedConversation(key = msg.getConversationId());
+              item = new MailboxMail(this).getCachedConversation(key = msg.getConversationId());
             }
           } else {
             // need to fetch the message in order to get its conv...
@@ -3260,38 +3260,6 @@ public class Mailbox implements MailboxStore {
     return incomplete ? visible : null;
   }
 
-  public Flag getFlagById(int flagId) throws ServiceException {
-    Flag flag = Flag.of(this, flagId);
-    if (flag == null) {
-      throw MailServiceException.NO_SUCH_TAG(flagId);
-    }
-    return flag;
-  }
-
-  Tag getTagById(int id) throws ServiceException {
-    return (Tag) getItemById(id, MailItem.Type.TAG);
-  }
-
-  Tag getTagByName(String name) throws ServiceException {
-    Tag tag =
-        name.startsWith(Tag.FLAG_NAME_PREFIX)
-            ? Flag.of(this, name)
-            : mTagCache.get(name.toLowerCase());
-    if (tag == null) {
-      throw MailServiceException.NO_SUCH_TAG(name);
-    }
-    return tag;
-  }
-
-  /**
-   * Returns the folder with the specified id.
-   *
-   * @throws NoSuchItemException if the folder does not exist
-   */
-  public Folder getFolderById(int id) throws ServiceException {
-    return (Folder) getItemById(id, MailItem.Type.FOLDER);
-  }
-
   List<Folder> listAllFolders() {
     return new ArrayList<>(mFolderCache.values());
   }
@@ -3306,38 +3274,6 @@ public class Mailbox implements MailboxStore {
     public String toString() {
       return "" + mName + " [" + mId + "]" + (mFolder == null ? " (hidden)" : "");
     }
-  }
-
-  SearchFolder getSearchFolderById(int searchId) throws ServiceException {
-    return (SearchFolder) getItemById(searchId, MailItem.Type.SEARCHFOLDER);
-  }
-
-  Contact getContactById(int id) throws ServiceException {
-    return (Contact) getItemById(id, MailItem.Type.CONTACT);
-  }
-
-  Message getMessageById(int id) throws ServiceException {
-    return (Message) getItemById(id, MailItem.Type.MESSAGE);
-  }
-
-  Message getMessage(MailItem.UnderlyingData data) throws ServiceException {
-    return (Message) getItem(data);
-  }
-
-  private Message getCachedMessage(Integer id) throws ServiceException {
-    return (Message) getCachedItem(id, MailItem.Type.MESSAGE);
-  }
-
-  Conversation getConversationById(int id) throws ServiceException {
-    return (Conversation) getItemById(id, MailItem.Type.CONVERSATION);
-  }
-
-  Conversation getConversation(MailItem.UnderlyingData data) throws ServiceException {
-    return (Conversation) getItem(data);
-  }
-
-  Conversation getCachedConversation(Integer id) throws ServiceException {
-    return (Conversation) getCachedItem(id, MailItem.Type.CONVERSATION);
   }
 
   /**

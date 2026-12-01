@@ -66,7 +66,7 @@ public class MailboxTags implements MailboxTagStore {
         throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
       }
 
-      Tag tag = mbox.checkAccess(mbox.getTagByName(name));
+      Tag tag = mbox.checkAccess(getTagByName(name));
       success = true;
       return tag;
     } finally {
@@ -135,7 +135,7 @@ public class MailboxTags implements MailboxTagStore {
 
       Tag tag;
       try {
-        tag = mbox.getTagByName(tagName);
+        tag = getTagByName(tagName);
       } catch (NoSuchItemException nsie) {
         if (tagName.startsWith(Tag.FLAG_NAME_PREFIX)) {
           throw nsie;
@@ -145,7 +145,7 @@ public class MailboxTags implements MailboxTagStore {
           success = true;
           return;
         }
-        tag = mbox.getTagByName(ntags.getTags()[0]);
+        tag = getTagByName(ntags.getTags()[0]);
       }
 
       alterTag(itemIds, type, tag, addTag);
@@ -219,7 +219,7 @@ public class MailboxTags implements MailboxTagStore {
       for (MailItem item : items) {
         mbox.checkItemChangeID(item);
       }
-      Flag unreadFlag = mbox.getFlagById(Flag.ID_UNREAD);
+      Flag unreadFlag = getFlagById(Flag.ID_UNREAD);
 
       Tag.NormalizedTags ntags =
           tags == MailItem.TAG_UNCHANGED ? null : new Tag.NormalizedTags(mbox, tags, true, true);
@@ -324,7 +324,7 @@ public class MailboxTags implements MailboxTagStore {
   Tag createTagInternal(int tagId, String name, Color color, boolean listed)
       throws ServiceException {
     try {
-      Tag tag = mbox.getTagByName(name);
+      Tag tag = getTagByName(name);
       if (!listed) {
         // want an implicitly-created tag but there's already a listed tag, so just return it
         // unchanged
@@ -346,5 +346,28 @@ public class MailboxTags implements MailboxTagStore {
       // no conflict, so just create the new tag as requested
       return Tag.create(mbox, mbox.getNextItemId(tagId), name, color, listed);
     }
+  }
+
+  public Flag getFlagById(int flagId) throws ServiceException {
+    Flag flag = Flag.of(mbox, flagId);
+    if (flag == null) {
+      throw MailServiceException.NO_SUCH_TAG(flagId);
+    }
+    return flag;
+  }
+
+  Tag getTagById(int id) throws ServiceException {
+    return (Tag) mbox.getItemById(id, MailItem.Type.TAG);
+  }
+
+  Tag getTagByName(String name) throws ServiceException {
+    Tag tag =
+        name.startsWith(Tag.FLAG_NAME_PREFIX)
+            ? Flag.of(mbox, name)
+            : mbox.mTagCache.get(name.toLowerCase());
+    if (tag == null) {
+      throw MailServiceException.NO_SUCH_TAG(name);
+    }
+    return tag;
   }
 }

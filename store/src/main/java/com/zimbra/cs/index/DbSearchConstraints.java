@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.service.util.ItemId;
@@ -675,7 +676,7 @@ public interface DbSearchConstraints extends Cloneable {
 
     @Override
     public boolean tryDbFirst(Mailbox mbox) throws ServiceException {
-      return convId != 0 || tags.contains(mbox.getFlagById(Flag.ID_UNREAD));
+      return convId != 0 || tags.contains(new MailboxTags(mbox).getFlagById(Flag.ID_UNREAD));
     }
 
     @Override

@@ -626,7 +626,7 @@ public final class MailboxIndex {
     try {
       mailbox.beginTransaction("indexAllDeferredFlagItems", null);
       DbSearchConstraints.Leaf c = new DbSearchConstraints.Leaf();
-      c.tags.add(mailbox.getFlagById(Flag.ID_INDEXING_DEFERRED));
+      c.tags.add(new MailboxTags(mailbox).getFlagById(Flag.ID_INDEXING_DEFERRED));
       List<DbSearch.Result> list =
           new DbSearch(mailbox)
               .search(
@@ -650,7 +650,7 @@ public final class MailboxIndex {
                 try {
                   mailbox.beginTransaction("indexAllDeferredFlagItems", null);
                   DbSearchConstraints.Leaf c = new DbSearchConstraints.Leaf();
-                  c.tags.add(mailbox.getFlagById(Flag.ID_INDEXING_DEFERRED));
+                  c.tags.add(new MailboxTags(mailbox).getFlagById(Flag.ID_INDEXING_DEFERRED));
                   List<DbSearch.Result> list =
                       new DbSearch(mailbox)
                           .search(
@@ -663,7 +663,7 @@ public final class MailboxIndex {
 
                   List<Integer> deferredTagsToClear = new ArrayList<>();
 
-                  Flag indexingDeferredFlag = mailbox.getFlagById(Flag.ID_INDEXING_DEFERRED);
+                  Flag indexingDeferredFlag = new MailboxTags(mailbox).getFlagById(Flag.ID_INDEXING_DEFERRED);
 
                   for (DbSearch.Result sr : list) {
                     MailItem item = mailbox.getItemById(sr.getId(), sr.getType());

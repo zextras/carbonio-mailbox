@@ -11,6 +11,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.UnderlyingData;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -80,7 +81,7 @@ public class DbTagTestUtil extends DbTag {
           rs = stmt.executeQuery();
           while (rs.next()) {
               int itemId = rs.getInt(1), type = rs.getInt(2), tagId = rs.getInt(3);
-              String tname = tagId > 0 ? tdata.get(tagId).name : mbox.getFlagById(tagId).getName();
+              String tname = tagId > 0 ? tdata.get(tagId).name : new MailboxTags(mbox).getFlagById(tagId).getName();
               fail("found tag " + tname + " on " + MailItem.Type.of((byte) type) + " " + itemId);
           }
       } catch (SQLException e) {

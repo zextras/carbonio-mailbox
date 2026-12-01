@@ -325,7 +325,7 @@ public class MailboxItems implements MailboxItemStore {
       // tag/folder caches are populated in beginTransaction...
       mbox.beginReadTransaction("getItemList", octxt);
 
-      Folder folder = folderId == -1 ? null : mbox.getFolderById(folderId);
+      Folder folder = folderId == -1 ? null : new MailboxFolders(mbox).getFolderById(folderId);
       if (folder == null) {
         if (!mbox.hasFullAccess()) {
           throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
@@ -413,7 +413,7 @@ public class MailboxItems implements MailboxItemStore {
     boolean success = false;
     try {
       mbox.beginReadTransaction("listItemIds", octxt);
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       List<Integer> ids = DbMailItem.listByFolder(folder, type, true);
       success = true;
       return ids;
@@ -426,7 +426,7 @@ public class MailboxItems implements MailboxItemStore {
     boolean success = false;
     try {
       mbox.beginReadTransaction("listAllItemIds", octxt);
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       TypedIdList ids = DbMailItem.listByFolder(folder, true);
       success = true;
       return ids;
@@ -441,7 +441,7 @@ public class MailboxItems implements MailboxItemStore {
     Map<String, Integer> digestToID = null;
     try {
       mbox.beginReadTransaction("getDigestsForItems", octxt);
-      Folder folder = folderId == -1 ? null : mbox.getFolderById(folderId);
+      Folder folder = folderId == -1 ? null : new MailboxFolders(mbox).getFolderById(folderId);
       if (folder == null) {
         if (!mbox.hasFullAccess()) {
           throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
@@ -641,7 +641,7 @@ public class MailboxItems implements MailboxItemStore {
     CopyItem redoRecorder = (CopyItem) mbox.currentChange().getRedoRecorder();
     try {
       if (fromDumpster) {
-        Folder trash = mbox.getFolderById(Mailbox.ID_FOLDER_TRASH);
+        Folder trash = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_TRASH);
         if (!trash.canAccess(ACL.RIGHT_READ)) {
           throw ServiceException.PERM_DENIED("dumpster access denied");
         }
@@ -650,7 +650,7 @@ public class MailboxItems implements MailboxItemStore {
 
       List<MailItem> result = new ArrayList<>();
 
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
 
       MailItem[] items = mbox.getItemById(itemIds, type, fromDumpster);
       long requiredQuota = 0;
@@ -939,7 +939,7 @@ public class MailboxItems implements MailboxItemStore {
       mbox.beginTransaction("move", octxt, redoRecorder);
       mbox.setOperationTargetConstraint(tcon);
 
-      Folder target = mbox.getFolderById(targetId);
+      Folder target = new MailboxFolders(mbox).getFolderById(targetId);
 
       MailItem[] items = mbox.getItemById(itemIds, type);
       for (MailItem item : items) {
@@ -1010,7 +1010,7 @@ public class MailboxItems implements MailboxItemStore {
       if (folderId <= 0) {
         folderId = item.getFolderId();
       }
-      Folder target = mbox.getFolderById(folderId);
+      Folder target = new MailboxFolders(mbox).getFolderById(folderId);
       trainSpamFilter(octxt, item, target, "rename");
 
       String oldName = item.getName();
@@ -1063,7 +1063,7 @@ public class MailboxItems implements MailboxItemStore {
         throw ServiceException.FAILURE(
             "incorrect number of path segment uuids in redo player", null);
       }
-      parent = mbox.getFolderById(Mailbox.ID_FOLDER_USER_ROOT);
+      parent = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_USER_ROOT);
       for (int i = 0; i < parts.length - 1; i++) {
         String name = MailItem.validateItemName(parts[i]);
         int subfolderId = playerParentIds == null ? Mailbox.ID_AUTO_INCREMENT : playerParentIds[i];

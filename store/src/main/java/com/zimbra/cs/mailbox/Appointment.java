@@ -1755,7 +1755,7 @@ public final class Appointment extends MailItem {
           requirePrivateCheck && !allowPrivateAccess(authAccount, asAdmin);
       if (!newInvite.isPublic() || !isPublic()) {
         if (folderId != getFolderId()) {
-          Folder folder = getMailbox().getFolderById(folderId);
+          Folder folder = new MailboxFolders(getMailbox()).getFolderById(folderId);
           if (!allowPrivateAccess(folder, authAccount, asAdmin)) {
             denyPrivateAccess = true;
             if (!isCalendarResource)
@@ -1813,7 +1813,7 @@ public final class Appointment extends MailItem {
           return false;
         }
         if (cancelAll) {
-          Folder trash = mMailbox.getFolderById(Mailbox.ID_FOLDER_TRASH);
+          Folder trash = new MailboxFolders(mMailbox).getFolderById(Mailbox.ID_FOLDER_TRASH);
           move(trash);
           // If we have revisions enabled we need to force metadata write to db because version field
           // changed.
@@ -1825,7 +1825,7 @@ public final class Appointment extends MailItem {
       // Clear all replies if replacing appointment in trash folder with a new invite.  All existing
       // invites are
       // being discarded, and so all existing replies must be discarded as well.
-      Folder folder = getMailbox().getFolderById(folderId);
+      Folder folder = new MailboxFolders(getMailbox()).getFolderById(folderId);
       if (!isCancel && discardExistingInvites && inTrash() && !folder.inTrash()) {
         mReplyList.mReplies.clear();
       }
@@ -3879,7 +3879,7 @@ public final class Appointment extends MailItem {
           DbMailItem.purgeRevisions(this, highestPurgedVer, true);
         }
         if (revisions.isEmpty()) {
-          removeTag(mMailbox.getFlagById(Flag.ID_VERSIONED));
+          removeTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_VERSIONED));
         }
       }
     }
@@ -3973,7 +3973,7 @@ public final class Appointment extends MailItem {
 
       DbMailItem.snapshotRevision(this, mVersion);
       if (!isTagged(Flag.FlagInfo.VERSIONED)) {
-        addTag(mMailbox.getFlagById(Flag.ID_VERSIONED));
+        addTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_VERSIONED));
       }
       return true;
     }

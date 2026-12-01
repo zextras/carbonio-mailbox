@@ -92,7 +92,7 @@ public class MailboxCalendar {
       mbox.beginReadTransaction("listCalendarItemsForRange", octxt);
 
       // if they specified a folder, make sure it actually exists
-      mbox.getFolderById(folderId);
+      new MailboxFolders(mbox).getFolderById(folderId);
 
       // get the list of all visible calendar items in the specified folder
       TypedIdList ids = Mailbox.APPOINTMENT_REPOSITORY.listCalendars(mbox, start, end, folderId, null);
@@ -250,7 +250,7 @@ public class MailboxCalendar {
       OperationContext octxt, int folderId, long start, long end) throws ServiceException {
     mbox.lock.lock(false);
     try {
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       if (!folder.canAccess(ACL.RIGHT_READ)) {
         throw ServiceException.PERM_DENIED(
             "you do not have sufficient permissions on folder " + folder.getName());
@@ -395,7 +395,7 @@ public class MailboxCalendar {
     boolean success = false;
     try {
       mbox.beginReadTransaction("getCalendarItemMetadata", null);
-      Folder f = mbox.getFolderById(folderId);
+      Folder f = new MailboxFolders(mbox).getFolderById(folderId);
       if (!f.canAccess(ACL.RIGHT_READ)) {
         throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
       }
@@ -485,7 +485,7 @@ public class MailboxCalendar {
 
       // if they specified a folder, make sure it actually exists
       if (folderId != Mailbox.ID_AUTO_INCREMENT) {
-        mbox.getFolderById(folderId);
+        new MailboxFolders(mbox).getFolderById(folderId);
       }
 
       // get the list of all visible calendar items in the specified folder
@@ -1160,7 +1160,7 @@ public class MailboxCalendar {
     Appointment calItem =
         Appointment.create(
             createId,
-            mbox.getFolderById(folderId),
+            new MailboxFolders(mbox).getFolderById(folderId),
             flags,
             ntags,
             uid,

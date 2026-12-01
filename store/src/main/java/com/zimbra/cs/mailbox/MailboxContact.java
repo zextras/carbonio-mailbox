@@ -97,7 +97,7 @@ public class MailboxContact {
 
       int flags = 0;
       Contact con =
-          Contact.create(contactId, mbox.getFolderById(folderId), mblob, pc, flags, ntags);
+          Contact.create(contactId, new MailboxFolders(mbox).getFolderById(folderId), mblob, pc, flags, ntags);
       redoRecorder.setContactId(contactId);
 
       mbox.index.add(con);
@@ -130,7 +130,7 @@ public class MailboxContact {
     boolean success = false;
     try {
       mbox.beginTransaction("modifyContact", octxt, redoRecorder);
-      Contact con = mbox.getContactById(contactId);
+      Contact con = getContactById(contactId);
       if (!mbox.checkItemChangeID(con)) {
         throw MailServiceException.MODIFY_CONFLICT();
       }
@@ -228,5 +228,9 @@ public class MailboxContact {
       }
     }
     return newAddrs;
+  }
+
+  Contact getContactById(int id) throws ServiceException {
+    return (Contact) mbox.getItemById(id, MailItem.Type.CONTACT);
   }
 }

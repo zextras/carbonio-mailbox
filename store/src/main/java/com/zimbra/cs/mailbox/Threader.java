@@ -338,9 +338,9 @@ public final class Threader {
         List<Conversation> matches = new ArrayList<>(dlist.size());
         for (MailItem.UnderlyingData data : dlist) {
             if (data.type == MailItem.Type.CONVERSATION.toByte()) {
-                matches.add(mbox.getConversation(data));
+                matches.add(new MailboxMail(mbox).getConversation(data));
             } else {
-                matches.add((Conversation) mbox.getMessage(data).getParent());
+                matches.add((Conversation) new MailboxMail(mbox).getMessage(data).getParent());
             }
         }
         ZimbraLog.mailbox.debug("  found %d reference match(es)", matches.size());

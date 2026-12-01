@@ -101,7 +101,7 @@ public class MailboxSync {
       boolean success = false;
       try {
         mbox.beginReadTransaction("getModifiedFolders", null);
-        for (Folder subfolder : mbox.getFolderById(Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
+        for (Folder subfolder : new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
           if (type == MailItem.Type.UNKNOWN || subfolder.getType() == type) {
             if (subfolder.getModifiedSequence() > lastSync) {
               modified.add(subfolder);
@@ -291,7 +291,7 @@ public class MailboxSync {
     boolean success = false;
     try {
       mbox.beginTransaction("setSyncDate", octxt, redoRecorder);
-      mbox.getFolderById(folderId).setSyncDate(date);
+      new MailboxFolders(mbox).getFolderById(folderId).setSyncDate(date);
       success = true;
     } finally {
       mbox.endTransaction(success);
@@ -306,7 +306,7 @@ public class MailboxSync {
     boolean success = false;
     try {
       mbox.beginTransaction("setActiveSyncDisabled", octxt, redoRecorder);
-      mbox.getFolderById(folderId).setActiveSyncDisabled(disableActiveSync);
+      new MailboxFolders(mbox).getFolderById(folderId).setActiveSyncDisabled(disableActiveSync);
       success = true;
     } finally {
       mbox.endTransaction(success);
@@ -325,7 +325,7 @@ public class MailboxSync {
       mbox.beginTransaction("listMessageItemsforgivenDate", octxt);
 
       // if they specified a folder, make sure it actually exists
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       TypedIdList ids = DbMailItem.listItems(folder, messageSyncStart, type, true, false);
       success = true;
       return ids;
@@ -346,7 +346,7 @@ public class MailboxSync {
       mbox.beginTransaction("listMessageItemsforgivenDate", octxt);
 
       // if they specified a folder, make sure it actually exists
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
       TypedIdList ids = Mailbox.CONVERSATION_REPOSITORY.listConvItems(folder, messageSyncStart, true, false);
       success = true;
       return ids;

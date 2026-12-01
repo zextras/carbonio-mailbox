@@ -806,7 +806,7 @@ class PurgeTest extends MailboxTestSuite {
 
     // Run purge and make sure one of the messages was deleted.
     new MailboxRetention(mbox).purgeMessages(null);
-    folder = mbox.getFolderById(folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(folder.getId());
     assertEquals(1, folder.getSize());
     new MailboxMail(mbox).getMessageById(null, newer.getId());
 
@@ -816,7 +816,7 @@ class PurgeTest extends MailboxTestSuite {
     RetentionPolicyManager.getInstance()
         .modifySystemPolicy(config, system.getId(), system.getName(), "20m");
     new MailboxRetention(mbox).purgeMessages(null);
-    folder = mbox.getFolderById(folder.getId());
+    folder = new MailboxFolders(mbox).getFolderById(folder.getId());
     assertEquals(0, folder.getSize());
 
     assertThrows(NoSuchItemException.class, ()-> new MailboxMail(mbox).getMessageById(null, newer.getId()));

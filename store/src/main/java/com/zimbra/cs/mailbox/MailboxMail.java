@@ -90,7 +90,7 @@ public class MailboxMail {
     boolean success = false;
     try {
       mbox.beginReadTransaction("getMessagesByConversation", octxt);
-      List<Message> msgs = mbox.getConversationById(convId).getMessages(sort, limit);
+      List<Message> msgs = getConversationById(convId).getMessages(sort, limit);
 
       boolean hasMailboxAccess = mbox.hasFullAccess();
       List<Message> filteredMsgs = new ArrayList<>(msgs.size());
@@ -132,7 +132,7 @@ public class MailboxMail {
     boolean success = false;
     try {
       mbox.beginTransaction("getSenderList", null);
-      Conversation conv = mbox.getConversationById(convId);
+      Conversation conv = getConversationById(convId);
       SenderList sl = conv.getSenderList();
       success = true;
       return sl;
@@ -609,7 +609,7 @@ public class MailboxMail {
 
       Tag.NormalizedTags ntags = new Tag.NormalizedTags(mbox, tags);
 
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(folderId);
 
       // step 0: preemptively check for quota issues (actual update is done in Message.create)
       if (!mbox.getAccount().isMailAllowReceiveButNotSendWhenOverQuota()) {
@@ -628,7 +628,7 @@ public class MailboxMail {
         mergeConvs = new ArrayList<>(mergeConvIds.size());
         for (int mergeId : mergeConvIds) {
           try {
-            mergeConvs.add(mbox.getConversationById(mergeId));
+            mergeConvs.add(getConversationById(mergeId));
           } catch (NoSuchItemException nsie) {
             ZimbraLog.mailbox.debug("could not find merge conversation %d", mergeId);
           }
@@ -643,7 +643,7 @@ public class MailboxMail {
           try {
             // fetch the requested conversation
             //   (we'll ensure that it's receiving new mail after the new message is added to it)
-            conv = mbox.getConversationById(conversationId);
+            conv = getConversationById(conversationId);
             ZimbraLog.mailbox.debug("fetched explicitly-specified conversation %d", conv.getId());
           } catch (NoSuchItemException nsie) {
             if (!isRedo) {
@@ -933,7 +933,7 @@ public class MailboxMail {
       mbox.beginTransaction("saveDraft", octxt, redoRecorder);
       SaveDraft redoPlayer = (SaveDraft) mbox.currentChange().getRedoPlayer();
 
-      Message msg = mbox.getMessageById(id);
+      Message msg = getMessageById(id);
       if (!msg.isTagged(Flag.FlagInfo.DRAFT)) {
         throw MailServiceException.IMMUTABLE_OBJECT(id);
       }
@@ -1038,7 +1038,7 @@ public class MailboxMail {
 
     Integer convId = mbox.mConvHashes.get(hash);
     if (convId != null) {
-      conv = mbox.getCachedConversation(convId);
+      conv = getCachedConversation(convId);
     }
     if (conv != null) {
       return conv;
@@ -1047,9 +1047,9 @@ public class MailboxMail {
     // XXX: why not just do a "getConversationById()" if convId != null?
     MailItem.UnderlyingData data = Mailbox.CONVERSATION_REPOSITORY.getByHash(mbox, hash);
     if (data == null || data.type == MailItem.Type.CONVERSATION.toByte()) {
-      return mbox.getConversation(data);
+      return getConversation(data);
     }
-    return (Conversation) mbox.getMessage(data).getParent();
+    return (Conversation) getMessage(data).getParent();
   }
 
   void openConversation(Conversation conv, String subjectHash) throws ServiceException {
@@ -1076,5 +1076,29 @@ public class MailboxMail {
       ZimbraLog.mailbox.debug("  created conv " + conv.getId() + " holding msg(s): " + sb);
     }
     return conv;
+  }
+
+  Message getMessageById(int id) throws ServiceException {
+    return (Message) mbox.getItemById(id, MailItem.Type.MESSAGE);
+  }
+
+  Message getMessage(MailItem.UnderlyingData data) throws ServiceException {
+    return (Message) mbox.getItem(data);
+  }
+
+  Message getCachedMessage(Integer id) throws ServiceException {
+    return (Message) mbox.getCachedItem(id, MailItem.Type.MESSAGE);
+  }
+
+  Conversation getConversationById(int id) throws ServiceException {
+    return (Conversation) mbox.getItemById(id, MailItem.Type.CONVERSATION);
+  }
+
+  Conversation getConversation(MailItem.UnderlyingData data) throws ServiceException {
+    return (Conversation) mbox.getItem(data);
+  }
+
+  Conversation getCachedConversation(Integer id) throws ServiceException {
+    return (Conversation) mbox.getCachedItem(id, MailItem.Type.CONVERSATION);
   }
 }

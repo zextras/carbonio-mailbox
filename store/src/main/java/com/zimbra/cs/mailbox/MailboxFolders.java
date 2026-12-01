@@ -122,7 +122,7 @@ public class MailboxFolders implements MailboxFolderStore {
     boolean success = false;
     try {
       mbox.beginReadTransaction("getFolderByName", octxt);
-      Folder folder = mbox.getFolderById(parentId).findSubfolder(name);
+      Folder folder = getFolderById(parentId).findSubfolder(name);
       if (folder == null) {
         throw MailServiceException.NO_SUCH_FOLDER(name);
       } else if (!folder.canAccess(ACL.RIGHT_READ)) {
@@ -385,7 +385,7 @@ public class MailboxFolders implements MailboxFolderStore {
               folderId,
               uuid,
               mbox,
-              mbox.getFolderById(parentId),
+              getFolderById(parentId),
               name,
               fopt.getAttributes(),
               fopt.getDefaultView(),
@@ -455,7 +455,7 @@ public class MailboxFolders implements MailboxFolderStore {
             "incorrect number of path segment uuids in redo player", null);
       }
 
-      Folder folder = mbox.getFolderById(Mailbox.ID_FOLDER_USER_ROOT);
+      Folder folder = getFolderById(Mailbox.ID_FOLDER_USER_ROOT);
       for (int i = 0; i < parts.length; i++) {
         boolean last = i == parts.length - 1;
         int folderId = playerFolderIds == null ? Mailbox.ID_AUTO_INCREMENT : playerFolderIds[i];
@@ -609,11 +609,11 @@ public class MailboxFolders implements MailboxFolderStore {
       mbox.beginTransaction("setRetentionPolicy", octxt, redoPlayer);
 
       if (type == MailItem.Type.FOLDER) {
-        Folder folder = mbox.getFolderById(itemId);
+        Folder folder = getFolderById(itemId);
         mbox.checkItemChangeID(folder);
         folder.setRetentionPolicy(rp);
       } else {
-        Tag tag = mbox.getTagById(itemId);
+        Tag tag = new MailboxTags(mbox).getTagById(itemId);
         mbox.checkItemChangeID(tag);
         tag.setRetentionPolicy(rp);
       }
@@ -651,7 +651,7 @@ public class MailboxFolders implements MailboxFolderStore {
     try {
       mbox.beginTransaction("setFolderDefaultView", octxt, redoRecorder);
 
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = getFolderById(folderId);
       if (!mbox.checkItemChangeID(folder)) {
         throw MailServiceException.MODIFY_CONFLICT();
       }
@@ -670,7 +670,7 @@ public class MailboxFolders implements MailboxFolderStore {
     try {
       mbox.beginTransaction("setFolderUrl", octxt, redoRecorder);
 
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = getFolderById(folderId);
       mbox.checkItemChangeID(folder);
       folder.setUrl(url);
       success = true;
@@ -688,7 +688,7 @@ public class MailboxFolders implements MailboxFolderStore {
     try {
       mbox.beginTransaction("setFolderWebOfflineSyncDays", octxt, redoRecorder);
 
-      Folder folder = mbox.getFolderById(folderId);
+      Folder folder = getFolderById(folderId);
       if (!mbox.checkItemChangeID(folder)) {
         throw MailServiceException.MODIFY_CONFLICT();
       }
@@ -954,7 +954,7 @@ public class MailboxFolders implements MailboxFolderStore {
     boolean success = false;
     try {
       mbox.beginTransaction("setSubscriptionData", octxt, redoRecorder);
-      mbox.getFolderById(folderId).setSubscriptionData(uuid, date);
+      getFolderById(folderId).setSubscriptionData(uuid, date);
       success = true;
     } finally {
       mbox.endTransaction(success);
@@ -1151,7 +1151,7 @@ public class MailboxFolders implements MailboxFolderStore {
           SearchFolder.create(
               searchId,
               uuid,
-              mbox.getFolderById(folderId),
+              getFolderById(folderId),
               name,
               query,
               types,
@@ -1175,7 +1175,7 @@ public class MailboxFolders implements MailboxFolderStore {
     try {
       mbox.beginTransaction("modifySearchFolder", octxt, redoRecorder);
 
-      SearchFolder search = mbox.getSearchFolderById(id);
+      SearchFolder search = getSearchFolderById(id);
       mbox.checkItemChangeID(search);
 
       search.changeQuery(query, types, sort);
@@ -1237,7 +1237,7 @@ public class MailboxFolders implements MailboxFolderStore {
           Mountpoint.create(
               mptId,
               uuid,
-              mbox.getFolderById(folderId),
+              getFolderById(folderId),
               name,
               ownerId,
               remoteId,
@@ -1398,5 +1398,18 @@ public class MailboxFolders implements MailboxFolderStore {
         getFolderById((OperationContext) ctxt, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy();
     List<FolderStore> folderStores = Lists.newArrayList(fldrs);
     return folderStores;
+  }
+
+  /**
+   * Returns the folder with the specified id.
+   *
+   * @throws NoSuchItemException if the folder does not exist
+   */
+  public Folder getFolderById(int id) throws ServiceException {
+    return (Folder) mbox.getItemById(id, MailItem.Type.FOLDER);
+  }
+
+  SearchFolder getSearchFolderById(int searchId) throws ServiceException {
+    return (SearchFolder) mbox.getItemById(searchId, MailItem.Type.SEARCHFOLDER);
   }
 }

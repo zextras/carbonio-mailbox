@@ -58,7 +58,7 @@ public class MailboxRetention {
   }
 
   private int deleteFromDumpster(int[] itemIds) throws ServiceException {
-    Folder trash = mbox.getFolderById(Mailbox.ID_FOLDER_TRASH);
+    Folder trash = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_TRASH);
     if (!trash.canAccess(ACL.RIGHT_DELETE)) {
       throw ServiceException.PERM_DENIED("dumpster access denied");
     }
@@ -223,10 +223,10 @@ public class MailboxRetention {
       mbox.beginTransaction("purgeMessages", octxt, redoRecorder);
 
       // get the folders we're going to be purging
-      Folder trash = mbox.getFolderById(Mailbox.ID_FOLDER_TRASH);
-      Folder spam = mbox.getFolderById(Mailbox.ID_FOLDER_SPAM);
-      Folder sent = mbox.getFolderById(Mailbox.ID_FOLDER_SENT);
-      Folder inbox = mbox.getFolderById(Mailbox.ID_FOLDER_INBOX);
+      Folder trash = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_TRASH);
+      Folder spam = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_SPAM);
+      Folder sent = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_SENT);
+      Folder inbox = new MailboxFolders(mbox).getFolderById(Mailbox.ID_FOLDER_INBOX);
 
       boolean purgedAll = true;
 

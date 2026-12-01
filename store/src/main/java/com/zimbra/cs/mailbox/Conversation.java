@@ -194,7 +194,7 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
         List<Message> msgs = new ArrayList<>(getMessageCount());
         List<UnderlyingData> listData = DbMailItem.getByParent(this, sort, limit, false);
         for (UnderlyingData data : listData) {
-            msgs.add(mMailbox.getMessage(data));
+            msgs.add(new MailboxMail(mMailbox).getMessage(data));
         }
         return msgs;
     }

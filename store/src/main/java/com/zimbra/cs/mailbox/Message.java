@@ -1129,7 +1129,7 @@ public final class Message extends MailItem {
               new ArrayList<>(); // recipients to receive message filtered to remove private data
           Folder calFolder = null;
           try {
-            calFolder = getMailbox().getFolderById(status.calItemFolderId);
+            calFolder = new MailboxFolders(getMailbox()).getFolderById(status.calItemFolderId);
           } catch (NoSuchItemException e) {
             ZimbraLog.mailbox.warn(
                 "No such calendar folder ("
@@ -1621,7 +1621,7 @@ public final class Message extends MailItem {
     }
     if (hadAttachment != pm.hasAttachments()) {
       markItemModified(Change.FLAGS);
-      parent.tagChanged(mMailbox.getFlagById(Flag.ID_ATTACHED), pm.hasAttachments());
+      parent.tagChanged(new MailboxTags(mMailbox).getFlagById(Flag.ID_ATTACHED), pm.hasAttachments());
     }
 
     // make sure the "urgency" FLAGs are correct
@@ -1634,11 +1634,11 @@ public final class Message extends MailItem {
       markItemModified(Change.FLAGS);
       if (urgency == Flag.BITMASK_HIGH_PRIORITY || oldUrgency == Flag.BITMASK_HIGH_PRIORITY) {
         parent.tagChanged(
-            mMailbox.getFlagById(Flag.ID_HIGH_PRIORITY), urgency == Flag.BITMASK_HIGH_PRIORITY);
+            new MailboxTags(mMailbox).getFlagById(Flag.ID_HIGH_PRIORITY), urgency == Flag.BITMASK_HIGH_PRIORITY);
       }
       if (urgency == Flag.BITMASK_LOW_PRIORITY || oldUrgency == Flag.BITMASK_LOW_PRIORITY) {
         parent.tagChanged(
-            mMailbox.getFlagById(Flag.ID_LOW_PRIORITY), urgency == Flag.BITMASK_LOW_PRIORITY);
+            new MailboxTags(mMailbox).getFlagById(Flag.ID_LOW_PRIORITY), urgency == Flag.BITMASK_LOW_PRIORITY);
       }
     }
 
