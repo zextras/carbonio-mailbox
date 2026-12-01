@@ -40,7 +40,7 @@ public enum Command {
       3,
       4,
       null,
-      new RightCommandHelp(false, false, true)),
+      new RightCommandHelp(false, true)),
   COPY_COS("copyCos", "cpc", "{src-cos-name|id} {dest-cos-name}", Category.COS, 2, 2),
   COUNT_ACCOUNT("countAccount", "cta", "{domain|id}", Category.DOMAIN, 1, 1),
   COUNT_OBJECTS(
@@ -298,7 +298,7 @@ public enum Command {
       1,
       5,
       null,
-      new RightCommandHelp(false, false, false)),
+      new RightCommandHelp(false, false)),
   // for testing the provisioning interface only, comment out after testing, the soap is only
   // used by admin console
   GET_CREATE_OBJECT_ATTRS(
@@ -320,7 +320,7 @@ public enum Command {
       2,
       7,
       null,
-      new RightCommandHelp(false, false, false)),
+      new RightCommandHelp(false, false)),
   GET_MAILBOX_INFO("getMailboxInfo", "gmi", "{account}", Category.MAILBOX, 1, 1),
   GET_QUOTA_USAGE("getQuotaUsage", "gqu", "{server}", Category.MAILBOX, 1, 1),
   GET_RIGHT(
@@ -348,7 +348,7 @@ public enum Command {
       3,
       6,
       null,
-      new RightCommandHelp(false, true, true)),
+      new RightCommandHelp(true, true)),
   HELP("help", "?", "commands", Category.MISC, 0, 1),
   LDAP(".ldap", ".l"),
   MODIFY_ACCOUNT(
@@ -500,7 +500,7 @@ public enum Command {
       3,
       5,
       null,
-      new RightCommandHelp(false, false, true)),
+      new RightCommandHelp(false, true)),
   SEARCH_ACCOUNTS(
       "searchAccounts",
       "sa",

@@ -16,7 +16,7 @@ import java.util.List;
  * Result set that does filtering.of the results.
  *
  * <ul>
- *   <li>Supports filtering by the \DELETED tag (enable it by calling setFilterTagDeleted API)
+ *   <li>Supports filtering by the \DELETED tag (enable it by calling enableFilterTagDeleted API)
  *   <li>Supports cursor filtering for proxied hits
  * </ul>
  */
@@ -69,13 +69,13 @@ public final class FilteredQueryResults implements ZimbraQueryResults {
   }
 
   /** If set, then this class will filter out all items with the \Deleted tag set. */
-  void setFilterTagDeleted(boolean value) {
-    filterTagDeleted = value;
+  void enableFilterTagDeleted() {
+    filterTagDeleted = true;
   }
 
   /** If set, then this class will filter out all items with the \Muted tag set. */
-  void setFilterTagMuted(boolean value) {
-    filterTagMuted = value;
+  void enableFilterTagMuted() {
+    filterTagMuted = true;
   }
 
   @Override

@@ -36,16 +36,12 @@ public class ExtAuthTokenKey {
         return version;
     }
 
-	ExtAuthTokenKey(long version, byte[] key) throws ServiceException {
-        this.version = version;
+	ExtAuthTokenKey() throws ServiceException {
+        this.version = 0;
         created = System.currentTimeMillis();
-        if (key != null) {
-            this.key = key;
-        } else {
-            SecureRandom random = new SecureRandom();
-            this.key = new byte[KEY_SIZE_BYTES];
-            random.nextBytes(this.key);
-        }
+        SecureRandom random = new SecureRandom();
+        this.key = new byte[KEY_SIZE_BYTES];
+        random.nextBytes(this.key);
     }
 
     private ExtAuthTokenKey(String k) throws ServiceException {
@@ -119,7 +115,7 @@ public class ExtAuthTokenKey {
 
         // bootstrap. automatically create new random key
         if (StringUtil.isNullOrEmpty(key)) {
-            ExtAuthTokenKey extAuthkey = new ExtAuthTokenKey(0, null);
+            ExtAuthTokenKey extAuthkey = new ExtAuthTokenKey();
             HashMap<String, String> attrs = new HashMap<>();
             attrs.put(Provisioning.A_zimbraExternalAccountProvisioningKey, extAuthkey.getEncoded());
             Provisioning.getInstance().modifyAttrs(config, attrs);

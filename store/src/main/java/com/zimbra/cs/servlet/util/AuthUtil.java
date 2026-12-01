@@ -63,10 +63,10 @@ public class AuthUtil {
         return false;
     }
 
-    private static AuthToken getAuthTokenFromHttpReq(HttpServletRequest req, boolean isAdminReq) {
+    private static AuthToken getAdminAuthTokenFromCookie(HttpServletRequest req) {
         AuthToken authToken = null;
         try {
-            authToken = AuthProvider.getAuthToken(req, isAdminReq);
+            authToken = AuthProvider.getAuthToken(req, true);
             if (authToken == null)
                 return null;
 
@@ -77,10 +77,6 @@ public class AuthUtil {
         } catch (AuthTokenException e) {
             return null;
         }
-    }
-
-    private static AuthToken getAdminAuthTokenFromCookie(HttpServletRequest req) {
-        return getAuthTokenFromHttpReq(req, true);
     }
 
     /**

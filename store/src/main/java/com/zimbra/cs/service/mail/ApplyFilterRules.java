@@ -64,7 +64,7 @@ public class ApplyFilterRules extends MailDocumentHandler {
                 String msg = String.format("Could not find a rule named '%s'", name);
                 throw ServiceException.INVALID_REQUEST(msg, null);
             }
-            if(singleRule.getFirst() != null && requireAppended == false) {
+            if(singleRule.getFirst() != null && !requireAppended) {
                 buf.append(singleRule.getFirst());
                 requireAppended = true;
             }

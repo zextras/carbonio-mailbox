@@ -88,7 +88,7 @@ public class CsvFormatter extends Formatter {
         String filename = context.itemPath;
         if (filename == null || filename.length() == 0)
             filename = "contacts";
-        if (filename.toLowerCase().endsWith(".csv") == false) {
+        if (!filename.toLowerCase().endsWith(".csv")) {
             filename = filename + ".csv";
         }
         String cd = HttpUtil.createContentDisposition(context.req, Part.ATTACHMENT, filename);

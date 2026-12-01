@@ -226,7 +226,7 @@ public abstract class NioServer implements Server {
             fc.addFirst("ssl", newSSLFilter());
         }
         fc.addLast("executer", executorFilter);
-        fc.addLast("logger", new NioLoggingFilter(this, false));
+        fc.addLast("logger", new NioLoggingFilter(this));
         fc.addLast("codec", new ProtocolCodecFilter(getProtocolCodecFactory()));
         for (IoFilter filter : FILTERS.get(getClass())) { // insert custom filters
             fc.addLast(filter.getClass().getName(), filter);

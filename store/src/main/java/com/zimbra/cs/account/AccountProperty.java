@@ -12,7 +12,7 @@ import com.zimbra.common.service.ServiceException;
 public abstract class AccountProperty extends NamedEntry {
 	private final Account mAcct; 
     
-    AccountProperty(Account acct, String name, String id, Map<String, Object> attrs, Map<String, Object> defaults, Provisioning prov) {
+    AccountProperty(Account acct, String name, String id, Map<String, Object> attrs, Provisioning prov) {
         super(name, id, attrs, null, prov);
         mAcct = acct;
     }

@@ -44,9 +44,7 @@ public class LdapLockoutPolicy {
     }
 
     private FailedLoginState getFailedLoginState() {
-        return new FailedLoginState(mAccount,
-                Provisioning.A_zimbraPasswordLockoutFailureTime,
-                Provisioning.A_zimbraPasswordLockoutMaxFailures);
+        return new FailedLoginState(mAccount);
     }
 
     private boolean computeIsLockedOut() throws ServiceException {
@@ -82,7 +80,7 @@ public class LdapLockoutPolicy {
         if (!mEnabled) return;
         Map<String, Object> attrs = new HashMap<>();
         if (failedLogins.mEnabled && failedLogins.mFailures.length > 0) {
-            attrs.put(failedLogins.failuresAttrName, "");
+            attrs.put(Provisioning.A_zimbraPasswordLockoutFailureTime, "");
         }
         if (mLockoutExpired) {
             if (mAccountStatus.equalsIgnoreCase(Provisioning.ACCOUNT_STATUS_LOCKOUT)) {
@@ -191,15 +189,13 @@ public class LdapLockoutPolicy {
         private String[] mFailures;
         private List<String> mFailuresToRemove;
         private long mMaxFailures;
-        private String failuresAttrName;
         private boolean mEnabled;
 
-        FailedLoginState(Account account, String failuresAttr, String maxFailuresAttr) {
+        FailedLoginState(Account account) {
             mAccount = account;
-            mMaxFailures = mAccount.getLongAttr(maxFailuresAttr, 0);
+            mMaxFailures = mAccount.getLongAttr(Provisioning.A_zimbraPasswordLockoutMaxFailures, 0);
             mEnabled = mMaxFailures > 0 && mAccount.getBooleanAttr(Provisioning.A_zimbraPasswordLockoutEnabled, false);
-            mFailures = mAccount.getMultiAttr(failuresAttr);
-            this.failuresAttrName = failuresAttr;
+            mFailures = mAccount.getMultiAttr(Provisioning.A_zimbraPasswordLockoutFailureTime);
         }
 
         /**
@@ -240,14 +236,14 @@ public class LdapLockoutPolicy {
                         j = i;
                     }
                 }
-                if (removeOldest) attrs.put("-" + failuresAttrName, mFailures[j]);
+                if (removeOldest) attrs.put("-" + Provisioning.A_zimbraPasswordLockoutFailureTime, mFailures[j]);
             } else if (mFailuresToRemove != null) {
                 // remove any expired
-                attrs.put("-" + failuresAttrName, mFailuresToRemove);
+                attrs.put("-" + Provisioning.A_zimbraPasswordLockoutFailureTime, mFailuresToRemove);
             }
 
             // add latest failure
-            attrs.put("+" + failuresAttrName, currentFailure);
+            attrs.put("+" + Provisioning.A_zimbraPasswordLockoutFailureTime, currentFailure);
 
             // return total of all outstanding failures, including latest
             return 1 + mFailures.length - (removeOldest ? 1 : 0 ) - (mFailuresToRemove == null ? 0 : mFailuresToRemove.size());

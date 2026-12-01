@@ -66,7 +66,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public Set<String> listSubscriptions(OperationContext octxt) throws ServiceException {
-        return AccountUtil.parseConfig(getConfig(octxt, AccountUtil.SN_IMAP));
+        return AccountUtil.parseConfig(getConfig(octxt));
     }
 
     @Override
@@ -79,8 +79,8 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
         mailbox.setConfig(octxt, AccountUtil.SN_IMAP, new Metadata().put(AccountUtil.FN_SUBSCRIPTIONS, slist));
     }
 
-    private Metadata getConfig(OperationContext octxt, String section) throws ServiceException {
-        return mailbox.getConfig(octxt, section);
+    private Metadata getConfig(OperationContext octxt) throws ServiceException {
+        return mailbox.getConfig(octxt, AccountUtil.SN_IMAP);
     }
 
     @Override

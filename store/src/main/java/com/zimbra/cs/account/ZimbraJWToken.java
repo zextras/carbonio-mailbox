@@ -51,22 +51,21 @@ public class ZimbraJWToken extends AuthToken {
     }
 
     public ZimbraJWToken(Account acct, long expires) {
-        this(acct, expires, false, null, null, Usage.AUTH);
+        this(acct, expires, Usage.AUTH);
     }
 
     public ZimbraJWToken(Account acct, Usage usage) {
-        this(acct, 0, false, null, null, usage);
+        this(acct, 0, usage);
     }
 
-    ZimbraJWToken(Account acct, long expires, boolean isAdmin, Account adminAcct,
-            AuthMech authMech, Usage usage) {
+    ZimbraJWToken(Account acct, long expires, Usage usage) {
         long expireTime = expires;
         if(expireTime == 0) {
             long lifetime = acct.getTimeInterval(Provisioning.A_zimbraAuthTokenLifetime, DEFAULT_AUTH_LIFETIME * 1000);
             issuedAt = System.currentTimeMillis();
             expireTime = issuedAt + lifetime;
         }
-        properties = new AuthTokenProperties(acct, isAdmin, adminAcct, expireTime, authMech, usage);
+        properties = new AuthTokenProperties(acct, false, null, expireTime, null, usage);
     }
 
     ZimbraJWToken(Claims body, String jwt) throws AuthTokenException {

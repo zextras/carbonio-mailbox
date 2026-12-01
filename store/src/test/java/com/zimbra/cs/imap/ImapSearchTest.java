@@ -5,7 +5,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Field;
 
 class ImapSearchTest {
 
@@ -19,10 +18,9 @@ class ImapSearchTest {
     @Test
     void test_when_search_range_true_and_other_checks_true_then_not_append() throws Exception {
         LC.ignore_imap_uid_range_search.setDefault(true);
-        ImapSearch.SequenceSearch sequenceSearch = Mockito.mock(ImapSearch.SequenceSearch.class);
-        Field mSubSequence = ImapSearch.SequenceSearch.class.getDeclaredField("mSubSequence");
-        mSubSequence.setAccessible(true);
-        mSubSequence.set(sequenceSearch, SEARCH);
+        ImapSearch.SequenceSearch sequenceSearch =
+                Mockito.spy(new ImapSearch.SequenceSearch("tag", SEARCH, false));
+        Mockito.doReturn("").when(sequenceSearch).toZimbraSearch(Mockito.any());
         ImapSearch.AndOperation andOperation = new ImapSearch.AndOperation(sequenceSearch);
         ImapFolder i4folder = Mockito.mock();
         Mockito.when(i4folder.getSubsequence(Mockito.anyString(), Mockito.anyString(), Mockito.anyBoolean(), Mockito.anyBoolean())).thenReturn(Mockito.mock());
@@ -33,10 +31,9 @@ class ImapSearchTest {
     @Test
     void test_when_search_range_false_and_other_checks_true_then_append() throws Exception {
         LC.ignore_imap_uid_range_search.setDefault(false);
-        ImapSearch.SequenceSearch sequenceSearch = Mockito.mock(ImapSearch.SequenceSearch.class);
-        Field mSubSequence = ImapSearch.SequenceSearch.class.getDeclaredField("mSubSequence");
-        mSubSequence.setAccessible(true);
-        mSubSequence.set(sequenceSearch, SEARCH);
+        ImapSearch.SequenceSearch sequenceSearch =
+                Mockito.spy(new ImapSearch.SequenceSearch("tag", SEARCH, false));
+        Mockito.doReturn("").when(sequenceSearch).toZimbraSearch(Mockito.any());
         ImapSearch.AndOperation andOperation = new ImapSearch.AndOperation(sequenceSearch);
         ImapFolder i4folder = Mockito.mock();
         Mockito.when(i4folder.getSubsequence(Mockito.anyString(), Mockito.anyString(), Mockito.anyBoolean(), Mockito.anyBoolean())).thenReturn(Mockito.mock());

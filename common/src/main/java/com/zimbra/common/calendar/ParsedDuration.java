@@ -236,12 +236,10 @@ public final class ParsedDuration
         return toRet;
     }
 
-    private Date addToDate(Date date, boolean subtract) {
+    public Date addToDate(Date date) {
         GregorianCalendar cal = new GregorianCalendar();
         cal.setTime(date);
         int mult = mNegative ? -1 : 1;
-        if (subtract)
-            mult *= -1;
         cal.add(java.util.Calendar.WEEK_OF_YEAR, mult*mWeeks);
         cal.add(java.util.Calendar.DAY_OF_YEAR, mult*mDays);
         cal.add(java.util.Calendar.HOUR_OF_DAY, mult*mHours);
@@ -251,12 +249,8 @@ public final class ParsedDuration
         return cal.getTime();
     }
 
-    public Date addToDate(Date date) {
-        return addToDate(date, false);
-    }
-
     public long addToTime(long utcTime) {
-        return addToDate(new Date(utcTime), false).getTime();
+        return addToDate(new Date(utcTime)).getTime();
     }
 
     public static ParsedDuration parse(String durationStr) throws ServiceException {

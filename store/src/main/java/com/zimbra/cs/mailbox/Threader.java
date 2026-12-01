@@ -32,7 +32,6 @@ import com.zimbra.cs.account.DataSource;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.db.DbDataSource;
 import com.zimbra.cs.db.DbDataSource.PurgedConversation;
-import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.mime.Mime;
 import com.zimbra.cs.mime.ParsedMessage;
 
@@ -121,7 +120,7 @@ public final class Threader {
      *                        Message-ID} header and (optionally) {@code
      *                        Thread-Index}.
      * @see Mailbox#getHash(String)
-     * @see #getThreadIndexHashes(boolean)
+     * @see #getThreadIndexHashes()
      * @return a mutable {@code List} containing the base64-encoded hashes.
      * @throws ServiceException */
     private List<String> getReferenceHashes(boolean includeParents) throws ServiceException {
@@ -133,7 +132,7 @@ public final class Threader {
 
         // in "strict" mode, we ignore the Thread-Index header
         if (!mode.isStrict()) {
-            hashes.addAll(getThreadIndexHashes(true));
+            hashes.addAll(getThreadIndexHashes());
         }
 
         return hashes;
@@ -159,12 +158,9 @@ public final class Threader {
      *  We prepend two control characters to these values before generating
      *  the hashes to avoid OPEN_CONVERSATION conflicts with hashed normalized
      *  subjects.
-     * @param includeParents  If {@code true}, includes the hashes for parent
-     *                        messages in the returned {@code List}.  If {@code
-     *                        false}, returns only this message's hash.
      * @throws ServiceException
      * @see ThreadIndex */
-    private List<String> getThreadIndexHashes(boolean includeParents) throws ServiceException {
+    private List<String> getThreadIndexHashes() throws ServiceException {
         byte[] tindex = null;
         try {
             String header = pm.getMimeMessage().getHeader("Thread-Index", null);
@@ -195,7 +191,7 @@ public final class Threader {
                 return Collections.emptyList();
             }
             length -= 5;
-        } while (length >= 22 && includeParents);
+        } while (length >= 22);
         return hashes;
     }
 

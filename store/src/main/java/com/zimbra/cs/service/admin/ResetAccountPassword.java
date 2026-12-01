@@ -70,7 +70,7 @@ public class ResetAccountPassword extends AdminDocumentHandler {
             recoveryCodeMap = new HashMap<>();
         }
         RecoverAccount.fetchAndFormRecoveryCodeParams(account, recoveryCodeMap, recoveryAccount, zsc);
-        if (recoveryCodeMap != null && StringUtil.isNullOrEmpty(recoveryCodeMap.get(CodeConstants.RESEND_COUNT.toString()))) {
+        if (StringUtil.isNullOrEmpty(recoveryCodeMap.get(CodeConstants.RESEND_COUNT.toString()))) {
             recoveryCodeMap.put(CodeConstants.RESEND_COUNT.toString(), String.valueOf(ZERO));
         }
         ZimbraLog.account.debug("Recovery Code Map formed: %s", recoveryCodeMap.toString());

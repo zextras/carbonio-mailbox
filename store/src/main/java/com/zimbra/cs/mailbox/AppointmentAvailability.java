@@ -154,7 +154,6 @@ final class AppointmentAvailability {
   }
 
   static String getBusyTimesString(
-      OperationContext octxt,
       Mailbox mbox,
       List<Conflict> list,
       TimeZone tz,
@@ -193,7 +192,7 @@ final class AppointmentAvailability {
 
         int apptId = instance.getApptId();
         long recurIdDt = instance.getRecurIdDt();
-        Appointment appt = mbox.getCalendarItemById(octxt, apptId);
+        Appointment appt = mbox.getCalendarItemById(null, apptId);
         Invite inv = appt.getInviteForRecurId(recurIdDt);
         if (inv != null && inv.hasOrganizer()) {
           ZOrganizer organizer = inv.getOrganizer();

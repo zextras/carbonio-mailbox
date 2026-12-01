@@ -121,7 +121,7 @@ public final class ParsedContact {
         for (Attachment attach : attachments) {
             if (attach.getName().equals(ContactConstants.A_image)) {
                 String contentType = MimeDetect.getMimeDetect().detect(attach.getInputStream());
-                if (contentType == null || contentType.matches(MimeConstants.CT_IMAGE_WILD) == false)
+                if (contentType == null || !contentType.matches(MimeConstants.CT_IMAGE_WILD))
                     throw MailServiceException.INVALID_IMAGE("Attached image is not a valid image file");
             }
         }

@@ -31,7 +31,7 @@ public class SenderList {
 
     public SenderList(Message msg) {
         String sender = msg.getSender();
-        if (sender != null && !sender.trim().equals("")) {
+        if (!sender.trim().equals("")) {
             mParticipants = new ArrayList<>(MAX_PARTICIPANT_COUNT);
             mParticipants.add(new ParsedAddress(sender).parse());
             mLastDate = msg.getDate();
@@ -53,7 +53,7 @@ public class SenderList {
 
         for (ListIterator<Message> lit = msgs.listIterator(mSize); lit.hasPrevious() && !mIsElided; ) {
             String sender = lit.previous().getSender();
-            if (sender == null || sender.trim().equals(""))
+            if (sender.trim().equals(""))
                 continue;
             ParsedAddress pa = new ParsedAddress(sender).parse();
             if (mParticipants == null || !mParticipants.contains(pa)) {
@@ -70,7 +70,7 @@ public class SenderList {
 
     public SenderList add(Message msg) throws RefreshException {
         String sender = msg.getSender();
-        if (sender == null || sender.trim().equals("")) {
+        if (sender.trim().equals("")) {
             mSize++;
             return this;
         }

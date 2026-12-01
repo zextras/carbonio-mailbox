@@ -52,7 +52,6 @@ final class CalendarItemInstanceEncoder {
    * @param elementName name of element to add (MailConstants .E_APPOINTMENT)
    * @param rangeStart start period to expand instances (or -1 for no start time constraint)
    * @param rangeEnd end period to expand instances (or -1 for no end time constraint)
-   * @param newFormat temporary HACK - true: SearchRequest, false: GetAppointmentSummaries
    * @return
    */
   static EncodeCalendarItemResult encodeCalendarItemInstances(
@@ -61,8 +60,7 @@ final class CalendarItemInstanceEncoder {
       Appointment calItem,
       Account acct,
       long rangeStart,
-      long rangeEnd,
-      boolean newFormat)
+      long rangeEnd)
       throws ServiceException {
     EncodeCalendarItemResult toRet = new EncodeCalendarItemResult();
     ItemIdFormatter ifmt = new ItemIdFormatter(lc);
@@ -81,7 +79,7 @@ final class CalendarItemInstanceEncoder {
           int numInstances = calItemData.getNumInstances();
           if (numInstances > 0) {
             Element calItemElem =
-                CacheToXML.encodeCalendarItemData(lc, ifmt, calItemData, !hidePrivate, !newFormat);
+                CacheToXML.encodeCalendarItemData(lc, ifmt, calItemData, !hidePrivate, false);
             toRet.element = calItemElem;
             toRet.numInstancesExpanded = numInstances;
           }
@@ -260,7 +258,7 @@ final class CalendarItemInstanceEncoder {
 
               if (inst.hasStart() && inst.hasEnd()) {
                 instElt.addAttribute(
-                    newFormat ? MailConstants.A_CAL_NEW_DURATION : MailConstants.A_CAL_DURATION,
+                    MailConstants.A_CAL_NEW_DURATION,
                     inst.getEnd() - inst.getStart());
               }
 
@@ -285,7 +283,7 @@ final class CalendarItemInstanceEncoder {
                     && inst.hasEnd()
                     && defDurationMsecs != inst.getEnd() - inst.getStart()) {
                   instElt.addAttribute(
-                      newFormat ? MailConstants.A_CAL_NEW_DURATION : MailConstants.A_CAL_DURATION,
+                      MailConstants.A_CAL_NEW_DURATION,
                       inst.getEnd() - inst.getStart());
                 }
               }
@@ -383,7 +381,7 @@ final class CalendarItemInstanceEncoder {
         calItemElem.addAttribute(MailConstants.A_CAL_CLASS, defaultInvite.getClassProp());
         if (!defaultInvite.isTodo())
           calItemElem.addAttribute(
-              newFormat ? MailConstants.A_CAL_NEW_DURATION : MailConstants.A_CAL_DURATION,
+              MailConstants.A_CAL_NEW_DURATION,
               defDurationMsecs);
         if (defaultInvite.isAllDayEvent())
           calItemElem.addAttribute(MailConstants.A_CAL_ALLDAY, defaultInvite.isAllDayEvent());

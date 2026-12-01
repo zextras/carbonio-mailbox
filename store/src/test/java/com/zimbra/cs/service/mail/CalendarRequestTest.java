@@ -16,14 +16,12 @@ import com.zimbra.common.mime.shim.JavaMailInternetAddress;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.Mailbox;
-import com.zimbra.cs.mailbox.MailboxLock;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.ZAttendee;
 import com.zimbra.cs.service.mail.CalendarRequest.MailSendQueue;
 import com.zimbra.soap.ZimbraSoapContext;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import javax.mail.Address;
@@ -54,11 +52,7 @@ public class CalendarRequestTest {
    */
   @BeforeEach
   public void setUp() throws Exception {
-    Field lock = Mailbox.class.getDeclaredField("lock");
-    lock.setAccessible(true);
-    MailboxLock mboxLock = mock(MailboxLock.class);
     mbox = mock(Mailbox.class);
-    lock.set(mbox, mboxLock);
     octxt = mock(OperationContext.class);
     invite1 = mock(Invite.class);
     invite2 = mock(Invite.class);

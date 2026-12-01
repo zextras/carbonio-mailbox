@@ -127,7 +127,7 @@ public class CreateCalendarItem extends CalendarRequest {
     MailSendQueue sendQueue = new MailSendQueue();
     try {
       sendCalendarMessage(
-          zsc, octxt, iidFolder.getId(), acct, mbox, dat, response, true, forceSend, sendQueue);
+          zsc, octxt, iidFolder.getId(), acct, mbox, dat, response, forceSend, sendQueue);
     } finally {
       sendQueue.setMimeProcessor(MimeProcessorUtil.getMimeProcessor(request, context));
       sendQueue.send();

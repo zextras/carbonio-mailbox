@@ -102,11 +102,6 @@ public class GetDelegatedAdminConstraints extends AdminDocumentHandler {
                 if (cos == null)
                     throw AccountServiceException.NO_SUCH_COS(name);
                 
-                if (id != null) {
-                    if (!id.equals(cos.getId()))
-                        throw ServiceException.INVALID_REQUEST("Specified id " + id + " does not match id for the specified name " + name, null);
-                }
-                
                 return cos;
             } else
                 throw ServiceException.INVALID_REQUEST("neither id or name is specified", null);

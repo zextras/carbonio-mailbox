@@ -682,7 +682,7 @@ public class RenameDomain {
             }
 
             // modify the entry in the new domain
-            Map<String, Object> fixedAttrs = fixupAddrs(entry, sDLAttrsNeedRename);
+            Map<String, Object> fixedAttrs = fixupAddrs(entry);
 
             // modify the entry
             try {
@@ -693,7 +693,7 @@ public class RenameDomain {
             }
         }
 
-        private Map<String, Object> fixupAddrs(NamedEntry entry, String[] attrsNeedRename)  {
+        private Map<String, Object> fixupAddrs(NamedEntry entry)  {
 
             // replace the addr attrs
             Map<String, Object> attrs = Maps.newHashMap(entry.getAttrs(false));
@@ -703,7 +703,7 @@ public class RenameDomain {
                 attrs.remove(Provisioning.A_member);
             }
 
-            for (String attr : attrsNeedRename) {
+            for (String attr : sDLAttrsNeedRename) {
                 boolean addrCanBeDomainOnly = addrContainsDomainOnly(attr);
 
                 String[] values = entry.getMultiAttr(attr, false);

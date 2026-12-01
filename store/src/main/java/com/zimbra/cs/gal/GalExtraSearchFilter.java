@@ -309,8 +309,8 @@ public class GalExtraSearchFilter {
                 Result parent = mParentResult.peek();
                 Boolean parentResult = parent.getResult();
                 if (parentResult == null || // we are the first child
-                    (parentResult == Boolean.TRUE  && parent.getTerm().isAnd()) ||
-                    (parentResult == Boolean.FALSE && !parent.getTerm().isAnd())) {
+                    (Boolean.TRUE.equals(parentResult) && parent.getTerm().isAnd()) ||
+                    (Boolean.FALSE.equals(parentResult) && !parent.getTerm().isAnd())) {
                     parent.setResult(thisTerm.getResult());
                 }
             } else {
@@ -326,8 +326,8 @@ public class GalExtraSearchFilter {
                 Result parent = mParentResult.peek();
                 Boolean parentResult = parent.getResult();
                 if (parentResult == null || // we are the first child
-                    (parentResult == Boolean.TRUE  && parent.getTerm().isAnd()) ||
-                    (parentResult == Boolean.FALSE && !parent.getTerm().isAnd())) {
+                    (Boolean.TRUE.equals(parentResult) && parent.getTerm().isAnd()) ||
+                    (Boolean.FALSE.equals(parentResult) && !parent.getTerm().isAnd())) {
                     parent.setResult(evaluate(term));
                 }
                 // short-circuit it, no need to evaluate this single term,

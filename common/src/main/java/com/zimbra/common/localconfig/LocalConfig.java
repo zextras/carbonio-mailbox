@@ -219,17 +219,16 @@ public class LocalConfig {
   /**
    * Loads the config file.
    *
-   * @param path config file path or null to use the default path
    * @throws DocumentException if the config file was syntactically invalid
    * @throws ConfigException if the config file was semantically invalid
    */
-  static synchronized void load(String path) throws DocumentException, ConfigException {
-    mLocalConfig = new LocalConfig(path);
+  static synchronized void load() throws DocumentException, ConfigException {
+    mLocalConfig = new LocalConfig(null);
   }
 
   static {
     try {
-      load(null);
+      load();
     } catch (DocumentException | ConfigException de) {
       throw new RuntimeException(de);
     }

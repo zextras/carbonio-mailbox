@@ -27,7 +27,6 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata.CustomMetadataList;
 import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.cs.session.PendingModifications.Change;
-import com.zimbra.cs.session.Session;
 
 /**
  * @since Jun 13, 2004
@@ -276,7 +275,7 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
         data.unreadCount = unread;
         data.setFlags(flags);
         data.setTags(new Tag.NormalizedTags(tags));
-        data.metadata = encodeMetadata(DEFAULT_COLOR_RGB, 1, 1, extended, new SenderList(msgs));
+        data.metadata = encodeMetadata(extended, new SenderList(msgs));
         data.contentChanged(mbox);
         new DbMailItem(mbox).create(data);
 
@@ -586,7 +585,7 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
             }
             DbMailItem.setFolder(moved, target);
             for (Message msg : moved) {
-                msg.folderChanged(target, 0);
+                msg.folderChanged(target);
             }
 
             if (!indexUpdated.isEmpty()) {
@@ -643,7 +642,7 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
         mData.date = mMailbox.getOperationTimestamp();
         contentChanged();
 
-        if (!mMailbox.hasListeners(Session.Type.SOAP)) {
+        if (!mMailbox.hasSoapListeners()) {
             instantiateSenderList();
             mData.size++;
             try {
@@ -680,7 +679,7 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
 
         markItemModified(Change.SIZE | Change.SENDERS);
 
-        if (!mMailbox.hasListeners(Session.Type.SOAP)) {
+        if (!mMailbox.hasSoapListeners()) {
             // update unread counts
             if (child.isUnread()) {
                 markItemModified(Change.UNREAD);
@@ -852,8 +851,8 @@ public sealed class Conversation extends MailItem permits VirtualConversation {
         return encodeMetadata(meta, mRGBColor, mMetaVersion, mVersion, mExtendedData, encoded);
     }
 
-    static String encodeMetadata(Color color, int metaVersion, int version, CustomMetadataList extended, SenderList senders) {
-        return encodeMetadata(new Metadata(), color, metaVersion, version, extended, senders.toString()).toString();
+    static String encodeMetadata(CustomMetadataList extended, SenderList senders) {
+        return encodeMetadata(new Metadata(), MailItem.DEFAULT_COLOR_RGB, 1, 1, extended, senders.toString()).toString();
     }
 
     static Metadata encodeMetadata(Metadata meta, Color color, int metaVersion, int version, CustomMetadataList extended, String encodedSenders) {

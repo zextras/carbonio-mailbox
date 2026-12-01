@@ -809,7 +809,7 @@ public class ContactAutoComplete {
                     fid = c.getFolderId();
                     if(returnFullContactData) {
                         List<Attachment> contactAttachments = c.getAttachments();
-                        if (contactAttachments != null && contactAttachments.size() != 0) {
+                        if (contactAttachments.size() != 0) {
                             fields.put("image", c.getId() + "_" + contactAttachments.get(0).getName());
                         }
                     }

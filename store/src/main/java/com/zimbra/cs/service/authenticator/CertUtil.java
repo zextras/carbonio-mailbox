@@ -265,22 +265,16 @@ public class CertUtil {
         inStream.close();
     }
 
-    private void dumpCert(String outputFlePath) throws Exception {
-        outputCert(outputFlePath, true);
+    private void dumpCert() throws Exception {
+        outputCert(true);
     }
 
-    private void printCert(String outputFlePath) throws Exception {
-        outputCert(outputFlePath, false);
+    private void printCert() throws Exception {
+        outputCert(false);
     }
 
-    private void outputCert(String outputFlePath, boolean dump) throws Exception {
-        PrintStream outStream;
-
-        if (outputFlePath != null) {
-            outStream = new PrintStream(outputFlePath);
-        } else {
-            outStream = System.out;
-        }
+    private void outputCert(boolean dump) throws Exception {
+        PrintStream outStream = System.out;
 
         try {
             if (dump) {
@@ -290,9 +284,6 @@ public class CertUtil {
             }
         } finally {
             outStream.flush();
-            if (outputFlePath != null) {
-                outStream.close();
-            }
         }
     }
 
@@ -553,9 +544,9 @@ public class CertUtil {
             certUtil.loadCert(certFilePath);
 
             if (cl.hasOption(O_DUMP)) {
-                certUtil.dumpCert(null);
+                certUtil.dumpCert();
             } else if (cl.hasOption(O_PRINT)) {
-                certUtil.printCert((String)null);
+                certUtil.printCert();
             } else if (cl.hasOption(O_GET)) {
                 String field = cl.getOptionValue(O_GET);
                 CertField certField = ClientCertPrincipalMap.parseCertField(field);
