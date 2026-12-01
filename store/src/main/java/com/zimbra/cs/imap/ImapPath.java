@@ -28,6 +28,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.AuthProvider;
@@ -380,12 +381,12 @@ public class ImapPath implements Comparable<ImapPath> {
         throw AccountServiceException.NO_SUCH_ACCOUNT(getOwner());
       }
       String zimbraPath = asZimbraPath();
-      folder = mboxStore.getFolderByPath(getContext(), zimbraPath);
+      folder = mboxStore.getFolderStore().getFolderByPath(getContext(), zimbraPath);
       if (folder == null) {
         // If the folder is not found, it's possible that it was created
         // by a non-imap client. Issue a noOp request to get latest changes and try again.
         mboxStore.noOp();
-        folder = mboxStore.getFolderByPath(getContext(), zimbraPath);
+        folder = mboxStore.getFolderStore().getFolderByPath(getContext(), zimbraPath);
       }
       if (folder == null) {
         throw MailServiceException.NO_SUCH_FOLDER(asImapPath());
@@ -468,6 +469,7 @@ public class ImapPath implements Comparable<ImapPath> {
         ExistingParentFolderStoreAndUnmatchedPart info =
             ownerImapMailboxStore
                 .getMailboxStore()
+                .getFolderStore()
                 .getParentFolderStoreAndUnmatchedPart(getContext(), asZimbraPath());
         subpathRemote = info.unmatchedPart;
         if (info.parentFolderStore instanceof MountpointStore
@@ -507,6 +509,7 @@ public class ImapPath implements Comparable<ImapPath> {
     FolderStore fldr =
         imapMailboxStore
             .getMailboxStore()
+            .getFolderStore()
             .getFolderById(getContext(), Integer.toString(iidRemote.getId()));
     if (fldr == null) {
       return mReferent;

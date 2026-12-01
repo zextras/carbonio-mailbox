@@ -11,6 +11,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.JaxbUtil;
 import com.zimbra.soap.mail.message.CalendarGroupInfo;
@@ -65,7 +66,7 @@ class DeleteCalendarTest extends SoapTestSuite {
 
     deleteCalendar(account, calendarIdToDelete);
 
-    assertThrows(MailServiceException.NoSuchItemException.class, () -> mbox.getFolderById(null, calendarIdToDelete));
+    assertThrows(MailServiceException.NoSuchItemException.class, () -> new MailboxFolders(mbox).getFolderById(null, calendarIdToDelete));
   }
 
   @Test

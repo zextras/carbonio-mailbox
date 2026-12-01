@@ -98,6 +98,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.mailclient.imap.IDInfo;
@@ -1852,7 +1853,7 @@ public abstract class ImapHandler {
         try {
             MailboxStore mbox = path.getOwnerMailbox();
             if (mbox != null) {
-                mbox.createFolderForMsgs(getContext(), path.asResolvedPath());
+                mbox.getFolderStore().createFolderForMsgs(getContext(), path.asResolvedPath());
             } else {
                 throw AccountServiceException.NO_SUCH_ACCOUNT(path.getOwner());
             }
@@ -1912,7 +1913,7 @@ public abstract class ImapHandler {
                     throw ImapServiceException.CANNOT_DELETE_SYSTEM_FOLDER(folder.getPath());
                 }
                 if (!folder.hasSubfolders()) {
-                    mboxStore.deleteFolder(getContext(), folder.getFolderIdAsString());
+                    mboxStore.getFolderStore().deleteFolder(getContext(), folder.getFolderIdAsString());
                     // deleting the folder also unsubscribes from it...
                     credentials.unsubscribe(path);
                 } else {
@@ -1920,7 +1921,7 @@ public abstract class ImapHandler {
                     //         names and does not have the \Noselect mailbox name attribute.
                     //         In this case, all messages in that mailbox are removed, and the
                     //         name will acquire the \Noselect mailbox name attribute."
-                    mboxStore.emptyFolder(getContext(), folder.getFolderIdAsString(), false);
+                    mboxStore.getFolderStore().emptyFolder(getContext(), folder.getFolderIdAsString(), false);
                     // FIXME: add \Deleted flag to folder
                 }
             } else {
@@ -1978,7 +1979,7 @@ public abstract class ImapHandler {
                 if (pathFolder.isInboxFolder()) {
                     throw ImapServiceException.CANT_RENAME_INBOX();
                 }
-                mboxStore.renameFolder(getContext(), pathFolder, "/" + newPath.asResolvedPath());
+                mboxStore.getFolderStore().renameFolder(getContext(), pathFolder, "/" + newPath.asResolvedPath());
             } else {
                 ZimbraLog.imap.info("RENAME failed: cannot get mailbox for path: " + oldPath);
                 sendNO(tag, "RENAME failed");
@@ -2022,7 +2023,7 @@ public abstract class ImapHandler {
                 }
                 FolderStore folder = path.getFolder();
                 if (!folder.isIMAPSubscribed()) {
-                    path.getOwnerMailbox().flagFolderAsSubscribed(getContext(), folder);
+                    path.getOwnerMailbox().getFolderStore().flagFolderAsSubscribed(getContext(), folder);
                 }
             } else {
                 credentials.subscribe(path);
@@ -2055,7 +2056,7 @@ public abstract class ImapHandler {
                 try {
                     FolderStore folder = path.getFolder();
                     if (folder.isIMAPSubscribed()) {
-                        path.getOwnerMailbox().flagFolderAsUnsubscribed(getContext(), folder);
+                        path.getOwnerMailbox().getFolderStore().flagFolderAsUnsubscribed(getContext(), folder);
                     }
                 } catch (NoSuchItemException e) {
                 }
@@ -2535,7 +2536,7 @@ public abstract class ImapHandler {
                 if (owner == null) {
                     MailboxStore mbox = credentials.getMailbox();
                     boolean isMailFolders =  Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
-                    for (FolderStore folder : mbox.getUserRootSubfolderHierarchy(getContext())) {
+                    for (FolderStore folder : mbox.getFolderStore().getUserRootSubfolderHierarchy(getContext())) {
                         //  chat has item type of message.hence ignoring the chat folder by name.
                         if (isMailFolders && folder.getName().equals("Chats")) {
                                 continue;
@@ -3027,7 +3028,7 @@ public abstract class ImapHandler {
             // and update the folder appropriately, if necessary
             if (newRights != oldRights) {
                 MailboxStore mboxStore = path.getOwnerMailbox();
-                mboxStore.modifyFolderGrant(getContext(), folderStore, GrantGranteeType.fromByte(grantee.type),
+                mboxStore.getFolderStore().modifyFolderGrant(getContext(), folderStore, GrantGranteeType.fromByte(grantee.type),
                         grantee.id, ACL.rightsToString(newRights), null);
             }
         } catch (ServiceException e) {
@@ -3074,9 +3075,9 @@ public abstract class ImapHandler {
             if (mboxStore != null) {
                 FolderStore folder = path.getFolder();
                 if (!folder.getACLGrants().isEmpty()) {
-                    mboxStore.modifyFolderRevokeGrant(getContext(), folder.getFolderIdAsString(), grantee.id);
+                    mboxStore.getFolderStore().modifyFolderRevokeGrant(getContext(), folder.getFolderIdAsString(), grantee.id);
                     if (grantee.id == GuestAccount.GUID_AUTHUSER) {
-                        mboxStore.modifyFolderRevokeGrant(
+                        mboxStore.getFolderStore().modifyFolderRevokeGrant(
                                 getContext(), folder.getFolderIdAsString(), GuestAccount.GUID_PUBLIC);
                     }
                 }

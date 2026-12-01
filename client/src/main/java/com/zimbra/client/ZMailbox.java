@@ -12,7 +12,6 @@ import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.primitives.Ints;
 import com.zimbra.client.ZFolder.Color;
-import com.zimbra.client.ZFolder.Flag;
 import com.zimbra.client.ZFolder.View;
 import com.zimbra.client.ZGrant.GranteeType;
 import com.zimbra.client.ZSearchParams.Cursor;
@@ -44,11 +43,9 @@ import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.httpclient.HttpClientUtil;
 import com.zimbra.common.httpclient.InputStreamRequestHttpRetryHandler;
 import com.zimbra.common.localconfig.LC;
-import com.zimbra.common.mailbox.ExistingParentFolderStoreAndUnmatchedPart;
-import com.zimbra.common.mailbox.FolderStore;
-import com.zimbra.common.mailbox.GrantGranteeType;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
+import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
@@ -1368,6 +1365,11 @@ public class ZMailbox implements MailboxStore {
     return getAccountInfo(false).getId();
   }
 
+  @Override
+  public MailboxFolderStore getFolderStore() {
+    return new ZMailboxFolders(this);
+  }
+
   public ZMailbox setAccountId(String accountId) {
     this.accountId = accountId;
     return this;
@@ -2668,11 +2670,6 @@ public class ZMailbox implements MailboxStore {
     return mUserRoot.getSubFolderByPath(path.substring(1));
   }
 
-  @Override
-  public FolderStore getFolderByPath(OpContext octxt, String path) throws ServiceException {
-    return getFolderByPath(path);
-  }
-
   /**
    * find the folder with the specified id.
    *
@@ -2708,15 +2705,6 @@ public class ZMailbox implements MailboxStore {
       return null;
     }
 		return folder.isHierarchyPlaceholder() ? null : folder;
-  }
-
-  /**
-   * @param id - String representation of integer ID of the folder in its mailbox
-   * @return FolderStore or null
-   */
-  @Override
-  public FolderStore getFolderById(OpContext octxt, String id) throws ServiceException {
-    return getFolderById(id);
   }
 
   /**
@@ -2796,12 +2784,6 @@ public class ZMailbox implements MailboxStore {
       addSubFolders(getUserRoot(), allFolders);
     }
     return allFolders;
-  }
-
-  @Override
-  public List<FolderStore> getUserRootSubfolderHierarchy(OpContext ctxt) throws ServiceException {
-    List<FolderStore> folders = Lists.newArrayList(getAllFolders());
-    return folders;
   }
 
   private void addSubFolders(ZFolder folder, List<ZFolder> folderList) throws ServiceException {
@@ -3104,11 +3086,6 @@ public class ZMailbox implements MailboxStore {
     return newFolder != null ? newFolder : new ZFolder(newFolderEl, null, this);
   }
 
-  @Override
-  public void createFolderForMsgs(OpContext octxt, String path) throws ServiceException {
-    createFolder(null, path, View.message, Color.DEFAULTCOLOR, null, null);
-  }
-
   /**
    * create a new sub folder of the specified parent folder.
    *
@@ -3215,11 +3192,6 @@ public class ZMailbox implements MailboxStore {
     return doAction(folderAction("delete", ids));
   }
 
-  @Override
-  public void deleteFolder(OpContext octxt, String itemId) throws ServiceException {
-    deleteFolder(itemId);
-  }
-
   /**
    * hard delete all items in folder and sub folders (doesn't delete the folder itself)
    *
@@ -3242,12 +3214,6 @@ public class ZMailbox implements MailboxStore {
    */
   public ZActionResult emptyFolder(String ids, boolean subfolders) throws ServiceException {
     return doAction(folderAction("empty", ids).addAttribute(MailConstants.A_RECURSIVE, subfolders));
-  }
-
-  @Override
-  public void emptyFolder(OpContext octxt, String folderId, boolean removeSubfolders)
-      throws ServiceException {
-    emptyFolder(folderId, removeSubfolders);
   }
 
   /**
@@ -3294,12 +3260,6 @@ public class ZMailbox implements MailboxStore {
    */
   public ZActionResult renameFolder(String id, String name) throws ServiceException {
     return renameFolder(id, name, null);
-  }
-
-  @Override
-  public void renameFolder(OpContext octxt, FolderStore folder, String path)
-      throws ServiceException {
-    renameFolder(folder.getFolderIdAsString(), path);
   }
 
   /**
@@ -3412,28 +3372,6 @@ public class ZMailbox implements MailboxStore {
   }
 
   /**
-   * @param perms permission mask ("rwid")
-   * @param args extra args
-   */
-  @Override
-  public void modifyFolderGrant(
-      OpContext ctxt,
-      FolderStore folder,
-      GrantGranteeType granteeType,
-      String granteeId,
-      String perms,
-      String args)
-      throws ServiceException {
-    modifyFolderGrant(
-        folder.getFolderIdAsString(),
-        GranteeType.fromCommon(granteeType),
-        true,
-        granteeId,
-        perms,
-        args);
-  }
-
-  /**
    * revoke a grant
    *
    * @param folderId folder id to modify
@@ -3446,12 +3384,6 @@ public class ZMailbox implements MailboxStore {
     Element action = folderAction("!grant", folderId);
     action.addAttribute(MailConstants.A_ZIMBRA_ID, grantreeId);
     return doAction(action);
-  }
-
-  @Override
-  public void modifyFolderRevokeGrant(OpContext ctxt, String folderId, String granteeId)
-      throws ServiceException {
-    modifyFolderRevokeGrant(folderId, granteeId);
   }
 
   /**
@@ -4638,33 +4570,6 @@ public class ZMailbox implements MailboxStore {
     return new Pair<>(folder, unmatched);
   }
 
-  /**
-   * Given a path, resolves as much of the path as possible and returns the folder and the unmatched
-   * part.
-   *
-   * <p>For path e.g. "/foo/bar/baz/gub" where a mailbox has a Folder at "/foo/bar" but NOT one at
-   * "/foo/bar/baz" this class can encapsulate this information where: parentFolderStore is the
-   * folder at path "/foo/bar" unmatchedPart = "baz/gub".
-   *
-   * <p>If the returned folder is a mountpoint, then perhaps the remaining part is a subfolder in
-   * the remote mailbox.
-   */
-  @Override
-  public ExistingParentFolderStoreAndUnmatchedPart getParentFolderStoreAndUnmatchedPart(
-      OpContext octxt, String path) throws ServiceException {
-    if (Strings.isNullOrEmpty(path)) {
-      return new ExistingParentFolderStoreAndUnmatchedPart(getFolderById(ZFolder.ID_USER_ROOT), "");
-    }
-    try {
-      Pair<ZFolder, String> pair = getFolderByPathLongestMatch(ZFolder.ID_USER_ROOT, path);
-      if (pair != null) {
-        return new ExistingParentFolderStoreAndUnmatchedPart(pair.getFirst(), pair.getSecond());
-      }
-    } catch (ServiceException e) {
-    }
-    return new ExistingParentFolderStoreAndUnmatchedPart(getFolderById(ZFolder.ID_USER_ROOT), path);
-  }
-
   public ItemActionResponse copyItemAction(ItemIdentifier targetFolder, List<ItemIdentifier> idList)
       throws ServiceException {
     String ids = Joiner.on(',').join(idList);
@@ -4721,24 +4626,6 @@ public class ZMailbox implements MailboxStore {
       newImapUIDs.add(zmi.getImapUid());
     }
     return newImapUIDs;
-  }
-
-  @Override
-  public void flagFolderAsSubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    if (folder instanceof ZFolder zFolder && !folder.isIMAPSubscribed()) {
-			String flags = zFolder.getFlags() == null ? "" : zFolder.getFlags();
-      flags = flags + Flag.imapSubscribed.getFlagChar();
-      updateFolder(zFolder.getFolderIdAsString(), null, null, null, null, flags, null);
-    }
-  }
-
-  @Override
-  public void flagFolderAsUnsubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    if (folder instanceof ZFolder zFolder && folder.isIMAPSubscribed()) {
-			String flags =
-          zFolder.getFlags().replace(String.valueOf(Flag.imapSubscribed.getFlagChar()), "");
-      updateFolder(zFolder.getFolderIdAsString(), null, null, null, null, flags, null);
-    }
   }
 
   /**

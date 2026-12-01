@@ -44,6 +44,7 @@ import com.zimbra.cs.imap.ImapHandler.ImapExtension;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.MailboxInMaintenanceException;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
@@ -276,7 +277,7 @@ final class ImapSessionManager {
         try {
             // need mInitialRecent to be set *before* loading the folder so we can determine what's \Recent
             if (!(folder instanceof ZSharedFolder)) {
-                folder = mbox.getFolderById(octxt, folderIdAsString);
+                folder = mbox.getFolderStore().getFolderById(octxt, folderIdAsString);
                 if(folder == null) {
                     throw MailServiceException.NO_SUCH_FOLDER(path.asImapPath());
                 }
@@ -320,7 +321,7 @@ final class ImapSessionManager {
 
             // don't rely on the <code>Folder</code> object being updated in place
             if (!(folder instanceof ZSharedFolder)) {
-                folder = mbox.getFolderById(octxt, folderIdAsString);
+                folder = mbox.getFolderStore().getFolderById(octxt, folderIdAsString);
             }
             // can't set these until *after* loading the folder because UID renumbering affects them
             InitialFolderValues initial = new InitialFolderValues(folder);
@@ -721,10 +722,10 @@ final class ImapSessionManager {
             }
         }
         if (session instanceof ImapSession) {
-            fstore = mbox.getFolderById(null, session.getFolderItemIdentifier().toString());
+            fstore = mbox.getFolderStore().getFolderById(null, session.getFolderItemIdentifier().toString());
         } else {
             if (session.getAuthenticatedAccountId() == session.getTargetAccountId()) {
-                fstore = mbox.getFolderById(null, session.getFolderItemIdentifier().toString());
+                fstore = mbox.getFolderStore().getFolderById(null, session.getFolderItemIdentifier().toString());
             } else {
                 fstore = ((ZMailbox)mbox).getSharedFolderById(session.getFolderItemIdentifier().toString());
             }

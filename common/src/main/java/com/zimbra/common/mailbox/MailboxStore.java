@@ -13,10 +13,7 @@ import com.zimbra.common.service.ServiceException;
 public interface MailboxStore {
     String getAccountId() throws ServiceException;
     long getSize() throws ServiceException;
-    FolderStore getFolderByPath(OpContext octxt, String path) throws ServiceException;
-    FolderStore getFolderById(OpContext octxt, String id) throws ServiceException;
-    ExistingParentFolderStoreAndUnmatchedPart getParentFolderStoreAndUnmatchedPart(OpContext octxt, String path)
-    throws ServiceException;
+    MailboxFolderStore getFolderStore();
     /**
      * Copies the items identified in {@link idlist} to folder {@link targetFolder}
      * @param idlist - list of item ids for items to copy
@@ -25,16 +22,6 @@ public interface MailboxStore {
      */
     List<String> copyItemAction(OpContext ctxt, ItemIdentifier targetFolder, List<ItemIdentifier> idlist)
             throws ServiceException;
-    void createFolderForMsgs(OpContext octxt, String path) throws ServiceException;
-    void renameFolder(OpContext octxt, FolderStore folder, String path) throws ServiceException;
-    void deleteFolder(OpContext octxt, String itemId) throws ServiceException;
-    void emptyFolder(OpContext octxt, String folderId, boolean removeSubfolders) throws ServiceException;
-    void flagFolderAsSubscribed(OpContext ctxt, FolderStore folder) throws ServiceException;
-    void flagFolderAsUnsubscribed(OpContext ctxt, FolderStore folder) throws ServiceException;
-    List<FolderStore> getUserRootSubfolderHierarchy(OpContext ctxt) throws ServiceException;
-    void modifyFolderGrant(OpContext ctxt, FolderStore folder, GrantGranteeType granteeType, String granteeId,
-        String perms, String args) throws ServiceException;
-    void modifyFolderRevokeGrant(OpContext ctxt, String folderId, String granteeId) throws ServiceException;
     /**
      * Delete <tt>MailItem</tt>s with given ids.  If there is no <tt>MailItem</tt> for a given id, that id is ignored.
      *

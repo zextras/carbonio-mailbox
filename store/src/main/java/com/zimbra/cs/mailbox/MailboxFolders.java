@@ -7,11 +7,17 @@ package com.zimbra.cs.mailbox;
 
 import com.google.common.base.CharMatcher;
 import com.google.common.base.Strings;
+import com.google.common.collect.Lists;
 import com.google.common.primitives.Ints;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.Color;
+import com.zimbra.common.mailbox.ExistingParentFolderStoreAndUnmatchedPart;
 import com.zimbra.common.mailbox.FolderConstants;
+import com.zimbra.common.mailbox.FolderStore;
+import com.zimbra.common.mailbox.ItemIdentifier;
+import com.zimbra.common.mailbox.MailboxFolderStore;
+import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.DateUtil;
 import com.zimbra.common.util.Pair;
@@ -62,7 +68,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-public class MailboxFolders {
+public class MailboxFolders implements MailboxFolderStore {
 
   private final Mailbox mbox;
 
@@ -1264,5 +1270,133 @@ public class MailboxFolders {
     }
 
     return getMountpointById(octxt, mountpointId);
+  }
+
+  /**
+   * @param id - String representation of the ID which MUST be in this mailbox
+   * @return FolderStore or null
+   */
+  @Override
+  public FolderStore getFolderById(OpContext octxt, String id) throws ServiceException {
+    try {
+      String idString = ItemIdentifier.asSimplestString(id, mbox.getAccountId());
+      Folder fldr = getFolderById((OperationContext) octxt, Integer.parseInt(idString));
+      return fldr;
+    } catch (NumberFormatException nfe) {
+      return null;
+    }
+  }
+
+  /**
+   * Returns the folder with the specified path, delimited by slashes (<tt>/</tt>).
+   *
+   * @throws {@link NoSuchItemException} if the folder does not exist
+   */
+  @Override
+  public FolderStore getFolderByPath(OpContext octxt, String path) throws ServiceException {
+    return getFolderByPath((OperationContext) octxt, path);
+  }
+
+  /**
+   * Given a path, resolves as much of the path as possible and returns the folder and the unmatched
+   * part.
+   *
+   * <p>For path e.g. "/foo/bar/baz/gub" where a mailbox has a Folder at "/foo/bar" but NOT one at
+   * "/foo/bar/baz" this class can encapsulate this information where: parentFolderStore is the
+   * folder at path "/foo/bar" unmatchedPart = "baz/gub".
+   *
+   * <p>If the returned folder is a mountpoint, then perhaps the remaining part is a subfolder in
+   * the remote mailbox.
+   */
+  @Override
+  public ExistingParentFolderStoreAndUnmatchedPart getParentFolderStoreAndUnmatchedPart(
+      OpContext octxt, String path) throws ServiceException {
+    int baseFolderId = Mailbox.ID_FOLDER_USER_ROOT;
+    Pair<Folder, String> pair =
+        getFolderByPathLongestMatch((OperationContext) octxt, baseFolderId, path);
+    return new ExistingParentFolderStoreAndUnmatchedPart(pair.getFirst(), pair.getSecond());
+  }
+
+  @Override
+  public void flagFolderAsSubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
+    new MailboxTags(mbox).alterTag(
+        (OperationContext) ctxt,
+        ((Folder) folder).getId(),
+        MailItem.Type.FOLDER,
+        Flag.FlagInfo.SUBSCRIBED,
+        true,
+        null);
+  }
+
+  @Override
+  public void flagFolderAsUnsubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
+    new MailboxTags(mbox).alterTag(
+        (OperationContext) ctxt,
+        ((Folder) folder).getId(),
+        MailItem.Type.FOLDER,
+        Flag.FlagInfo.SUBSCRIBED,
+        false,
+        null);
+  }
+
+  @Override
+  public void renameFolder(OpContext octxt, FolderStore folder, String path)
+      throws ServiceException {
+    mbox.rename((OperationContext) octxt, ((Folder) folder).getId(), MailItem.Type.FOLDER, path);
+  }
+
+  @Override
+  public void deleteFolder(OpContext octxt, String itemId) throws ServiceException {
+    mbox.delete((OperationContext) octxt, Integer.parseInt(itemId), MailItem.Type.FOLDER);
+  }
+
+  @Override
+  public void createFolderForMsgs(OpContext octxt, String path) throws ServiceException {
+    createFolder(
+        (OperationContext) octxt,
+        path,
+        new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+  }
+
+  /**
+   * @param perms permission mask ("rwid")
+   * @param args extra args
+   */
+  @Override
+  public void modifyFolderGrant(
+      OpContext ctxt,
+      FolderStore folder,
+      com.zimbra.common.mailbox.GrantGranteeType granteeType,
+      String granteeId,
+      String perms,
+      String args)
+      throws ServiceException {
+    grantAccess(
+        (OperationContext) ctxt,
+        folder.getFolderIdInOwnerMailbox(),
+        granteeId,
+        granteeType.asByte(),
+        ACL.stringToRights(perms),
+        null);
+  }
+
+  @Override
+  public void modifyFolderRevokeGrant(OpContext ctxt, String folderId, String granteeId)
+      throws ServiceException {
+    revokeAccess((OperationContext) ctxt, Integer.parseInt(folderId), granteeId);
+  }
+
+  @Override
+  public void emptyFolder(OpContext octxt, String folderId, boolean removeSubfolders)
+      throws ServiceException {
+    emptyFolder((OperationContext) octxt, Integer.parseInt(folderId), removeSubfolders);
+  }
+
+  @Override
+  public List<FolderStore> getUserRootSubfolderHierarchy(OpContext ctxt) throws ServiceException {
+    List<Folder> fldrs =
+        getFolderById((OperationContext) ctxt, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy();
+    List<FolderStore> folderStores = Lists.newArrayList(fldrs);
+    return folderStores;
   }
 }

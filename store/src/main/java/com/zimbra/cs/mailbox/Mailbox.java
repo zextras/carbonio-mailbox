@@ -22,11 +22,10 @@ import com.zimbra.common.localconfig.DebugConfig;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mailbox.BaseItemInfo;
 import com.zimbra.common.mailbox.Color;
-import com.zimbra.common.mailbox.ExistingParentFolderStoreAndUnmatchedPart;
 import com.zimbra.common.mailbox.FolderConstants;
-import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailItemType;
+import com.zimbra.common.mailbox.MailboxFolderStore;
 import com.zimbra.common.mailbox.MailboxStore;
 import com.zimbra.common.mailbox.OpContext;
 import com.zimbra.common.mailbox.ZimbraMailItem;
@@ -686,6 +685,11 @@ public class Mailbox implements MailboxStore {
   @Override
   public String getAccountId() {
     return mData.accountId;
+  }
+
+  @Override
+  public MailboxFolderStore getFolderStore() {
+    return new MailboxFolders(this);
   }
 
   Account getAccount() throws ServiceException {
@@ -3696,51 +3700,6 @@ public class Mailbox implements MailboxStore {
     return (Folder) getItemById(id, MailItem.Type.FOLDER);
   }
 
-  /**
-   * @param id - String representation of the ID which MUST be in this mailbox
-   * @return FolderStore or null
-   */
-  @Override
-  public FolderStore getFolderById(OpContext octxt, String id) throws ServiceException {
-    try {
-      String idString = ItemIdentifier.asSimplestString(id, this.getAccountId());
-      Folder fldr = new MailboxFolders(this).getFolderById((OperationContext) octxt, Integer.parseInt(idString));
-      return fldr;
-    } catch (NumberFormatException nfe) {
-      return null;
-    }
-  }
-
-  /**
-   * Returns the folder with the specified path, delimited by slashes (<tt>/</tt>).
-   *
-   * @throws {@link NoSuchItemException} if the folder does not exist
-   */
-  @Override
-  public FolderStore getFolderByPath(OpContext octxt, String path) throws ServiceException {
-    return new MailboxFolders(this).getFolderByPath((OperationContext) octxt, path);
-  }
-
-  /**
-   * Given a path, resolves as much of the path as possible and returns the folder and the unmatched
-   * part.
-   *
-   * <p>For path e.g. "/foo/bar/baz/gub" where a mailbox has a Folder at "/foo/bar" but NOT one at
-   * "/foo/bar/baz" this class can encapsulate this information where: parentFolderStore is the
-   * folder at path "/foo/bar" unmatchedPart = "baz/gub".
-   *
-   * <p>If the returned folder is a mountpoint, then perhaps the remaining part is a subfolder in
-   * the remote mailbox.
-   */
-  @Override
-  public ExistingParentFolderStoreAndUnmatchedPart getParentFolderStoreAndUnmatchedPart(
-      OpContext octxt, String path) throws ServiceException {
-    int baseFolderId = Mailbox.ID_FOLDER_USER_ROOT;
-    Pair<Folder, String> pair =
-        new MailboxFolders(this).getFolderByPathLongestMatch((OperationContext) octxt, baseFolderId, path);
-    return new ExistingParentFolderStoreAndUnmatchedPart(pair.getFirst(), pair.getSecond());
-  }
-
   List<Folder> listAllFolders() {
     return new ArrayList<>(mFolderCache.values());
   }
@@ -4104,28 +4063,6 @@ public class Mailbox implements MailboxStore {
     } finally {
       endTransaction(success);
     }
-  }
-
-  @Override
-  public void flagFolderAsSubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    new MailboxTags(this).alterTag(
-        (OperationContext) ctxt,
-        ((Folder) folder).getId(),
-        MailItem.Type.FOLDER,
-        Flag.FlagInfo.SUBSCRIBED,
-        true,
-        null);
-  }
-
-  @Override
-  public void flagFolderAsUnsubscribed(OpContext ctxt, FolderStore folder) throws ServiceException {
-    new MailboxTags(this).alterTag(
-        (OperationContext) ctxt,
-        ((Folder) folder).getId(),
-        MailItem.Type.FOLDER,
-        Flag.FlagInfo.SUBSCRIBED,
-        false,
-        null);
   }
 
   @Override
@@ -4725,12 +4662,6 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  @Override
-  public void renameFolder(OpContext octxt, FolderStore folder, String path)
-      throws ServiceException {
-    rename((OperationContext) octxt, ((Folder) folder).getId(), MailItem.Type.FOLDER, path);
-  }
-
   /**
    * Deletes the <tt>MailItem</tt> with the given id. Does nothing if the <tt>MailItem</tt> doesn't
    * exist.
@@ -4738,11 +4669,6 @@ public class Mailbox implements MailboxStore {
   public void delete(OperationContext octxt, int itemId, MailItem.Type type)
       throws ServiceException {
     delete(octxt, new int[] {itemId}, type, null);
-  }
-
-  @Override
-  public void deleteFolder(OpContext octxt, String itemId) throws ServiceException {
-    delete((OperationContext) octxt, Integer.parseInt(itemId), MailItem.Type.FOLDER);
   }
 
   /**
@@ -4929,45 +4855,9 @@ public class Mailbox implements MailboxStore {
     }
   }
 
-  @Override
-  public void createFolderForMsgs(OpContext octxt, String path) throws ServiceException {
-    new MailboxFolders(this).createFolder(
-        (OperationContext) octxt,
-        path,
-        new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
-  }
-
   // for offline override to filter flags
   public String getItemFlagString(MailItem mi) {
     return mi.getFlagString();
-  }
-
-  /**
-   * @param perms permission mask ("rwid")
-   * @param args extra args
-   */
-  @Override
-  public void modifyFolderGrant(
-      OpContext ctxt,
-      FolderStore folder,
-      com.zimbra.common.mailbox.GrantGranteeType granteeType,
-      String granteeId,
-      String perms,
-      String args)
-      throws ServiceException {
-    new MailboxFolders(this).grantAccess(
-        (OperationContext) ctxt,
-        folder.getFolderIdInOwnerMailbox(),
-        granteeId,
-        granteeType.asByte(),
-        ACL.stringToRights(perms),
-        null);
-  }
-
-  @Override
-  public void modifyFolderRevokeGrant(OpContext ctxt, String folderId, String granteeId)
-      throws ServiceException {
-    new MailboxFolders(this).revokeAccess((OperationContext) ctxt, Integer.parseInt(folderId), granteeId);
   }
 
   public List<Folder> getCalendarsInTrash(OperationContext octxt) throws ServiceException {
@@ -4980,12 +4870,6 @@ public class Mailbox implements MailboxStore {
 
   private Folder getTrashFolder(OperationContext octxt) throws ServiceException {
     return new MailboxFolders(this).getFolderById(octxt, FolderConstants.ID_FOLDER_TRASH);
-  }
-
-  @Override
-  public void emptyFolder(OpContext octxt, String folderId, boolean removeSubfolders)
-      throws ServiceException {
-    new MailboxFolders(this).emptyFolder((OperationContext) octxt, Integer.parseInt(folderId), removeSubfolders);
   }
 
   // Coordinate other conflicting operations (such as backup) and shared delivery, delivery of a
@@ -5749,14 +5633,6 @@ public class Mailbox implements MailboxStore {
             new ItemId(targetFolder));
     CopyActionResult caResult = (CopyActionResult) op.getResult();
     return caResult.getCreatedIds();
-  }
-
-  @Override
-  public List<FolderStore> getUserRootSubfolderHierarchy(OpContext ctxt) throws ServiceException {
-    List<Folder> fldrs =
-        new MailboxFolders(this).getFolderById((OperationContext) ctxt, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy();
-    List<FolderStore> folderStores = Lists.newArrayList(fldrs);
-    return folderStores;
   }
 
   /** Acquire an in process lock relevant for this type of MailboxStore */

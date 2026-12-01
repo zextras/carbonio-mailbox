@@ -91,7 +91,7 @@ public class CalendarFolders {
   public void tryRenameCalendarGroup(OperationContext octxt, Folder group, String groupName) throws ServiceException {
     if (existsCalendarGroupByName(octxt, groupName))
       throw ServiceException.GROUP_NAME_ALREADY_EXIST(groupName);
-    mbox.renameFolder(octxt, group, groupName);
+    new MailboxFolders(mbox).renameFolder(octxt, group, groupName);
   }
 
   public Optional<Folder> getCalendarGroupById(OperationContext octxt, int id) throws ServiceException {
