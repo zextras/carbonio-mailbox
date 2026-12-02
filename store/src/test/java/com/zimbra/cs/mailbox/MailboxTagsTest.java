@@ -5,12 +5,16 @@
 package com.zimbra.cs.mailbox;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mime.ParsedMessage;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +24,7 @@ class MailboxTagsTest extends MailboxTestSuite {
   private static final String TAG_NAME = "work";
   private static final int MESSAGES_PER_WORKER = 20;
   private static final int TOGGLES_PER_MESSAGE = 21;
+  private static final int TAGS_PER_WORKER = 20;
 
   private Mailbox mailbox;
   private MailboxTags tags;
@@ -43,6 +48,32 @@ class MailboxTagsTest extends MailboxTestSuite {
     assertTagCounts(expected, tags.getTagByName(null, TAG_NAME));
     mailbox.purge(MailItem.Type.TAG);
     assertTagCounts(expected, tags.getTagByName(null, TAG_NAME));
+  }
+
+  @Test
+  void givesEachConcurrentlyCreatedTagItsOwnId() throws Exception {
+    int before = mailbox.getLastItemId();
+    Set<Integer> ids = Collections.synchronizedSet(new HashSet<>());
+
+    Concurrently.run(createTags("first", ids), createTags("second", ids));
+
+    int created = 2 * TAGS_PER_WORKER;
+    assertEquals(created, ids.size(), "distinct tag ids");
+    assertEquals(before + created, mailbox.getLastItemId());
+    mailbox.purge(MailItem.Type.TAG);
+    for (int i = 0; i < TAGS_PER_WORKER; i++) {
+      assertNotNull(tags.getTagByName(null, "first-" + i));
+      assertNotNull(tags.getTagByName(null, "second-" + i));
+    }
+  }
+
+  private Callable<Void> createTags(String prefix, Set<Integer> ids) {
+    return () -> {
+      for (int i = 0; i < TAGS_PER_WORKER; i++) {
+        ids.add(tags.createTag(null, prefix + "-" + i, (byte) 0).getId());
+      }
+      return null;
+    };
   }
 
   private Callable<Void> toggleTag(List<Integer> messageIds) {
