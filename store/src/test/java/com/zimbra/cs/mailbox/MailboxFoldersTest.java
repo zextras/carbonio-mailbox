@@ -13,11 +13,17 @@ import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.mailbox.GrantGranteeType;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mime.ParsedMessage;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MailboxFoldersTest extends MailboxTestSuite {
+
+  private static final int MESSAGES_PER_WORKER = 20;
+  private static final int TOGGLES_PER_MESSAGE = 21;
 
   private Mailbox mailbox;
   private MailboxFolders folders;
@@ -106,6 +112,56 @@ class MailboxFoldersTest extends MailboxTestSuite {
 
     assertTrue(list.stream().anyMatch(item -> item.getId() == folder.getId()));
     assertTrue(hierarchy.stream().anyMatch(item -> ((Folder) item).getId() == folder.getId()));
+  }
+
+  @Test
+  void keepsFolderCountsExactWhenSameUserMarksMessagesConcurrently() throws Exception {
+    List<Integer> first = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+    List<Integer> second = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+
+    Concurrently.run(toggleUnread(first), toggleUnread(second));
+
+    int expected = 2 * MESSAGES_PER_WORKER;
+    assertFolderCounts(expected, expected, inbox());
+    mailbox.purge(MailItem.Type.FOLDER);
+    assertFolderCounts(expected, expected, inbox());
+  }
+
+  private Callable<Void> toggleUnread(List<Integer> messageIds) {
+    MailboxTags tags = new MailboxTags(mailbox);
+    return () -> {
+      for (int round = 0; round < TOGGLES_PER_MESSAGE; round++) {
+        boolean unread = round % 2 == 0;
+        for (int messageId : messageIds) {
+          tags.alterTag(null, messageId, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, unread, null);
+        }
+      }
+      return null;
+    };
+  }
+
+  private List<Integer> addReadMessagesToInbox(int count) throws Exception {
+    List<Integer> ids = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      ParsedMessage parsedMessage =
+          new ParsedMessage(
+              ("From: sender@test.com\r\nTo: rcpt@test.com\r\nSubject: message "
+                      + System.nanoTime())
+                  .getBytes(),
+              false);
+      DeliveryOptions options = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
+      ids.add(new MailboxMail(mailbox).addMessage(null, parsedMessage, options, null).getId());
+    }
+    return ids;
+  }
+
+  private Folder inbox() throws Exception {
+    return folders.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+  }
+
+  private static void assertFolderCounts(int items, int unread, Folder folder) {
+    assertEquals(items, folder.getItemCount(), "items in folder");
+    assertEquals(unread, folder.getUnreadCount(), "unread items in folder");
   }
 
   private Folder createFolder(String name) throws Exception {

@@ -12,11 +12,6 @@ import com.zimbra.cs.mime.ParsedMessage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +23,6 @@ class MailboxTagsTest extends MailboxTestSuite {
 
   private Mailbox mailbox;
   private MailboxTags tags;
-  private ExecutorService executor;
 
   @BeforeEach
   void setUp() throws Exception {
@@ -36,12 +30,6 @@ class MailboxTagsTest extends MailboxTestSuite {
     mailbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     tags = new MailboxTags(mailbox);
     tags.createTag(null, TAG_NAME, (byte) 0);
-    executor = Executors.newFixedThreadPool(2);
-  }
-
-  @AfterEach
-  void tearDown() {
-    executor.shutdownNow();
   }
 
   @Test
@@ -49,7 +37,7 @@ class MailboxTagsTest extends MailboxTestSuite {
     List<Integer> first = addUnreadMessages(MESSAGES_PER_WORKER);
     List<Integer> second = addUnreadMessages(MESSAGES_PER_WORKER);
 
-    runConcurrently(toggleTag(first), toggleTag(second));
+    Concurrently.run(toggleTag(first), toggleTag(second));
 
     int expected = 2 * MESSAGES_PER_WORKER;
     assertTagCounts(expected, tags.getTagByName(null, TAG_NAME));
@@ -67,23 +55,6 @@ class MailboxTagsTest extends MailboxTestSuite {
       }
       return null;
     };
-  }
-
-  private void runConcurrently(Callable<Void> first, Callable<Void> second) throws Exception {
-    CountDownLatch start = new CountDownLatch(1);
-    List<Future<Void>> results = new ArrayList<>();
-    for (Callable<Void> work : List.of(first, second)) {
-      results.add(
-          executor.submit(
-              () -> {
-                start.await();
-                return work.call();
-              }));
-    }
-    start.countDown();
-    for (Future<Void> result : results) {
-      result.get();
-    }
   }
 
   private List<Integer> addUnreadMessages(int count) throws Exception {
