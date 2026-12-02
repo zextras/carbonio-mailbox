@@ -265,7 +265,7 @@ public class MailboxTags implements MailboxTagStore {
 
     boolean success = false;
     try {
-      mbox.beginTransaction("createTag", octxt, redoRecorder);
+      mbox.beginLockFreeTransaction("createTag", octxt, redoRecorder);
       if (!mbox.hasFullAccess()) {
         throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
       }

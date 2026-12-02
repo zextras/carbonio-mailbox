@@ -470,7 +470,7 @@ public final class DbMailbox {
           conn.prepareStatement(
               "UPDATE "
                   + TABLE_MAILBOX
-                  + " SET item_id_checkpoint = ?, contact_count = ?,"
+                  + " SET item_id_checkpoint = GREATEST(item_id_checkpoint, ?), contact_count = ?,"
                   + " change_checkpoint = GREATEST(change_checkpoint, ?),"
                   + "  size_checkpoint = ?, new_messages = ? WHERE id = ?");
       int pos = 1;
@@ -488,16 +488,36 @@ public final class DbMailbox {
     }
   }
 
+  public static int nextItemId(Mailbox mbox, int floor) throws ServiceException {
+    return nextCounter(mbox, "item_id_checkpoint", floor);
+  }
+
+  public static void raiseItemId(Mailbox mbox, int itemId) throws ServiceException {
+    raiseCounter(mbox, "item_id_checkpoint", itemId);
+  }
+
   public static int nextChangeId(Mailbox mbox, int floor) throws ServiceException {
+    return nextCounter(mbox, "change_checkpoint", floor);
+  }
+
+  public static void raiseChangeId(Mailbox mbox, int changeId) throws ServiceException {
+    raiseCounter(mbox, "change_checkpoint", changeId);
+  }
+
+  private static int nextCounter(Mailbox mbox, String column, int floor) throws ServiceException {
     DbConnection conn = mbox.getOperationConnection();
     try (PreparedStatement update =
             conn.prepareStatement(
                 "UPDATE "
                     + TABLE_MAILBOX
-                    + " SET change_checkpoint = GREATEST(change_checkpoint, ?) + 1 WHERE id = ?");
+                    + " SET "
+                    + column
+                    + " = GREATEST("
+                    + column
+                    + ", ?) + 1 WHERE id = ?");
         PreparedStatement select =
             conn.prepareStatement(
-                "SELECT change_checkpoint FROM " + TABLE_MAILBOX + " WHERE id = ?")) {
+                "SELECT " + column + " FROM " + TABLE_MAILBOX + " WHERE id = ?")) {
       update.setInt(1, floor);
       update.setInt(2, mbox.getId());
       update.executeUpdate();
@@ -509,22 +529,27 @@ public final class DbMailbox {
         return rs.getInt(1);
       }
     } catch (SQLException e) {
-      throw ServiceException.FAILURE("allocating change id for mailbox " + mbox.getId(), e);
+      throw ServiceException.FAILURE("allocating " + column + " for mailbox " + mbox.getId(), e);
     }
   }
 
-  public static void raiseChangeId(Mailbox mbox, int changeId) throws ServiceException {
+  private static void raiseCounter(Mailbox mbox, String column, int value)
+      throws ServiceException {
     DbConnection conn = mbox.getOperationConnection();
     try (PreparedStatement stmt =
         conn.prepareStatement(
             "UPDATE "
                 + TABLE_MAILBOX
-                + " SET change_checkpoint = GREATEST(change_checkpoint, ?) WHERE id = ?")) {
-      stmt.setInt(1, changeId);
+                + " SET "
+                + column
+                + " = GREATEST("
+                + column
+                + ", ?) WHERE id = ?")) {
+      stmt.setInt(1, value);
       stmt.setInt(2, mbox.getId());
       stmt.executeUpdate();
     } catch (SQLException e) {
-      throw ServiceException.FAILURE("raising change id for mailbox " + mbox.getId(), e);
+      throw ServiceException.FAILURE("raising " + column + " for mailbox " + mbox.getId(), e);
     }
   }
 

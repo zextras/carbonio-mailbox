@@ -947,9 +947,15 @@ public class Mailbox implements MailboxStore {
 
   // Don't make this method package-visible.  Keep it private.
   //   idFromRedo: specific ID value to use during redo execution, or ID_AUTO_INCREMENT
-  int getNextItemId(int idFromRedo) {
+  int getNextItemId(int idFromRedo) throws ServiceException {
     int lastId = getLastItemId();
-    int nextId = idFromRedo == ID_AUTO_INCREMENT ? lastId + 1 : idFromRedo;
+    int nextId;
+    if (idFromRedo == ID_AUTO_INCREMENT) {
+      nextId = DbMailbox.nextItemId(this, lastId);
+    } else {
+      DbMailbox.raiseItemId(this, idFromRedo);
+      nextId = idFromRedo;
+    }
 
     if (nextId > lastId) {
       currentChange().itemId = nextId;
@@ -958,13 +964,13 @@ public class Mailbox implements MailboxStore {
   }
 
   public interface ItemIdGetter {
-    int get();
+    int get() throws ServiceException;
   }
 
   /** Wrapper for getNextItemId method - should only be used within a transaction */
   class NextItemIdGetter implements ItemIdGetter {
     @Override
-    public int get() {
+    public int get() throws ServiceException {
       if (!currentChange().isActive()) {
         ZimbraLog.mailbox.info(
             "NextItemIdGetter used when not in transaction! %s", ZimbraLog.getStackTrace(10));
@@ -3897,8 +3903,10 @@ public class Mailbox implements MailboxStore {
       if (change.size != MailboxChange.NO_CHANGE) {
         mData.size = change.size;
       }
-      if (change.itemId != MailboxChange.NO_CHANGE) {
-        mData.lastItemId = change.itemId;
+      synchronized (mData) {
+        if (change.itemId != MailboxChange.NO_CHANGE && change.itemId > mData.lastItemId) {
+          mData.lastItemId = change.itemId;
+        }
       }
       if (change.contacts != MailboxChange.NO_CHANGE) {
         mData.contacts = change.contacts;
