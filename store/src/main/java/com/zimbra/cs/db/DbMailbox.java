@@ -533,6 +533,21 @@ public final class DbMailbox {
     }
   }
 
+  public static void lockMailboxRow(Mailbox mbox) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement("SELECT id FROM " + TABLE_MAILBOX + " WHERE id = ? FOR UPDATE")) {
+      stmt.setInt(1, mbox.getId());
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("locking row of mailbox " + mbox.getId(), e);
+    }
+  }
+
   private static void raiseCounter(Mailbox mbox, String column, int value)
       throws ServiceException {
     DbConnection conn = mbox.getOperationConnection();

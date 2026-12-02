@@ -784,7 +784,7 @@ public class MailboxFolders implements MailboxFolderStore {
       boolean subscription,
       FeedManager.SubscriptionData<?> sdata)
       throws ServiceException {
-    assert (mbox.lock.isWriteLockedByCurrentThread());
+    assert (mbox.currentChange().lockFree || mbox.lock.isWriteLockedByCurrentThread());
     // If syncing a folder with calendar items, remember the current items.  After applying the new
     // appointments/tasks, we need to remove ones that were not updated because they are apparently
     // deleted from the source feed.

@@ -1567,7 +1567,7 @@ public class Mailbox implements MailboxStore {
       recorder.setChangeId(getOperationChangeID());
     }
     if (currentChange().lockFree && write && currentChange().depth == 1) {
-      getOperationChangeID();
+      DbMailbox.lockMailboxRow(this);
     }
 
     // keep a hard reference to the item cache to avoid having it GCed during the op
@@ -3562,7 +3562,7 @@ public class Mailbox implements MailboxStore {
   }
 
   void addIndexItemToCurrentChange(IndexItemEntry item) {
-    assert (lock.isWriteLockedByCurrentThread());
+    assert (currentChange().lockFree || lock.isWriteLockedByCurrentThread());
     assert (currentChange().isActive());
     currentChange().addIndexItem(item);
   }
