@@ -12,6 +12,8 @@ import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.mailbox.GrantGranteeType;
 import com.zimbra.cs.account.Account;
+import com.zimbra.cs.datasource.DataSourceTask;
+import com.zimbra.cs.db.DbScheduledTask;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mime.ParsedMessage;
 import java.util.ArrayList;
@@ -53,6 +55,18 @@ class MailboxFoldersTest extends MailboxTestSuite {
     folders.setFolderUrl(null, folder.getId(), "https://feeds.test.com/new");
 
     assertEquals("https://feeds.test.com/new", reload(folder).getUrl());
+  }
+
+  @Test
+  void schedulesFeedSyncForSubscribedFolder() throws Exception {
+    folders.createFolder(
+        null,
+        "news",
+        Mailbox.ID_FOLDER_USER_ROOT,
+        new Folder.FolderOptions().setUrl("https://feeds.test.com/news"));
+
+    assertEquals(
+        1, DbScheduledTask.getTasks(DataSourceTask.class.getName(), mailbox.getId()).size());
   }
 
   @Test
@@ -125,6 +139,32 @@ class MailboxFoldersTest extends MailboxTestSuite {
     assertFolderCounts(expected, expected, inbox());
     mailbox.purge(MailItem.Type.FOLDER);
     assertFolderCounts(expected, expected, inbox());
+  }
+
+  @Test
+  void givesEachConcurrentWriteItsOwnChangeNumber() throws Exception {
+    List<Integer> first = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+    List<Integer> second = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+    int before = mailbox.getLastChangeID();
+
+    Concurrently.run(toggleUnread(first), toggleUnread(second));
+
+    int writes = 2 * MESSAGES_PER_WORKER * TOGGLES_PER_MESSAGE;
+    assertEquals(before + writes, mailbox.getLastChangeID());
+  }
+
+  @Test
+  void keepsFolderHighestModseqAtLastChangeWhenSameUserMarksMessagesConcurrently()
+      throws Exception {
+    List<Integer> first = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+    List<Integer> second = addReadMessagesToInbox(MESSAGES_PER_WORKER);
+
+    Concurrently.run(toggleUnread(first), toggleUnread(second));
+
+    int lastChange = mailbox.getLastChangeID();
+    assertEquals(lastChange, inbox().getImapMODSEQ());
+    mailbox.purge(MailItem.Type.FOLDER);
+    assertEquals(lastChange, inbox().getImapMODSEQ());
   }
 
   private Callable<Void> toggleUnread(List<Integer> messageIds) {

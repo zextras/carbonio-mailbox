@@ -470,7 +470,8 @@ public final class DbMailbox {
           conn.prepareStatement(
               "UPDATE "
                   + TABLE_MAILBOX
-                  + " SET item_id_checkpoint = ?, contact_count = ?, change_checkpoint = ?,"
+                  + " SET item_id_checkpoint = ?, contact_count = ?,"
+                  + " change_checkpoint = GREATEST(change_checkpoint, ?),"
                   + "  size_checkpoint = ?, new_messages = ? WHERE id = ?");
       int pos = 1;
       stmt.setInt(pos++, mbox.getLastItemId());
@@ -484,6 +485,46 @@ public final class DbMailbox {
       throw ServiceException.FAILURE("updating mailbox statistics for mailbox " + mbox.getId(), e);
     } finally {
       DbPool.closeStatement(stmt);
+    }
+  }
+
+  public static int nextChangeId(Mailbox mbox, int floor) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement update =
+            conn.prepareStatement(
+                "UPDATE "
+                    + TABLE_MAILBOX
+                    + " SET change_checkpoint = GREATEST(change_checkpoint, ?) + 1 WHERE id = ?");
+        PreparedStatement select =
+            conn.prepareStatement(
+                "SELECT change_checkpoint FROM " + TABLE_MAILBOX + " WHERE id = ?")) {
+      update.setInt(1, floor);
+      update.setInt(2, mbox.getId());
+      update.executeUpdate();
+      select.setInt(1, mbox.getId());
+      try (ResultSet rs = select.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+        return rs.getInt(1);
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("allocating change id for mailbox " + mbox.getId(), e);
+    }
+  }
+
+  public static void raiseChangeId(Mailbox mbox, int changeId) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "UPDATE "
+                + TABLE_MAILBOX
+                + " SET change_checkpoint = GREATEST(change_checkpoint, ?) WHERE id = ?")) {
+      stmt.setInt(1, changeId);
+      stmt.setInt(2, mbox.getId());
+      stmt.executeUpdate();
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("raising change id for mailbox " + mbox.getId(), e);
     }
   }
 

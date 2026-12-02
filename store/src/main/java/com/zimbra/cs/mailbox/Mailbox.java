@@ -879,8 +879,13 @@ public class Mailbox implements MailboxStore {
       throw ServiceException.FAILURE("cannot specify change ID after change is in progress", null);
     }
 
-    int lastId = getLastChangeID();
-    int nextId = (changeFromRedo == ID_AUTO_INCREMENT ? lastId + 1 : changeFromRedo);
+    int nextId;
+    if (changeFromRedo == ID_AUTO_INCREMENT) {
+      nextId = DbMailbox.nextChangeId(this, getLastChangeID());
+    } else {
+      DbMailbox.raiseChangeId(this, changeFromRedo);
+      nextId = changeFromRedo;
+    }
 
     // need to keep the current change ID regardless of whether it's a highwater mark
     currentChange().changeId = nextId;
@@ -3797,7 +3802,7 @@ public class Mailbox implements MailboxStore {
         for (Change change : currentChange().dirty.modified.values()) {
           if (change.what instanceof Folder) {
             foldersTagsDirty = true;
-            if ((change.why & (Change.UNREAD | Change.SIZE)) != 0) {
+            if ((change.why & (Change.UNREAD | Change.SIZE)) != 0 && !currentChange().lockFree) {
               ((Folder) change.what).saveFolderCounts(false);
             }
           } else if (change.what instanceof Tag) {
@@ -3898,9 +3903,11 @@ public class Mailbox implements MailboxStore {
       if (change.contacts != MailboxChange.NO_CHANGE) {
         mData.contacts = change.contacts;
       }
-      if (change.changeId != MailboxChange.NO_CHANGE && change.changeId > mData.lastChangeId) {
-        mData.lastChangeId = change.changeId;
-        mData.lastChangeDate = change.timestamp;
+      synchronized (mData) {
+        if (change.changeId != MailboxChange.NO_CHANGE && change.changeId > mData.lastChangeId) {
+          mData.lastChangeId = change.changeId;
+          mData.lastChangeDate = change.timestamp;
+        }
       }
       if (change.accessed != MailboxChange.NO_CHANGE) {
         mData.lastWriteDate = change.accessed;

@@ -383,7 +383,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
    */
   @Override
   public int getImapMODSEQ() {
-    return imapMODSEQ;
+    return Math.max(imapMODSEQ, pendingTotals().highestModseq());
   }
 
   @Override
@@ -668,7 +668,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     if (countDelta != 0 || sizeDelta != 0 || deletedDelta == 0) {
       imapRECENT = -1;
     }
-    addTotals(new DbFolderTotals.Totals(countDelta, 0, sizeDelta, deletedDelta, 0, 0));
+    addTotals(new DbFolderTotals.Totals(countDelta, 0, sizeDelta, deletedDelta, 0, 0, 0));
   }
 
   private void addTotals(DbFolderTotals.Totals delta) throws ServiceException {
@@ -678,7 +678,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
 
   private DbFolderTotals.Totals pendingTotals() {
     DbFolderTotals.Totals pending = mMailbox.pendingFolderDelta(mId);
-    return pending == null ? new DbFolderTotals.Totals(0, 0, 0, 0, 0, 0) : pending;
+    return pending == null ? new DbFolderTotals.Totals(0, 0, 0, 0, 0, 0, 0) : pending;
   }
 
   @Override
@@ -700,12 +700,13 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     totalSize = totals.totalSize();
     deletedCount = totals.deletedCount();
     deletedUnreadCount = totals.deletedUnread();
+    imapMODSEQ = Math.max(imapMODSEQ, totals.highestModseq());
     totalsVersion = totals.version();
   }
 
   DbFolderTotals.Totals currentTotals() {
     return new DbFolderTotals.Totals(
-        mData.size, mData.unreadCount, totalSize, deletedCount, deletedUnreadCount, 0);
+        mData.size, mData.unreadCount, totalSize, deletedCount, deletedUnreadCount, imapMODSEQ, 0);
   }
 
   /**
@@ -743,7 +744,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     }
     if (delta != 0 || deletedDelta != 0) {
       markItemModified(Change.UNREAD);
-      addTotals(new DbFolderTotals.Totals(0, delta, 0, 0, deletedDelta, 0));
+      addTotals(new DbFolderTotals.Totals(0, delta, 0, 0, deletedDelta, 0, 0));
     }
 
     if (delta != 0) {
@@ -766,9 +767,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   /** Sets the folder's MODSEQ change ID highwater mark to the Mailbox's current change ID. */
   void updateHighestMODSEQ() throws ServiceException {
     int modseq = mMailbox.getOperationChangeID();
-    if (trackImapStats() && imapMODSEQ < modseq) {
+    if (trackImapStats() && getImapMODSEQ() < modseq) {
       markItemModified(Change.SIZE);
-      imapMODSEQ = modseq;
+      addTotals(new DbFolderTotals.Totals(0, 0, 0, 0, 0, modseq, 0));
     }
   }
 

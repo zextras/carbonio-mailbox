@@ -364,6 +364,7 @@ public class MailboxFolders implements MailboxFolderStore {
       throws ServiceException {
     CreateFolder redoRecorder = new CreateFolder(mbox.getId(), name, parentId, fopt);
 
+    Folder folder;
     boolean success = false;
     try {
       mbox.beginTransaction("createFolder", octxt, redoRecorder);
@@ -380,7 +381,7 @@ public class MailboxFolders implements MailboxFolderStore {
         uuid = redoPlayer.getFolderUuid();
       }
 
-      Folder folder =
+      folder =
           Folder.create(
               folderId,
               uuid,
@@ -397,11 +398,11 @@ public class MailboxFolders implements MailboxFolderStore {
 
       redoRecorder.setFolderIdAndUuid(folder.getId(), folder.getUuid());
       success = true;
-      updateRssDataSource(folder);
-      return folder;
     } finally {
       mbox.endTransaction(success);
     }
+    updateRssDataSource(folder);
+    return folder;
   }
 
   /**
@@ -666,18 +667,19 @@ public class MailboxFolders implements MailboxFolderStore {
       throws ServiceException {
     SetFolderUrl redoRecorder = new SetFolderUrl(mbox.getId(), folderId, url);
 
+    Folder folder;
     boolean success = false;
     try {
       mbox.beginTransaction("setFolderUrl", octxt, redoRecorder);
 
-      Folder folder = getFolderById(folderId);
+      folder = getFolderById(folderId);
       mbox.checkItemChangeID(folder);
       folder.setUrl(url);
       success = true;
-      updateRssDataSource(folder);
     } finally {
       mbox.endTransaction(success);
     }
+    updateRssDataSource(folder);
   }
 
   public void setFolderWebOfflineSyncDays(OperationContext octxt, int folderId, int days)
