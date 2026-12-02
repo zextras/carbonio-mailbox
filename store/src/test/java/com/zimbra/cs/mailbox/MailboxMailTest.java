@@ -16,12 +16,18 @@ import com.zimbra.cs.db.DbDataSource;
 import com.zimbra.cs.db.DbDataSource.DataSourceItem;
 import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.soap.admin.type.DataSourceType;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MailboxMailTest extends MailboxTestSuite {
+
+  private static final int MESSAGES_PER_WORKER = 20;
 
   private Account account;
   private Mailbox mailbox;
@@ -98,6 +104,76 @@ class MailboxMailTest extends MailboxTestSuite {
     mail.purgeDataSourceMessage(null, message, dataSource.getId());
 
     assertTrue(mail.dataSourceMessageIsPurged(dataSource, "uid-1"));
+  }
+
+  @Test
+  void keepsMailboxAndInboxCountersExactWhenSameUserReceivesMessagesConcurrently()
+      throws Exception {
+    account.setBatchedIndexingSize(Integer.MAX_VALUE);
+    long sizeBefore = mailbox.getSize();
+    Map<Integer, Long> added = Collections.synchronizedMap(new HashMap<>());
+
+    Concurrently.run(
+        addMessages("first", "first topic", added), addMessages("second", "second topic", added));
+
+    long addedSize = added.values().stream().mapToLong(Long::longValue).sum();
+    int count = 2 * MESSAGES_PER_WORKER;
+    assertEquals(count, added.size(), "distinct message ids");
+    assertEquals(sizeBefore + addedSize, mailbox.getSize(), "mailbox size");
+    mailbox.purge(MailItem.Type.FOLDER);
+    Folder inbox = new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    assertEquals(count, inbox.getItemCount(), "items in inbox");
+    assertEquals(count, inbox.getUnreadCount(), "unread in inbox");
+    assertEquals(addedSize, inbox.getTotalSize(), "size of inbox");
+  }
+
+  @Test
+  void putsRepliesFromTwoThreadsInTheParentConversation() throws Exception {
+    account.setBatchedIndexingSize(Integer.MAX_VALUE);
+    Message parent = addMessage("<parent@test.com>", "hello", Mailbox.ID_FOLDER_INBOX);
+    Map<Integer, Long> added = Collections.synchronizedMap(new HashMap<>());
+
+    Concurrently.run(
+        addReplies("first", "parent@test.com", added),
+        addReplies("second", "parent@test.com", added));
+
+    mailbox.purge(MailItem.Type.CONVERSATION);
+    mailbox.purge(MailItem.Type.MESSAGE);
+    Set<Integer> conversations = new HashSet<>();
+    conversations.add(mail.getMessageById(null, parent.getId()).getConversationId());
+    for (int id : added.keySet()) {
+      conversations.add(mail.getMessageById(null, id).getConversationId());
+    }
+    assertEquals(1, conversations.size(), "conversations " + conversations);
+    Conversation conversation = mail.getConversationById(null, conversations.iterator().next());
+    assertEquals(2 * MESSAGES_PER_WORKER + 1, conversation.getMessageCount(), "messages in it");
+  }
+
+  private Callable<Void> addMessages(String prefix, String subject, Map<Integer, Long> added) {
+    return () -> {
+      for (int i = 0; i < MESSAGES_PER_WORKER; i++) {
+        DeliveryOptions options =
+            new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
+        Message message =
+            mail.addMessage(null, parse("<" + prefix + i + "@test.com>", subject + " " + i), options, null);
+        added.put(message.getId(), message.getSize());
+      }
+      return null;
+    };
+  }
+
+  private Callable<Void> addReplies(String prefix, String parentId, Map<Integer, Long> added) {
+    return () -> {
+      for (int i = 0; i < MESSAGES_PER_WORKER; i++) {
+        Message message =
+            addMessage(
+                "<" + prefix + i + "@test.com>\r\nIn-Reply-To: <" + parentId + ">",
+                "Re: hello",
+                Mailbox.ID_FOLDER_INBOX);
+        added.put(message.getId(), message.getSize());
+      }
+      return null;
+    };
   }
 
   private Folder createFolder(String name) throws Exception {
