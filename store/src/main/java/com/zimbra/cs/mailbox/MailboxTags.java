@@ -96,7 +96,7 @@ public class MailboxTags implements MailboxTagStore {
 
     boolean success = false;
     try {
-      mbox.beginTransaction("alterTag", octxt, redoRecorder);
+      mbox.beginLockFreeTransaction("alterTag", octxt, redoRecorder);
       mbox.setOperationTargetConstraint(tcon);
 
       alterTag(itemIds, type, finfo.toFlag(mbox), addTag);

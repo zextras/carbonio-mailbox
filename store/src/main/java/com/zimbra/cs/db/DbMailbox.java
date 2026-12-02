@@ -1077,6 +1077,7 @@ public final class DbMailbox {
    */
   public static void deleteMailbox(DbConnection conn, Mailbox mbox) throws ServiceException {
     DbTagTotals.deleteAll(conn, mbox.getAccountId());
+    DbFolderTotals.deleteAll(conn, mbox.getAccountId());
     addToDeletedAccount(conn, mbox);
 
     PreparedStatement stmt = null;

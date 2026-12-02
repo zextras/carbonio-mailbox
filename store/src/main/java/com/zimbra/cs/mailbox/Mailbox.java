@@ -35,6 +35,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.ProvisioningCache;
 import com.zimbra.cs.db.DbAppointment;
 import com.zimbra.cs.db.DbConversation;
+import com.zimbra.cs.db.DbFolderTotals;
 import com.zimbra.cs.db.DbTagTotals;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbMailbox;
@@ -217,6 +218,7 @@ public class Mailbox implements MailboxStore {
     private boolean writeChange;
     boolean lockFree;
     boolean foldersTagsCacheStale;
+    final Map<Integer, DbFolderTotals.Totals> folderDeltas = new HashMap<>();
 
     MailboxChange() {}
 
@@ -312,6 +314,7 @@ public class Mailbox implements MailboxStore {
       this.active = false;
       this.lockFree = false;
       this.foldersTagsCacheStale = false;
+      this.folderDeltas.clear();
       this.conn = null;
       this.octxt = null;
       this.tcon = null;
@@ -2241,9 +2244,11 @@ public class Mailbox implements MailboxStore {
 
       mFolderCache = new FolderCache();
       // create the folder objects and, as a side-effect, populate the new cache
+      List<Folder> loadedFolders = new ArrayList<>();
       for (Map.Entry<MailItem.UnderlyingData, DbMailItem.FolderTagCounts> entry :
           folderData.entrySet()) {
         Folder folder = (Folder) MailItem.constructItem(this, entry.getKey());
+        loadedFolders.add(folder);
         DbMailItem.FolderTagCounts fcounts = entry.getValue();
         if (fcounts != null) {
           folder.setSize(
@@ -2272,6 +2277,8 @@ public class Mailbox implements MailboxStore {
         }
       }
 
+      applyFolderTotals(loadedFolders, persist);
+
       mTagCache = new ConcurrentHashMap<>(tagData.size() * 3);
       // create the tag objects and, as a side-effect, populate the new
       // cache
@@ -2295,6 +2302,67 @@ public class Mailbox implements MailboxStore {
       mFolderCache = null;
       throw e;
     }
+  }
+
+  DbFolderTotals.Totals pendingFolderDelta(int folderId) {
+    MailboxChange change = threadChange.get();
+    if (change == null || !change.active) {
+      return null;
+    }
+    return change.folderDeltas.get(folderId);
+  }
+
+  void addPendingFolderDelta(int folderId, DbFolderTotals.Totals delta) {
+    currentChange().folderDeltas.merge(folderId, delta, DbFolderTotals.Totals::plus);
+  }
+
+  private void applyFolderTotals(List<Folder> loadedFolders, boolean recalculated)
+      throws ServiceException {
+    Map<Integer, DbFolderTotals.Totals> totals = DbFolderTotals.load(this);
+    for (Folder folder : loadedFolders) {
+      if (recalculated) {
+        DbFolderTotals.set(this, folder.getId(), folder.currentTotals());
+      } else if (!totals.containsKey(folder.getId())) {
+        DbFolderTotals.insertIfMissing(this, folder.getId(), folder.currentTotals());
+      }
+    }
+    refreshFolderTotals(loadedFolders);
+  }
+
+  private void refreshFolderTotals(Collection<Folder> folders) throws ServiceException {
+    if (folders.isEmpty()) {
+      return;
+    }
+    Map<Integer, DbFolderTotals.Totals> totals = DbFolderTotals.load(this);
+    for (Folder folder : folders) {
+      DbFolderTotals.Totals folderTotals = totals.get(folder.getId());
+      if (folderTotals != null) {
+        folder.applyTotals(folderTotals);
+      }
+    }
+  }
+
+  private <T extends MailItem> List<T> changedItems(
+      PendingLocalModifications dirty, Class<T> type) {
+    List<T> items = new ArrayList<>();
+    if (dirty == null) {
+      return items;
+    }
+    if (dirty.created != null) {
+      for (BaseItemInfo item : dirty.created.values()) {
+        if (type.isInstance(item)) {
+          items.add(type.cast(item));
+        }
+      }
+    }
+    if (dirty.modified != null) {
+      for (Change change : dirty.modified.values()) {
+        if (type.isInstance(change.what)) {
+          items.add(type.cast(change.what));
+        }
+      }
+    }
+    return items;
   }
 
   private void applyTagTotals(List<Tag> loadedTags, boolean recalculated)
@@ -3805,10 +3873,12 @@ public class Mailbox implements MailboxStore {
     Session source = change.octxt == null ? null : change.octxt.getSession();
     assert (change.lockFree || !change.hasChanges() || lock.isWriteLockedByCurrentThread());
 
+    change.folderDeltas.clear();
     try {
       refreshTagTotals(changedTags(dirty));
+      refreshFolderTotals(changedItems(dirty, Folder.class));
     } catch (ServiceException e) {
-      ZimbraLog.mailbox.warn("unable to refresh tag totals after commit", e);
+      ZimbraLog.mailbox.warn("unable to refresh totals after commit", e);
     }
 
     try {
