@@ -1512,7 +1512,7 @@ public class Mailbox implements MailboxStore {
       DbConnection conn,
       boolean write)
       throws ServiceException {
-    beginTransaction(caller, time, octxt, recorder, conn, write, false);
+    beginTransaction(caller, time, octxt, recorder, conn, write, write && LOCK_FREE_WRITES);
   }
 
   private void beginTransaction(
@@ -1565,6 +1565,9 @@ public class Mailbox implements MailboxStore {
     }
     if (recorder != null && needRedo) {
       recorder.setChangeId(getOperationChangeID());
+    }
+    if (currentChange().lockFree && write && currentChange().depth == 1) {
+      getOperationChangeID();
     }
 
     // keep a hard reference to the item cache to avoid having it GCed during the op
@@ -2203,7 +2206,18 @@ public class Mailbox implements MailboxStore {
     return FIRST_USER_ID;
   }
 
+  private final Object cacheLoadMonitor = new Object();
+
   private void loadFoldersAndTags() throws ServiceException {
+    if (mFolderCache != null && mTagCache != null && mData.contacts >= 0 && mData.size >= 0) {
+      return;
+    }
+    synchronized (cacheLoadMonitor) {
+      loadFoldersAndTagsOnce();
+    }
+  }
+
+  private void loadFoldersAndTagsOnce() throws ServiceException {
     // if the persisted mailbox sizes aren't available, we *must* recalculate
     boolean initial = mData.contacts < 0 || mData.size < 0;
     if (mFolderCache != null && mTagCache != null && !initial) {
@@ -2215,7 +2229,7 @@ public class Mailbox implements MailboxStore {
           initial, mFolderCache == null, mTagCache == null, currentChange().writeChange);
     }
     assert (currentChange().writeChange);
-    assert (lock.isWriteLockedByCurrentThread());
+    assert (currentChange().lockFree || lock.isWriteLockedByCurrentThread());
 
     ZimbraLog.cache.info("initializing folder and tag caches for mailbox %d", getId());
     try {
@@ -2339,6 +2353,8 @@ public class Mailbox implements MailboxStore {
   void addPendingFolderDelta(int folderId, DbFolderTotals.Totals delta) {
     currentChange().folderDeltas.merge(folderId, delta, DbFolderTotals.Totals::plus);
   }
+
+  static final boolean LOCK_FREE_WRITES = Boolean.getBoolean("carbonio.mailbox.lockFreeWrites");
 
   private long countersVersion = -1;
 
