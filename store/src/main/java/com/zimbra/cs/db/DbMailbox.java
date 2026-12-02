@@ -553,6 +553,58 @@ public final class DbMailbox {
     }
   }
 
+  public record Counters(long size, int contacts, int recent, long version) {}
+
+  public static void addMailboxStats(
+      Mailbox mbox, long sizeDelta, int contactsDelta, int recentDelta, boolean recentReset)
+      throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "UPDATE "
+                + TABLE_MAILBOX
+                + " SET item_id_checkpoint = GREATEST(item_id_checkpoint, ?),"
+                + " change_checkpoint = GREATEST(change_checkpoint, ?),"
+                + " size_checkpoint = GREATEST(CAST(size_checkpoint AS SIGNED) + ?, 0),"
+                + " contact_count = GREATEST(CAST(contact_count AS SIGNED) + ?, 0),"
+                + " new_messages = IF(?, 0, new_messages) + ? WHERE id = ?")) {
+      int pos = 1;
+      stmt.setInt(pos++, mbox.getLastItemId());
+      stmt.setInt(pos++, mbox.getLastChangeID());
+      stmt.setLong(pos++, sizeDelta);
+      stmt.setInt(pos++, contactsDelta);
+      stmt.setBoolean(pos++, recentReset);
+      stmt.setInt(pos++, recentDelta);
+      stmt.setInt(pos++, mbox.getId());
+      stmt.executeUpdate();
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("updating mailbox statistics for mailbox " + mbox.getId(), e);
+    }
+  }
+
+  public static Counters readCounters(Mailbox mbox) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "SELECT size_checkpoint, contact_count, new_messages, change_checkpoint FROM "
+                + TABLE_MAILBOX
+                + " WHERE id = ?")) {
+      stmt.setInt(1, mbox.getId());
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+        int contacts = rs.getInt(2);
+        if (rs.wasNull()) {
+          contacts = -1;
+        }
+        return new Counters(rs.getLong(1), contacts, rs.getInt(3), rs.getLong(4));
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("reading counters of mailbox " + mbox.getId(), e);
+    }
+  }
+
   public static void startTrackingSync(Mailbox mbox) throws ServiceException {
     setSyncCutoff(mbox, mbox.getLastChangeID());
   }

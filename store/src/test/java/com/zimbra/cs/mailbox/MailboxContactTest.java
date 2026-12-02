@@ -27,6 +27,7 @@ class MailboxContactTest extends MailboxTestSuite {
   @BeforeEach
   void setUp() throws Exception {
     Account account = createAccount().create();
+    account.setBatchedIndexingSize(Integer.MAX_VALUE);
     mailbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
     contacts = new MailboxContact(mailbox);
   }

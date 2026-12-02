@@ -219,6 +219,11 @@ public class Mailbox implements MailboxStore {
     boolean lockFree;
     boolean foldersTagsCacheStale;
     final Map<Integer, DbFolderTotals.Totals> folderDeltas = new HashMap<>();
+    long sizeDelta;
+    int contactsDelta;
+    int recentDelta;
+    boolean recentReset;
+    boolean countersWritten;
 
     MailboxChange() {}
 
@@ -315,6 +320,11 @@ public class Mailbox implements MailboxStore {
       this.lockFree = false;
       this.foldersTagsCacheStale = false;
       this.folderDeltas.clear();
+      this.sizeDelta = 0;
+      this.contactsDelta = 0;
+      this.recentDelta = 0;
+      this.recentReset = false;
+      this.countersWritten = false;
       this.conn = null;
       this.octxt = null;
       this.tcon = null;
@@ -1121,6 +1131,7 @@ public class Mailbox implements MailboxStore {
 
     currentChange().dirty.recordModified(this, Change.SIZE);
     currentChange().size = size;
+    currentChange().sizeDelta += delta;
   }
 
   public void checkSizeChangeOnAddOperation(long newTotalMailboxUsage) throws ServiceException {
@@ -1205,6 +1216,7 @@ public class Mailbox implements MailboxStore {
       beginTransaction("resetRecentMessageCount", octxt);
       if (getRecentMessageCount() != 0) {
         currentChange().recent = 0;
+        currentChange().recentReset = true;
       }
       success = true;
     } finally {
@@ -1249,6 +1261,7 @@ public class Mailbox implements MailboxStore {
     if (delta == 0) {
       return;
     }
+    currentChange().contactsDelta += delta;
     // if we go negative, that's OK! just pretend we're at 0.
     currentChange().contacts =
         Math.max(
@@ -2325,6 +2338,21 @@ public class Mailbox implements MailboxStore {
 
   void addPendingFolderDelta(int folderId, DbFolderTotals.Totals delta) {
     currentChange().folderDeltas.merge(folderId, delta, DbFolderTotals.Totals::plus);
+  }
+
+  private long countersVersion = -1;
+
+  private void refreshMailboxCounters() throws ServiceException {
+    DbMailbox.Counters counters = DbMailbox.readCounters(this);
+    synchronized (mData) {
+      if (counters.version() < countersVersion) {
+        return;
+      }
+      mData.size = counters.size();
+      mData.contacts = counters.contacts();
+      mData.recentMessages = counters.recent();
+      countersVersion = counters.version();
+    }
   }
 
   private void applyFolderTotals(List<Folder> loadedFolders, boolean recalculated)
@@ -3765,12 +3793,14 @@ public class Mailbox implements MailboxStore {
 
       if (isNewMessage) {
         currentChange().recent = mData.recentMessages + 1;
+        currentChange().recentDelta = 1;
       } else if (octxt != null && mData.recentMessages != 0) {
         Session s = octxt.getSession();
         if (s instanceof SoapSession
             || (s instanceof SoapSession.DelegateSession
                 && ((SoapSession.DelegateSession) s).getParentSession().isOfflineSoapSession())) {
           currentChange().recent = 0;
+          currentChange().recentReset = true;
         }
       }
     }
@@ -3780,7 +3810,10 @@ public class Mailbox implements MailboxStore {
       if (currentChange().recent != MailboxChange.NO_CHANGE) {
         ZimbraLog.mailbox.debug("setting recent count to %d", currentChange().recent);
       }
-      DbMailbox.updateMailboxStats(this);
+      MailboxChange change = currentChange();
+      DbMailbox.addMailboxStats(
+          this, change.sizeDelta, change.contactsDelta, change.recentDelta, change.recentReset);
+      change.countersWritten = true;
     }
 
     boolean foldersTagsDirty = false;
@@ -3900,7 +3933,13 @@ public class Mailbox implements MailboxStore {
       if (change.imap != null) {
         mData.trackImap = change.imap;
       }
-      if (change.size != MailboxChange.NO_CHANGE) {
+      if (change.countersWritten) {
+        try {
+          refreshMailboxCounters();
+        } catch (ServiceException e) {
+          ZimbraLog.mailbox.warn("unable to refresh mailbox counters after commit", e);
+        }
+      } else if (change.size != MailboxChange.NO_CHANGE) {
         mData.size = change.size;
       }
       synchronized (mData) {
@@ -3908,7 +3947,7 @@ public class Mailbox implements MailboxStore {
           mData.lastItemId = change.itemId;
         }
       }
-      if (change.contacts != MailboxChange.NO_CHANGE) {
+      if (!change.countersWritten && change.contacts != MailboxChange.NO_CHANGE) {
         mData.contacts = change.contacts;
       }
       synchronized (mData) {
@@ -3920,7 +3959,7 @@ public class Mailbox implements MailboxStore {
       if (change.accessed != MailboxChange.NO_CHANGE) {
         mData.lastWriteDate = change.accessed;
       }
-      if (change.recent != MailboxChange.NO_CHANGE) {
+      if (!change.countersWritten && change.recent != MailboxChange.NO_CHANGE) {
         mData.recentMessages = change.recent;
       }
       if (change.config != null) {
