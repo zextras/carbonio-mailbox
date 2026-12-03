@@ -1803,16 +1803,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     return getUnreadCount();
   }
 
-  /** Calendars, briefcases, etc. are not surfaced in IMAP. */
   @Override
-  public boolean isVisibleInImap(boolean displayMailFoldersOnly) {
-    switch (getDefaultView()) {
-      case APPOINTMENT:
-      case CONTACT:
-        return !displayMailFoldersOnly;
-      default:
-        return true;
-    }
+  public boolean isVisibleInImap() {
+    return getDefaultView() != MailItem.Type.APPOINTMENT && getDefaultView() != MailItem.Type.CONTACT;
   }
 
   @Override

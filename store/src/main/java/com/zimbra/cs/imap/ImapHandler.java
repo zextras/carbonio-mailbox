@@ -2346,16 +2346,12 @@ public abstract class ImapHandler {
             Map<ImapPath, ItemId> paths, Map<ImapPath, ItemId> mountPaths, boolean isMountPath) throws ServiceException {
         Collection<FolderStore> visibleFolders = imapStore.getVisibleFolders(getContext(), credentials,
                 owner, relativeTo);
-        // TODO - This probably needs to be the setting for the server for IMAP session's main mailbox
-        boolean isMailFolders =  Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
         for (FolderStore folderStore : visibleFolders) {
             if (!LC.zimbra_feature_safe_unsubscribe_folder_enabled.booleanValue() && folderStore.getFolderIdAsString().equals(Integer.toString(FolderConstants.ID_FOLDER_UNSUBSCRIBE))) {
                 continue;
             }
 
-            //bug 6418 ..filter out folders which are contacts and chat for LIST command.
-            //  chat has item type of message.  hence ignoring the chat folder by name.
-            if (isMailFolders && folderStore.getName().equals("Chats")) {
+            if (folderStore.getName().equals("Chats")) {
                 continue;
             }
             /* In remote case, list includes children of mountpoints - filter them out here and instead
@@ -2538,10 +2534,8 @@ public abstract class ImapHandler {
 
                 if (owner == null) {
                     ImapMailboxStore mboxImap = credentials.getImapMailboxStore();
-                    boolean isMailFolders =  Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
                     for (FolderStore folder : mboxImap.getFolderStore().getUserRootSubfolderHierarchy(getContext())) {
-                        //  chat has item type of message.hence ignoring the chat folder by name.
-                        if (isMailFolders && folder.getName().equals("Chats")) {
+                        if (folder.getName().equals("Chats")) {
                                 continue;
                         }
                         String fAcctId = folder.getFolderItemIdentifier().accountId;
@@ -3852,7 +3846,7 @@ public abstract class ImapHandler {
                             String folderOwner = i4folder.getFolder().getFolderItemIdentifier().accountId;
                             ItemIdentifier iid = ItemIdentifier.fromAccountIdAndItemId(
                                     (folderOwner != null) ? folderOwner : mbox.getAccountId(), i4msg.msgId);
-                            item = i4folder.getImapMailboxStore().getItemStore().getItemById(getContext(), iid, i4msg.getType().toCommon());
+                            item = i4folder.getImapMailboxStore().getItemStore().getItemById(getContext(), iid, MailItemType.MESSAGE);
                         } catch (NoSuchItemException nsie) {
                             // just in case we're out of sync, force this message back into sync
                             i4folder.markMessageExpunged(i4msg);
@@ -3923,7 +3917,7 @@ public abstract class ImapHandler {
                         String folderOwner = i4folder.getFolder().getFolderItemIdentifier().accountId;
                         ItemIdentifier iid = ItemIdentifier.fromAccountIdAndItemId(
                                 (folderOwner != null) ? folderOwner : mbox.getAccountId(), i4msg.msgId);
-                        ImapMailboxStore.get(mbox).getTagStore().flagItemAsRead(getContext(), iid, i4msg.getMailItemType());
+                        ImapMailboxStore.get(mbox).getTagStore().flagItemAsRead(getContext(), iid, MailItemType.MESSAGE);
                     }
                     ImapFolder.DirtyMessage unsolicited = i4folder.undirtyMessage(i4msg);
                     if ((attributes & FETCH_FLAGS) != 0 || unsolicited != null) {
@@ -4409,19 +4403,12 @@ public abstract class ImapHandler {
             List<Integer> copyUIDs) throws ServiceException {
         List<Integer> copyMsgUids;
         try {
-            MailItemType type = MailItemType.UNKNOWN;
             int[] mItemIds = new int[batch.size()];
             int counter  = 0;
             for (ImapMessage curMsg : batch) {
                 mItemIds[counter++] = curMsg.msgId;
-                if (counter == 1) {
-                    type = curMsg.getMailItemType();
-                } else if (curMsg.getMailItemType() != type) {
-                    type = MailItemType.UNKNOWN;
-                }
             }
-            // Can't use this across mailboxes as mItemIds is not mailbox aware
-            copyMsgUids = selectedImapMboxStore.imapCopy(getContext(), mItemIds, type, iidTarget.getId());
+            copyMsgUids = selectedImapMboxStore.imapCopy(getContext(), mItemIds, MailItemType.MESSAGE, iidTarget.getId());
         } catch (IOException e) {
             throw ServiceException.FAILURE("Caught IOException executing " + this, e);
         }

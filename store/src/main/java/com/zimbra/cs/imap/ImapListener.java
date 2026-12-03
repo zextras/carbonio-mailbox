@@ -303,7 +303,7 @@ public abstract class ImapListener extends Session {
                     ImapMessage.FLAG_SPAM | ImapMessage.FLAG_JUNKRECORDED);
                 final List<Integer> sflags = new ArrayList<>();
                 i4folder.traverse(i4msg -> {
-                  if ((i4msg.sflags & ~ImapMessage.FLAG_IS_CONTACT) != defaultFlags) {
+                  if (i4msg.sflags != defaultFlags) {
                     sflags.add(i4msg.imapUid);
                     sflags.add((int) i4msg.sflags);
                   }
@@ -459,11 +459,11 @@ public abstract class ImapListener extends Session {
             mFolder.handleTagRename(changeId, (ZimbraTag) chg.what, chg);
         } else {
             boolean isFolder = (chg.what instanceof BaseItemInfo && ((BaseItemInfo) chg.what).getMailItemType() == MailItemType.FOLDER);
-            boolean isMsgOrContact = false;
+            boolean isMessage = false;
             BaseItemInfo item = null;
             if (chg.what instanceof BaseItemInfo) {
                 item = (BaseItemInfo) chg.what;
-                isMsgOrContact = (item.getMailItemType() == MailItemType.MESSAGE || item.getMailItemType() == MailItemType.CONTACT);
+                isMessage = item.getMailItemType() == MailItemType.MESSAGE;
             }
             try {
                 if (isFolder && ((BaseFolderInfo) chg.what).getFolderIdInOwnerMailbox() == folderId.id) {
@@ -480,7 +480,7 @@ public abstract class ImapListener extends Session {
                     } else if ((chg.why & (Change.FOLDER | Change.NAME)) != 0) {
                         mFolder.handleFolderRename(changeId, folder, chg);
                     }
-                } else if (isMsgOrContact) {
+                } else if (isMessage) {
                     boolean inFolder = mIsVirtual || item.getFolderIdInMailbox() == folderId.id;
                     if (!inFolder && (chg.why & Change.FOLDER) == 0) {
                         return;

@@ -7,6 +7,7 @@ package com.zimbra.cs.imap;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.zextras.mailbox.MailboxTestSuite;
+import com.zimbra.common.mailbox.ContactConstants;
 import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.Account;
@@ -15,11 +16,15 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.SearchFolder;
+import com.zimbra.cs.mime.ParsedContact;
 import com.zimbra.cs.server.ServerThrottle;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -240,6 +245,30 @@ class ImapHandlerTest extends MailboxTestSuite {
 		ByteArrayOutputStream baos = (ByteArrayOutputStream) handler.output;
 		assertEquals("* SEARCH 2\r\nsearchtag OK SEARCH completed\r\n", baos.toString(),
 				"Output of SEARCH");
+	}
+
+	@Test
+	void searchFolderShowsOnlyMessagesWhenItAlsoMatchesContacts() throws Exception {
+		Account acct = createTestAccount();
+		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
+		TestUtil.addMessage(mbox, "Message from zimbra");
+		createContact(mbox, "contact@zimbra.com");
+		MailboxTestUtil.index(mbox);
+		SearchFolder searchFolder = new MailboxFolders(mbox).createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
+				"messagesAndContacts", "zimbra", "message,contact", "none", 0, (byte) 0);
+
+		ImapHandler handler = new MockImapHandler();
+		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
+		handler.setCredentials(creds);
+		handler.setSelectedFolder(new MockImapPath(null, searchFolder, creds), (byte) 0);
+
+		assertEquals(1, handler.getSelectedFolder().getSize());
+	}
+
+	private static void createContact(Mailbox mbox, String email) throws ServiceException {
+		new MailboxContact(mbox).createContact(null,
+				new ParsedContact(Collections.singletonMap(ContactConstants.A_email, email)),
+				Mailbox.ID_FOLDER_CONTACTS, null);
 	}
 
 	@Test

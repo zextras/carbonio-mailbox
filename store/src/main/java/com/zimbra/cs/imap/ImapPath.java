@@ -614,7 +614,7 @@ public class ImapPath implements Comparable<ImapPath> {
       return false;
     }
     FolderStore fstore = imapFolderStore.getFolderStore();
-    if (fstore.isSearchFolder() || fstore.isContactsFolder()) {
+    if (fstore.isSearchFolder()) {
       return false;
     }
     // note that getFolderRights() operates on the referent folder...
@@ -636,13 +636,11 @@ public class ImapPath implements Comparable<ImapPath> {
   }
 
   protected boolean isVisible() throws ServiceException {
-    boolean isMailFolders =
-        Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
     /**
      * "folder" CAN be null when this is called - relying on getFolder() to fill in the details
      * later e.g. in the case of ". RENAME nonExistentA nonExistentB"
      */
-    if (folder != null && !(folder.isVisibleInImap(isMailFolders))) {
+    if (folder != null && !folder.isVisibleInImap()) {
       return false;
     }
     if (mCredentials != null && mCredentials.isFolderHidden(this)) {
@@ -696,10 +694,7 @@ public class ImapPath implements Comparable<ImapPath> {
             && !getOwnerAccount().isFeatureAntispamEnabled()) {
           return false;
         }
-        boolean isMailFolders =
-            Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
-        // calendars, briefcases, etc. are not surfaced in IMAP
-        if (!(folder.isVisibleInImap(isMailFolders))) {
+        if (!folder.isVisibleInImap()) {
           return false;
         }
         // hide subfolders of trashed mountpoints
