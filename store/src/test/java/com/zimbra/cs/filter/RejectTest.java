@@ -19,6 +19,8 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -162,11 +164,11 @@ public class RejectTest extends MailboxTestSuite {
 
     // Verify MDN was sent
     List<Integer> items =
-        mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -221,11 +223,11 @@ public class RejectTest extends MailboxTestSuite {
 
     // Verify MDN was sent
     List<Integer> items =
-        mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -264,11 +266,11 @@ public class RejectTest extends MailboxTestSuite {
 
     // Verify MDN was sent
     List<Integer> items =
-        mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertNotNull(items, "MDN should have been sent");
     assertEquals(1, items.size(), "Should have one MDN message");
 
-    Message mdnMsg = mbox2.getMessageById(null, items.get(0));
+    Message mdnMsg = new MailboxMail(mbox2).getMessageById(null, items.get(0));
     String ctStr = mdnMsg.getMimeMessage().getContentType().toLowerCase();
     boolean isReport = ctStr.startsWith("multipart/report;");
     boolean isMdn = ctStr.contains("report-type=disposition-notification");
@@ -308,16 +310,16 @@ public class RejectTest extends MailboxTestSuite {
 
     // Verify no MDN was sent
     List<Integer> items =
-        mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertTrue(items == null || items.isEmpty(), "No MDN should have been sent");
 
     // Verify message was delivered to recipient
     List<Integer> recipientItems =
-        mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertNotNull(recipientItems, "Message should be in recipient's inbox");
     assertEquals(1, recipientItems.size(), "Should have one message in inbox");
 
-    Message msg = mbox1.getMessageById(null, recipientItems.get(0));
+    Message msg = new MailboxMail(mbox1).getMessageById(null, recipientItems.get(0));
     assertEquals("example", msg.getSubject(), "Subject should match");
   }
 
@@ -353,16 +355,16 @@ public class RejectTest extends MailboxTestSuite {
 
     // Verify message was delivered
     List<Integer> items =
-        mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertNotNull(items, "Message should be in inbox");
     assertEquals(1, items.size(), "Should have one message in inbox");
 
-    Message msg = mbox1.getMessageById(null, items.get(0));
+    Message msg = new MailboxMail(mbox1).getMessageById(null, items.get(0));
     assertEquals("example", msg.getSubject(), "Subject should match");
 
     // Verify no MDN was sent
     List<Integer> mdnItems =
-        mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+        new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
     assertTrue(mdnItems == null || mdnItems.isEmpty(), "No MDN should have been sent");
   }
 }

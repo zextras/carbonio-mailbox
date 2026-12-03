@@ -15,6 +15,7 @@ import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -53,11 +54,11 @@ public final class ContactQueryTest extends MailboxTestSuite {
 		fields.put(ContactConstants.A_firstName, "Michael");
 		fields.put(ContactConstants.A_lastName, "Smith");
 		fields.put(ContactConstants.A_email, "michael.smith@zimbra.com");
-		mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+		new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 		fields.put(ContactConstants.A_firstName, "Jonathan");
 		fields.put(ContactConstants.A_lastName, "Smith");
 		fields.put(ContactConstants.A_email, "jonathan.smith@zimbra.com");
-		Contact contact = mbox.createContact(null, new ParsedContact(fields),
+		Contact contact = new MailboxContact(mbox).createContact(null, new ParsedContact(fields),
 				Mailbox.ID_FOLDER_CONTACTS, null);
 		ZimbraQueryResults results = mbox.index.search(new OperationContext(mbox),
 				"contact:\"Jon Smith\"",
@@ -75,7 +76,7 @@ public final class ContactQueryTest extends MailboxTestSuite {
 		fields.put(ContactConstants.A_firstName, "First*");
 		fields.put(ContactConstants.A_lastName, "Las*t");
 		fields.put(ContactConstants.A_email, "first.last@zimbra.com");
-		Contact contact = mbox.createContact(null, new ParsedContact(fields),
+		Contact contact = new MailboxContact(mbox).createContact(null, new ParsedContact(fields),
 				Mailbox.ID_FOLDER_CONTACTS, null);
 
 		ZimbraQueryResults results = mbox.index.search(new OperationContext(mbox), "contact:\"First\"",

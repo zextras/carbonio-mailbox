@@ -14,6 +14,7 @@ import com.zimbra.common.soap.SoapFaultException;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.acl.FolderACL;
@@ -40,7 +41,7 @@ public class GetEffectiveFolderPerms extends MailDocumentHandler {
         else
             mbox = MailboxManager.getInstance().getMailboxByAccountId(ownerAcctId);
         
-        Folder folder = mbox.getFolderById(null, folderId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(null, folderId);
         
         // return the effective permissions - authed user dependent
         Short perms = FolderACL.getEffectivePermissionsLocal(octxt, mbox, folder);

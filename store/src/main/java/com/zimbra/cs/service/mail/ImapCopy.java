@@ -14,6 +14,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.IMAPCopyRequest;
@@ -39,7 +40,7 @@ public class ImapCopy extends MailDocumentHandler {
         }
         String typeString = req.getType();
         List<MailItem> items =
-                mbox.imapCopy(octxt, Ints.toArray(itemIds), MailItem.Type.valueOf(typeString), req.getFolder());
+                new MailboxImap(mbox).imapCopy(octxt, Ints.toArray(itemIds), MailItem.Type.valueOf(typeString), req.getFolder());
         IMAPCopyResponse resp = new IMAPCopyResponse();
         for(MailItem item : items) {
             resp.addItem(new IMAPItemInfo(item.getId(), item.getImapUid()));

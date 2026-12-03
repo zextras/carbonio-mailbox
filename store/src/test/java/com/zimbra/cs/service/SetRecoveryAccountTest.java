@@ -16,6 +16,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.service.mail.DirectInsertionMailboxManager;
@@ -89,7 +90,7 @@ public class SetRecoveryAccountTest extends MailboxTestSuite {
 				refreshedAccount.getAttrs().get(Provisioning.A_zimbraPrefPasswordRecoveryAddressStatus));
 
 		// Verify that recovery email address received the verification email
-		Message msg = (Message) recoveryMailbox.getItemList(null, MailItem.Type.MESSAGE).get(0);
+		Message msg = (Message) new MailboxItems(recoveryMailbox).getItemList(null, MailItem.Type.MESSAGE).get(0);
 		assertEquals(
 				"Request for recovery email address verification by " + testAccount4797.getName(),
 				msg.getSubject());

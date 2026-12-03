@@ -11,8 +11,10 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -45,7 +47,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 
 	private static Folder getFirstCalendar(Account user) throws ServiceException {
     final Mailbox mailbox = mailboxManager.getMailboxByAccount(user);
-    final List<Folder> calendarFolders = mailbox.getCalendarFolders(null, SortBy.DATE_DESC);
+    final List<Folder> calendarFolders = new CalendarFolders(mailbox).getCalendarFolders(null, SortBy.DATE_DESC);
     return calendarFolders.get(0);
   }
 
@@ -146,13 +148,13 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 	}
 
 	private static List<Appointment> getCalendarAppointments(Account userB) throws ServiceException {
-		return mailboxManager.getMailboxByAccount(userB)
+		return new MailboxCalendar(mailboxManager.getMailboxByAccount(userB))
 				.getCalendarItems(null, getFirstCalendar(userB).getFolderId());
 	}
 
 	private static Appointment getCalendarItemById(Account account,
 			CreateAppointmentResponse appointmentResponse) throws ServiceException {
-		return mailboxManager.getMailboxByAccount(account)
+		return new MailboxCalendar(mailboxManager.getMailboxByAccount(account))
 				.getCalendarItemById(null, Integer.parseInt(appointmentResponse.getCalItemId()));
 	}
 
@@ -162,7 +164,7 @@ class ForwardAppointmentAPITest extends SoapTestSuite {
 		final CreateAppointmentResponse appointmentResponse = createAppointment(organizer, invitation);
 		final Invite invite = getCalendarItemById(organizer, appointmentResponse).getInvite(0);
 		for(Account attendee: attendees) {
-			mailboxManager.getMailboxByAccount(attendee)
+			new MailboxCalendar(mailboxManager.getMailboxByAccount(attendee))
 					.addInvite(null, invite, getFirstCalendar(attendee).getFolderId());
 		}
 		return appointmentResponse;

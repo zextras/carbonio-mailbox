@@ -18,6 +18,7 @@ import com.zimbra.cs.ldap.ZLdapFilterFactory;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 
@@ -47,7 +48,7 @@ public class ExternalAccountManagerTask extends TimerTask {
                             "Mailbox for external virtual account %s is unexpectedly null", account.getId());
                     continue;
                 }
-                List<Folder> folders = mbox.getFolderList(null, SortBy.NONE);
+                List<Folder> folders = new MailboxFolders(mbox).getFolderList(null, SortBy.NONE);
                 List<Mountpoint> mountpoints = new LinkedList<>();
                 for (Folder folder : folders) {
                     if (folder instanceof Mountpoint) {

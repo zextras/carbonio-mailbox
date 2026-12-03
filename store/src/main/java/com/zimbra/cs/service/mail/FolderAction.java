@@ -36,6 +36,11 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxSync;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -130,19 +135,19 @@ public class FolderAction extends ItemAction {
         if (operation.equals(OP_EMPTY)) {
             handleFolderEmptyOperation(action, mbox, octxt, iid);
         } else if (operation.equals(OP_REFRESH)) {
-            mbox.synchronizeFolder(octxt, iid.getId());
+            new MailboxFolders(mbox).synchronizeFolder(octxt, iid.getId());
         } else if (operation.equals(OP_IMPORT)) {
             String url = action.getAttribute(MailConstants.A_URL);
-            mbox.importFeed(octxt, iid.getId(), url, false);
+            new MailboxFolders(mbox).importFeed(octxt, iid.getId(), url, false);
         } else if (operation.equals(OP_FREEBUSY)) {
             boolean fb = action.getAttributeBool(MailConstants.A_EXCLUDE_FREEBUSY, false);
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
             FreeBusyProvider.mailboxChanged(zsc.getRequestedAccountId());
         } else if (operation.equals(OP_CHECK) || operation.equals(OP_UNCHECK)) {
             boolean check = operation.equals(OP_CHECK);
-            Folder folder = mbox.getFolderById(octxt, iid.getId());
+            Folder folder = new MailboxFolders(mbox).getFolderById(octxt, iid.getId());
             boolean wasChecked = folder.isTagged(Flag.FlagInfo.CHECKED);
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.CHECKED, check, null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.CHECKED, check, null);
             if (wasChecked == check) {
                 // No-op on the server: the caller's UI cache may be stale (e.g. an earlier
                 // toggle by the folder's owner was filtered out for them via delegation). Queue
@@ -152,17 +157,17 @@ public class FolderAction extends ItemAction {
             }
         } else if (operation.equals(OP_SET_URL)) {
             String url = action.getAttribute(MailConstants.A_URL, "");
-            mbox.setFolderUrl(octxt, iid.getId(), url);
+            new MailboxFolders(mbox).setFolderUrl(octxt, iid.getId(), url);
             if (!url.equals("")) {
-                mbox.synchronizeFolder(octxt, iid.getId());
+                new MailboxFolders(mbox).synchronizeFolder(octxt, iid.getId());
             }
             if (action.getAttribute(MailConstants.A_EXCLUDE_FREEBUSY, null) != null) {
                 boolean fb = action.getAttributeBool(MailConstants.A_EXCLUDE_FREEBUSY, false);
-                mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
+                new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.EXCLUDE_FREEBUSY, fb, null);
             }
         } else if (operation.equals(OP_REVOKE)) {
             String zid = action.getAttribute(MailConstants.A_ZIMBRA_ID);
-            mbox.revokeAccess(octxt, iid.getId(), zid);
+            new MailboxFolders(mbox).revokeAccess(octxt, iid.getId(), zid);
         } else if (operation.equals(OP_GRANT)) {
             Element grant = action.getElement(MailConstants.E_GRANT);
             short rights = ACL.stringToRights(grant.getAttribute(MailConstants.A_RIGHTS));
@@ -177,7 +182,7 @@ public class FolderAction extends ItemAction {
                 zid = GuestAccount.GUID_PUBLIC;
                 expiry = validateGrantExpiry(grant.getAttribute(MailConstants.A_EXPIRY, null),
                         AccountUtil.getMaxPublicShareLifetime(
-                            Provisioning.getInstance().getAccountByMailbox(mbox), mbox.getFolderById(octxt, iid.getId()).getDefaultView()));
+                            Provisioning.getInstance().getAccountByMailbox(mbox), new MailboxFolders(mbox).getFolderById(octxt, iid.getId()).getDefaultView()));
             } else if (gtype == ACL.GRANTEE_GUEST) {
                 zid = grant.getAttribute(MailConstants.A_DISPLAY);
                 if (zid == null || zid.indexOf('@') < 0)
@@ -236,7 +241,7 @@ public class FolderAction extends ItemAction {
                 }
             }
 
-            ACL.Grant g =  mbox.grantAccess(octxt, iid.getId(), zid, gtype, rights, secret, expiry);
+            ACL.Grant g =  new MailboxFolders(mbox).grantAccess(octxt, iid.getId(), zid, gtype, rights, secret, expiry);
 
             // kinda hacky -- return the zimbra id and name of the grantee in the response
             result.addAttribute(MailConstants.A_ZIMBRA_ID, zid);
@@ -267,35 +272,35 @@ public class FolderAction extends ItemAction {
             ACL acl = null;
             if (eAcl != null) {
                 acl = parseACL(eAcl,
-                        view == null ? mbox.getFolderById(octxt, iid.getId()).getDefaultView() : MailItem.Type.of(view),
+                        view == null ? new MailboxFolders(mbox).getFolderById(octxt, iid.getId()).getDefaultView() : MailItem.Type.of(view),
                     Provisioning.getInstance().getAccountByMailbox(mbox));
             }
             if (color >= 0) {
-                mbox.setColor(octxt, iid.getId(), MailItem.Type.FOLDER, color);
+                new MailboxItems(mbox).setColor(octxt, iid.getId(), MailItem.Type.FOLDER, color);
             }
             if (acl != null) {
-                mbox.setPermissions(octxt, iid.getId(), acl);
+                new MailboxFolders(mbox).setPermissions(octxt, iid.getId(), acl);
             }
             if (flags != null) {
-                mbox.setTags(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.toBitmask(flags), null, null);
+                new MailboxTags(mbox).setTags(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.toBitmask(flags), null, null);
             }
             if (view != null) {
-                mbox.setFolderDefaultView(octxt, iid.getId(), MailItem.Type.of(view));
+                new MailboxFolders(mbox).setFolderDefaultView(octxt, iid.getId(), MailItem.Type.of(view));
             }
             if (newName != null) {
-                mbox.rename(octxt, iid.getId(), MailItem.Type.FOLDER, newName, iidFolder.getId());
+                new MailboxItems(mbox).rename(octxt, iid.getId(), MailItem.Type.FOLDER, newName, iidFolder.getId());
             } else if (iidFolder.getId() > 0) {
-                mbox.move(octxt, iid.getId(), MailItem.Type.FOLDER, iidFolder.getId(), null);
+                new MailboxItems(mbox).move(octxt, iid.getId(), MailItem.Type.FOLDER, iidFolder.getId(), null);
             }
         } else if (operation.equals(OP_SYNCON) || operation.equals(OP_SYNCOFF)) {
-            mbox.alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, operation.equals(OP_SYNCON), null);
+            new MailboxTags(mbox).alterTag(octxt, iid.getId(), MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, operation.equals(OP_SYNCON), null);
         } else if (operation.equals(OP_RETENTIONPOLICY)) {
-            mbox.setRetentionPolicy(octxt, iid.getId(), MailItem.Type.FOLDER,
+            new MailboxFolders(mbox).setRetentionPolicy(octxt, iid.getId(), MailItem.Type.FOLDER,
                 new RetentionPolicy(action.getElement(MailConstants.E_RETENTION_POLICY)));
         } else if (operation.equals(OP_DISABLE_ACTIVESYNC) || operation.equals(OP_ENABLE_ACTIVESYNC)) {
-            mbox.setActiveSyncDisabled(octxt, iid.getId(), operation.equals(OP_DISABLE_ACTIVESYNC));
+            new MailboxSync(mbox).setActiveSyncDisabled(octxt, iid.getId(), operation.equals(OP_DISABLE_ACTIVESYNC));
         } else if (operation.equals(OP_WEBOFFLINESYNCDAYS)) {
-            mbox.setFolderWebOfflineSyncDays(octxt, iid.getId(),
+            new MailboxFolders(mbox).setFolderWebOfflineSyncDays(octxt, iid.getId(),
                     action.getAttributeInt(MailConstants.A_NUM_DAYS));
         } else {
             throw ServiceException.INVALID_REQUEST("unknown operation: " + operation, null);
@@ -324,9 +329,9 @@ public class FolderAction extends ItemAction {
             try {
                 FolderActionEmptyOpTypes matchType = FolderActionEmptyOpTypes.valueOf(typeStr.toUpperCase());
                 if (FolderActionEmptyOpTypes.contains(typeStr)) {
-                    mbox.emptyFolder(octxt, iid.getId(), recursive, matchType);
+                    new MailboxFolders(mbox).emptyFolder(octxt, iid.getId(), recursive, matchType);
                     if (iid.getId() == Mailbox.ID_FOLDER_TRASH && matchType == FolderActionEmptyOpTypes.EMAILS) {
-                        mbox.purgeImapDeleted(octxt);
+                        new MailboxImap(mbox).purgeImapDeleted(octxt);
                     }
                 }
             } catch (IllegalArgumentException e) {
@@ -335,9 +340,9 @@ public class FolderAction extends ItemAction {
                         + FolderActionEmptyOpTypes.valueToString(), null);
             }
         } else {
-            mbox.emptyFolder(octxt, iid.getId(), recursive);
+            new MailboxFolders(mbox).emptyFolder(octxt, iid.getId(), recursive);
             if (iid.getId() == Mailbox.ID_FOLDER_TRASH) {
-                mbox.purgeImapDeleted(octxt);
+                new MailboxImap(mbox).purgeImapDeleted(octxt);
             }
         }
     }
@@ -469,7 +474,7 @@ public class FolderAction extends ItemAction {
 
         // the grantee indeed does not exist, revoke all grants granted to the grantee
         // in this folder and all subfolders
-        FolderNode rootNode = mbox.getFolderTree(octxt, iid, true);
+        FolderNode rootNode = new MailboxFolders(mbox).getFolderTree(octxt, iid, true);
         revokeOrphanGrants(octxt, mbox, rootNode, granteeId, gtype);
     }
 
@@ -494,7 +499,7 @@ public class FolderAction extends ItemAction {
                 if (acl != null) {
                     for (ACL.Grant grant : acl.getGrants()) {
                         if (granteeId.equals(grant.getGranteeId()) && gtype == grant.getGranteeType()) {
-                            mbox.revokeAccess(octxt, node.mFolder.getId(), granteeId);
+                            new MailboxFolders(mbox).revokeAccess(octxt, node.mFolder.getId(), granteeId);
                             // break out of the loop since there can be only one grant for the same grantee on a folder
                             break;
                         }

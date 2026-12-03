@@ -11,8 +11,10 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.JaxbUtil;
 import com.zimbra.soap.mail.message.CalendarGroupInfo;
@@ -58,7 +60,7 @@ class EmptyCalendarTrashTest extends SoapTestSuite {
         var soapResponse = getSoapClient().executeSoap(account, new EmptyCalendarTrashRequest());
 
         assertEquals(HttpStatus.SC_OK, soapResponse.statusCode());
-        assertTrue(mbox.getCalendarsInTrash(null).isEmpty());
+        assertTrue(new CalendarFolders(mbox).getCalendarsInTrash(null).isEmpty());
     }
 
 
@@ -71,7 +73,7 @@ class EmptyCalendarTrashTest extends SoapTestSuite {
         var soapResponse = getSoapClient().executeSoap(account, new EmptyCalendarTrashRequest());
 
         assertEquals(HttpStatus.SC_OK, soapResponse.statusCode());
-        assertDoesNotThrow(() -> mbox.getFolderById(null, contactId));
+        assertDoesNotThrow(() -> new MailboxFolders(mbox).getFolderById(null, contactId));
     }
 
     @Test

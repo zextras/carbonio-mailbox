@@ -8,6 +8,7 @@ package com.zimbra.cs.redolog.op;
 import java.io.IOException;
 
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -49,6 +50,6 @@ public class SnoozeCalendarItemAlarm extends RedoableOp {
     @Override public void redo() throws Exception {
         int mboxId = getMailboxId();
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(mboxId);
-        mailbox.snoozeCalendarItemAlarm(getOperationContext(), id, snoozeUntil);
+        new MailboxCalendar(mailbox).snoozeCalendarItemAlarm(getOperationContext(), id, snoozeUntil);
     }
 }

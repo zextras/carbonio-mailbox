@@ -6,6 +6,8 @@
 package com.zimbra.cs.service.mail;
 
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mime.MimeProcessorUtil;
 import com.zimbra.cs.service.mail.message.parser.InviteParser;
@@ -102,7 +104,7 @@ public class CreateCalendarItemException extends CalendarRequest {
         Element response = getResponseElement(zsc);
         mbox.lock.lock();
         try {
-            Appointment calItem = mbox.getCalendarItemById(octxt, iid.getId());
+            Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
             if (calItem == null)
                 throw MailServiceException.NO_SUCH_CALITEM(iid.getId(), " for CreateCalendarItemExceptionRequest(" + iid + "," + compNum + ")");
 
@@ -111,7 +113,7 @@ public class CreateCalendarItemException extends CalendarRequest {
                 throw ServiceException.INVALID_REQUEST("cannot modify a calendar item under trash", null);
             if (!isInterMboxMove && iidFolder != null) {
                 if (iidFolder.getId() != calItem.getFolderId()) {
-                    Folder destFolder = mbox.getFolderById(octxt, iidFolder.getId());
+                    Folder destFolder = new MailboxFolders(mbox).getFolderById(octxt, iidFolder.getId());
                     if (destFolder.inTrash())
                         throw ServiceException.INVALID_REQUEST("cannot combine with a move to trash", null);
                 }
@@ -204,7 +206,7 @@ public class CreateCalendarItemException extends CalendarRequest {
 
         // Inter-mailbox move if necessary.
         if (isInterMboxMove) {
-            Appointment calItem = mbox.getCalendarItemById(octxt, iid.getId());
+            Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
             List<Integer> ids = new ArrayList<>(1);
             ids.add(calItem.getId());
             ItemActionHelper.MOVE(octxt, mbox, zsc.getResponseProtocol(), ids, calItem.getType(), null, iidFolder);

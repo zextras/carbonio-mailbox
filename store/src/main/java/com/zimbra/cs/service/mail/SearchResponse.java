@@ -27,6 +27,8 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.ContactMemberOfMap;
 import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.Flag;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.mail.CalendarItemInstanceEncoder.EncodeCalendarItemResult;
@@ -193,7 +195,7 @@ final class SearchResponse {
         }
       } else {
         for (Message msg :
-            conv.getMailbox()
+            new MailboxMail(conv.getMailbox())
                 .getMessagesByConversation(
                     octxt,
                     conv.getId(),
@@ -236,7 +238,7 @@ final class SearchResponse {
     if (expandMsg && msg.isUnread() && params.getMarkRead()) {
       // Mark the message as READ
       try {
-        msg.getMailbox()
+        new MailboxTags(msg.getMailbox())
             .alterTag(octxt, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, false, null);
       } catch (ServiceException e) {
         if (e.getCode().equals(ServiceException.PERM_DENIED)) {

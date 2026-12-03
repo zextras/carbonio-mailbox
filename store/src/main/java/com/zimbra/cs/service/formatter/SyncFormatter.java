@@ -31,6 +31,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -228,7 +229,7 @@ public class SyncFormatter extends Formatter {
             Mailbox mbox = folder.getMailbox();
             ParsedMessage pm = new ParsedMessage(body, mbox.attachmentsIndexingEnabled());
             DeliveryOptions dopt = new DeliveryOptions().setFolderId(folder).setNoICal(true);
-            mbox.addMessage(context.opContext, pm, dopt, null);
+            new MailboxMail(mbox).addMessage(context.opContext, pm, dopt, null);
         } catch (ServiceException e) {
             throw new UserServletException(HttpServletResponse.SC_BAD_REQUEST, "error parsing message");
         }

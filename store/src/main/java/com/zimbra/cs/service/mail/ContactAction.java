@@ -25,6 +25,7 @@ import com.zimbra.cs.mailbox.Contact.Attachment;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.mime.ParsedContact;
@@ -93,7 +94,7 @@ public class ContactAction extends ItemAction {
                 Color color = getColor(action);
                 ParsedContact pc = null;
                 if (!action.listElements(MailConstants.E_ATTRIBUTE).isEmpty()) {
-                    Contact cn = local.size() == 1 ? mbox.getContactById(octxt, local.get(0)) : null;
+                    Contact cn = local.size() == 1 ? new MailboxContact(mbox).getContactById(octxt, local.get(0)) : null;
                     Pair<Map<String,Object>, List<Attachment>> cdata = CreateContact.parseContact(action, zsc, octxt, cn);
                     pc = new ParsedContact(cdata.getFirst(), cdata.getSecond());
                 }

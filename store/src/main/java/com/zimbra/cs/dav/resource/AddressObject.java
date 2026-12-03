@@ -43,6 +43,8 @@ import com.zimbra.cs.mailbox.ContactGroup.Member;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.VCardParamsAndValue;
 import com.zimbra.cs.service.FileUploadServlet;
@@ -282,7 +284,7 @@ public class AddressObject extends MailItemResource {
                 Mailbox mailbox = ctxt.getTargetMailbox();
                 AddressObject ao = getAddressObjectByUID(ctxt, uid,
                     Provisioning.getInstance().getAccountByMailbox(mailbox),
-                            ctxt.getTargetMailbox().getFolderById(ctxt.getOperationContext(), where.mId), baseName);
+                            new MailboxFolders(ctxt.getTargetMailbox()).getFolderById(ctxt.getOperationContext(), where.mId), baseName);
                 if (ao != null) {
                     if (!allowUpdate) {
                         throw new DavException.CardDavUidConflict(
@@ -305,7 +307,7 @@ public class AddressObject extends MailItemResource {
             if (res == null) {
                 // Convert Apple contact group to Zimbra contact group.
                 constructContactGroupFromAppleXProps(ctxt, ownerAccount, vcard, null, where.getId());
-                c = mbox.createContact(ctxt.getOperationContext(), vcard.asParsedContact(), where.mId, null);
+                c = new MailboxContact(mbox).createContact(ctxt.getOperationContext(), vcard.asParsedContact(), where.mId, null);
                 res = new AddressObject(ctxt, c);
                 res.mNewlyCreated = true;
             } else {
@@ -327,7 +329,7 @@ public class AddressObject extends MailItemResource {
                 constructContactGroupFromAppleXProps(
                         ctxt, ownerAccount, vcard, (Contact) mir.getMailItem(ctxt), where.getId());
                 vcard.merge((Contact) mir.getMailItem(ctxt));
-                mbox.modifyContact(ctxt.getOperationContext(), mir.getId(), vcard.asParsedContact());
+                new MailboxContact(mbox).modifyContact(ctxt.getOperationContext(), mir.getId(), vcard.asParsedContact());
                 res = UrlNamespace.getResourceAt(ctxt, ctxt.getUser(), path);
             }
         } catch (ServiceException e) {
@@ -393,7 +395,7 @@ public class AddressObject extends MailItemResource {
             }
         }
         if (id > 0) {
-            item = mbox.getContactById(ctxt.getOperationContext(), Integer.parseInt(uid.substring(index+1)));
+            item = new MailboxContact(mbox).getContactById(ctxt.getOperationContext(), Integer.parseInt(uid.substring(index+1)));
         } else {
             StringBuilder query = new StringBuilder();
             query.append("#").append(ContactConstants.A_vCardUID).append(":");

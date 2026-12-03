@@ -39,6 +39,9 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -212,7 +215,7 @@ public class SendMsg extends MailDocumentHandler {
           if (attachId != null) {
             mm = parseUploadedMessage(zsc, attachId, mimeData, needCalendarSentByFixup);
           } else if (iidDraft != null && sendFromDraft) {
-            Message msg = mbox.getMessageById(octxt, iidDraft.getId());
+            Message msg = new MailboxMail(mbox).getMessageById(octxt, iidDraft.getId());
             mm = msg.getMimeMessage(false);
           } else {
             if (Provisioning.getInstance().onLocalServer(authAcct)) {
@@ -486,11 +489,11 @@ public class SendMsg extends MailDocumentHandler {
       ItemId iidDraft, OperationContext octxt, Mailbox localMbox, ZimbraSoapContext zsc) {
     try {
       if (iidDraft.belongsTo(localMbox)) {
-        localMbox.delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
+        new MailboxItems(localMbox).delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
       } else if (iidDraft.isLocal()) {
         Mailbox ownerMbox =
             MailboxManager.getInstance().getMailboxByAccountId(iidDraft.getAccountId());
-        ownerMbox.delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
+        new MailboxItems(ownerMbox).delete(octxt, iidDraft.getId(), MailItem.Type.MESSAGE);
       } else {
         Account target = Provisioning.getInstance().get(Key.AccountBy.id, iidDraft.getAccountId());
         AuthToken at = AuthToken.getCsrfUnsecuredAuthToken(zsc.getAuthToken());
@@ -757,7 +760,7 @@ public class SendMsg extends MailDocumentHandler {
         String uid = replyInv.getUid();
         mMailbox.lock.lock();
         try {
-          Appointment calItem = mMailbox.getCalendarItemByUid(null, uid);
+          Appointment calItem = new MailboxCalendar(mMailbox).getCalendarItemByUid(null, uid);
           if (calItem != null) {
             RecurId rid = replyInv.getRecurId();
             Invite inv = calItem.getInvite(rid);

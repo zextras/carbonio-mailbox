@@ -13,6 +13,8 @@ import com.zimbra.common.util.ArrayUtil;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -42,8 +44,8 @@ public final class RuleManagerTest extends MailboxTestSuite {
       "From: do-not-reply@socialcast.com\nReply-To: share@socialcast.com\nSubject: test".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mbox.getMessageById(null, ids.get(0).getId());
-  assertEquals("socialcast", mbox.getFolderById(null, msg.getFolderId()).getName());
+  Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+  assertEquals("socialcast", new MailboxFolders(mbox).getFolderById(null, msg.getFolderId()).getName());
   assertEquals("priority", ArrayUtil.getFirstElement(msg.getTags()));
 
   RuleManager.clearCachedRules(account);
@@ -53,8 +55,8 @@ public final class RuleManagerTest extends MailboxTestSuite {
       "From: do-not-reply@socialcast.com\nReply-To: share@socialcast.com\nSubject: Zimbra".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  msg = mbox.getMessageById(null, ids.get(0).getId());
-  assertEquals("zimbra", mbox.getFolderById(null, msg.getFolderId()).getName());
+  msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+  assertEquals("zimbra", new MailboxFolders(mbox).getFolderById(null, msg.getFolderId()).getName());
   assertEquals("priority", ArrayUtil.getFirstElement(msg.getTags()));
  }
 
@@ -69,7 +71,7 @@ public final class RuleManagerTest extends MailboxTestSuite {
       "From: do-not-reply@socialcast.com\nReply-To: share@socialcast.com\nSubject: test".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  Message msg = mbox.getMessageById(null, ids.get(0).getId());
+  Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
   assertArrayEquals(new String[]{"priority", "socialcast"}, msg.getTags());
 
   RuleManager.clearCachedRules(account);
@@ -79,7 +81,7 @@ public final class RuleManagerTest extends MailboxTestSuite {
       "From: do-not-reply@socialcast.com\nReply-To: share@socialcast.com\nSubject: Zimbra".getBytes(), false),
     0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
   assertEquals(1, ids.size());
-  msg = mbox.getMessageById(null, ids.get(0).getId());
+  msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
   assertArrayEquals(new String[]{"priority", "zimbra"}, msg.getTags());
  }
 

@@ -9,6 +9,7 @@ import com.google.common.primitives.Ints;
 import com.zimbra.client.ZContact;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.auth.ZAuthToken;
@@ -39,6 +40,11 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxRetention;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -267,7 +273,7 @@ public class ItemActionHelper {
 
     for (int convId : ids) {
       Integer rootFolderIdForConv = null;
-      for (Message msg : mbox.getMessagesByConversation(octxt, convId, SortBy.NONE, -1)) {
+      for (Message msg : new MailboxMail(mbox).getMessagesByConversation(octxt, convId, SortBy.NONE, -1)) {
         int rootFolderIdForThisMsg = AccountUtil.getRootFolderIdForItem(msg, mbox, dsRootFolderIds);
         if (rootFolderIdForConv == null) {
           rootFolderIdForConv = rootFolderIdForThisMsg;
@@ -280,7 +286,7 @@ public class ItemActionHelper {
       if (rootFolderIdForConv == null) {
         continue;
       }
-      Folder rootFolder = mbox.getFolderById(octxt, rootFolderIdForConv);
+      Folder rootFolder = new MailboxFolders(mbox).getFolderById(octxt, rootFolderIdForConv);
       String rootFolderPath = rootFolder.getPath();
       rootFolderPath = "/".equals(rootFolderPath) ? "" : rootFolderPath;
       String targetFolderPath =
@@ -288,10 +294,10 @@ public class ItemActionHelper {
               acctRelativePath.startsWith("/") ? acctRelativePath : "/" + acctRelativePath);
       Folder targetFolder;
       try {
-        targetFolder = mbox.getFolderByPath(octxt, targetFolderPath);
+        targetFolder = new MailboxFolders(mbox).getFolderByPath(octxt, targetFolderPath);
       } catch (MailServiceException.NoSuchItemException e) {
         targetFolder =
-            mbox.createFolder(
+            new MailboxFolders(mbox).createFolder(
                 octxt,
                 targetFolderPath,
                 new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -570,7 +576,7 @@ public class ItemActionHelper {
         && mIidFolder.getId() != Mailbox.ID_FOLDER_TRASH
         && mIidFolder.getId() != Mailbox.ID_FOLDER_SPAM) {
       try {
-        Folder folder = mMailbox.getFolderById(mOpCtxt, mIidFolder.getId());
+        Folder folder = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, mIidFolder.getId());
         if (folder instanceof Mountpoint
             && !((Mountpoint) folder).getOwnerId().equals(mIidFolder.getAccountId())) {
           mIidFolder = ((Mountpoint) folder).getTarget();
@@ -606,27 +612,27 @@ public class ItemActionHelper {
 
     switch (mOperation) {
       case FLAG:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(getOpCtxt(), ids, type, Flag.FlagInfo.FLAGGED, mFlagValue, mTargetConstraint);
         break;
       case PRIORITY:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(
                 getOpCtxt(), ids, type, Flag.FlagInfo.PRIORITY, mFlagValue, mTargetConstraint);
         break;
       case READ:
-        getMailbox()
+        new MailboxTags(getMailbox())
             .alterTag(getOpCtxt(), ids, type, Flag.FlagInfo.UNREAD, !mFlagValue, mTargetConstraint);
         break;
       case TAG:
-        getMailbox().alterTag(getOpCtxt(), ids, type, mTagName, mFlagValue, mTargetConstraint);
+        new MailboxTags(getMailbox()).alterTag(getOpCtxt(), ids, type, mTagName, mFlagValue, mTargetConstraint);
         break;
       case COLOR:
-        getMailbox().setColor(getOpCtxt(), ids, type, mColor);
+        new MailboxItems(getMailbox()).setColor(getOpCtxt(), ids, type, mColor);
         break;
       case HARD_DELETE:
         List<Integer> nonExistentItems = new ArrayList<>();
-        getMailbox().delete(getOpCtxt(), ids, type, mTargetConstraint, nonExistentItems);
+        new MailboxItems(getMailbox()).delete(getOpCtxt(), ids, type, mTargetConstraint, nonExistentItems);
         List<String> nonExistentIds = new ArrayList<>();
         for (Integer id : nonExistentItems) {
           nonExistentIds.add(id.toString());
@@ -634,17 +640,17 @@ public class ItemActionHelper {
         ((DeleteActionResult) result).setNonExistentIds(nonExistentIds);
         break;
       case RECOVER:
-        getMailbox().recover(getOpCtxt(), ids, type, mIidFolder.getId());
+        new MailboxRetention(getMailbox()).recover(getOpCtxt(), ids, type, mIidFolder.getId());
         break;
       case DUMPSTER_DELETE:
-        getMailbox().deleteFromDumpster(getOpCtxt(), ids);
+        new MailboxRetention(getMailbox()).deleteFromDumpster(getOpCtxt(), ids);
         break;
       case SPAM:
       case MOVE:
-        getMailbox().move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
+        new MailboxItems(getMailbox()).move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
         break;
       case COPY:
-        List<MailItem> copies = getMailbox().copy(getOpCtxt(), ids, type, mIidFolder.getId());
+        List<MailItem> copies = new MailboxItems(getMailbox()).copy(getOpCtxt(), ids, type, mIidFolder.getId());
         List<String> createdIds = new ArrayList<>(ids.length);
         for (MailItem item : copies) {
           createdIds.add(mIdFormatter.formatItemId(item));
@@ -653,16 +659,16 @@ public class ItemActionHelper {
         break;
       case RENAME:
         for (int id : ids) {
-          getMailbox().rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
+          new MailboxItems(getMailbox()).rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
         }
         break;
       case UPDATE:
         if (mName != null) {
           for (int id : ids) {
-            getMailbox().rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
+            new MailboxItems(getMailbox()).rename(getOpCtxt(), id, type, mName, mIidFolder.getId());
           }
         } else if (mIidFolder != null && mIidFolder.getId() > 0) {
-          getMailbox().move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
+          new MailboxItems(getMailbox()).move(getOpCtxt(), ids, type, mIidFolder.getId(), mTargetConstraint);
         }
         if (mTags != null || mFlags != null) {
           Integer flagMask = null;
@@ -679,20 +685,20 @@ public class ItemActionHelper {
           if (mTags == null) {
             mTags = MailItem.TAG_UNCHANGED;
           }
-          getMailbox().setTags(getOpCtxt(), ids, type, flagMask, mTags, mTargetConstraint);
+          new MailboxTags(getMailbox()).setTags(getOpCtxt(), ids, type, flagMask, mTags, mTargetConstraint);
         }
         if (mColor != null) {
-          getMailbox().setColor(getOpCtxt(), ids, type, mColor);
+          new MailboxItems(getMailbox()).setColor(getOpCtxt(), ids, type, mColor);
         }
         break;
       case LOCK:
         for (int id : ids) {
-          getMailbox().lock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
+          new MailboxItems(getMailbox()).lock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
         }
         break;
       case UNLOCK:
         for (int id : ids) {
-          getMailbox().unlock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
+          new MailboxItems(getMailbox()).unlock(getOpCtxt(), id, type, mAuthenticatedAccount.getId());
         }
         break;
       default:
@@ -768,7 +774,7 @@ public class ItemActionHelper {
     zmbx.setName(target.getName()); /* need this when logging in using another user's auth */
 
     // check for mountpoints before going any further...
-    ZFolder zfolder = zmbx.getFolderById(mIidFolder.toString(mAuthenticatedAccount));
+    ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(mIidFolder.toString(mAuthenticatedAccount));
     if (zfolder instanceof ZMountpoint) {
       ItemId iidTarget =
           new ItemId(((ZMountpoint) zfolder).getCanonicalRemoteId(), mAuthenticatedAccount.getId());
@@ -795,7 +801,7 @@ public class ItemActionHelper {
       }
       List<Message> msgs = null;
       if (item instanceof Conversation) {
-        msgs = mMailbox.getMessagesByConversation(mOpCtxt, item.getId(), SortBy.DATE_ASC, -1);
+        msgs = new MailboxMail(mMailbox).getMessagesByConversation(mOpCtxt, item.getId(), SortBy.DATE_ASC, -1);
       }
       if (deleteOriginal) {
         if (msgs != null) {
@@ -830,9 +836,9 @@ public class ItemActionHelper {
       boolean fromSpam = item.inSpam();
       if ((fromSpam && toMailbox) || (!fromSpam && toSpam)) {
         try {
-          Folder dest = mMailbox.getFolderById(mOpCtxt, mIidFolder.getId());
+          Folder dest = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, mIidFolder.getId());
           SpamReport report = new SpamReport(toSpam, "remote " + mOperation, dest.getPath());
-          Folder source = mMailbox.getFolderById(mOpCtxt, item.getFolderId());
+          Folder source = new MailboxFolders(mMailbox).getFolderById(mOpCtxt, item.getFolderId());
           report.setSourceFolderPath(source.getPath());
           report.setDestAccountName(target.getName());
           SpamHandler.getInstance().handle(mOpCtxt, mMailbox, item.getId(), item.getType(), report);
@@ -979,11 +985,11 @@ public class ItemActionHelper {
           List<Integer> nonExistentItems = new ArrayList<>();
 
           if (msgs == null) {
-            mMailbox.delete(
+            new MailboxItems(mMailbox).delete(
                 mOpCtxt, new int[] {item.getId()}, item.getType(), null, nonExistentItems);
           } else {
             for (Message msg : msgs) {
-              mMailbox.delete(
+              new MailboxItems(mMailbox).delete(
                   mOpCtxt, new int[] {msg.getId()}, msg.getType(), null, nonExistentItems);
             }
           }

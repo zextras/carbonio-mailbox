@@ -12,6 +12,7 @@ import java.util.Map;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -111,7 +112,7 @@ public class ImapCopyItem extends RedoableOp {
             itemIds[i++] = id;
         }
         try {
-            mbox.imapCopy(getOperationContext(), itemIds, type, mDestFolderId);
+            new MailboxImap(mbox).imapCopy(getOperationContext(), itemIds, type, mDestFolderId);
         } catch (MailServiceException e) {
             if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                 mLog.info("Item is already in mailbox " + mboxId);

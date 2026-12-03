@@ -25,6 +25,7 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.ParsedMessage;
 
@@ -95,7 +96,7 @@ public final class ConversationTest extends AbstractTest {
         Mailbox mbox = adapter.getMailbox();
         List<Conversation> convs;
         try {
-            convs = mbox.lookupConversation(adapter.getParsedMessage());
+            convs = new MailboxMail(mbox).lookupConversation(adapter.getParsedMessage());
         } catch (ServiceException e) {
             throw new ZimbraSieveException(e);
         }
@@ -107,7 +108,7 @@ public final class ConversationTest extends AbstractTest {
                 for (Conversation conv : convs) {
                     if ((conv.getFlagBitmask() & Flag.BITMASK_FROM_ME) > 0) {
                         try {
-                            List<Message> msgs = mbox.getMessagesByConversation(null, conv.getId(), SortBy.DATE_ASC, 1);
+                            List<Message> msgs = new MailboxMail(mbox).getMessagesByConversation(null, conv.getId(), SortBy.DATE_ASC, 1);
                             if (!msgs.isEmpty()) {
                                 Message msg = msgs.get(0);
                                 // the oldest message in the conversation is FROM_ME, but conversation can't be started

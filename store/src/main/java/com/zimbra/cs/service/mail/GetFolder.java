@@ -22,6 +22,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.OperationContextData;
@@ -63,7 +64,7 @@ public class GetFolder extends MailDocumentHandler {
         if (eFolder != null) {
             String uuid = eFolder.getAttribute(MailConstants.A_UUID, null);
             if (uuid != null) {
-                Folder folder = mbox.getFolderByUuid(octxt,  uuid);
+                Folder folder = new MailboxFolders(mbox).getFolderByUuid(octxt,  uuid);
                 iid = new ItemId(folder);
             } else {
                 iid = new ItemId(eFolder.getAttribute(MailConstants.A_FOLDER, DEFAULT_FOLDER_ID), zsc);
@@ -71,7 +72,7 @@ public class GetFolder extends MailDocumentHandler {
 
             String path = eFolder.getAttribute(MailConstants.A_PATH, null);
             if (path != null) {
-                Pair<Folder, String> resolved = mbox.getFolderByPathLongestMatch(octxt, iid.getId(), path);
+                Pair<Folder, String> resolved = new MailboxFolders(mbox).getFolderByPathLongestMatch(octxt, iid.getId(), path);
                 Folder folder = resolved.getFirst();
                 String overflow = resolved.getSecond();
 
@@ -98,7 +99,7 @@ public class GetFolder extends MailDocumentHandler {
         String v = request.getAttribute(MailConstants.A_DEFAULT_VIEW, null);
         MailItem.Type view = v == null ? null : MailItem.Type.of(v);
 
-        FolderNode rootnode = filterByView(mbox.getFolderTree(octxt, iid, visible), view);
+        FolderNode rootnode = filterByView(new MailboxFolders(mbox).getFolderTree(octxt, iid, visible), view);
 
         Element response = zsc.createElement(MailConstants.GET_FOLDER_RESPONSE);
         if (rootnode != null) {

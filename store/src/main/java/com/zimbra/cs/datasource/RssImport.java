@@ -22,6 +22,7 @@ import com.zimbra.cs.httpclient.HttpProxyUtil;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 
 /**
  * Imports data for RSS and remote calendar folders.
@@ -38,8 +39,8 @@ public class RssImport implements DataImport {
         Mailbox mbox = DataSourceManager.getInstance().getMailbox(mDataSource);
         int folderId = mDataSource.getFolderId();
         try {
-            mbox.getFolderById(null, folderId);
-            mbox.synchronizeFolder(null, folderId);
+            new MailboxFolders(mbox).getFolderById(null, folderId);
+            new MailboxFolders(mbox).synchronizeFolder(null, folderId);
         } catch (NoSuchItemException e) {
             ZimbraLog.datasource.info("Folder %d was deleted.  Deleting data source %s.",
                 folderId, mDataSource.getName());
@@ -52,7 +53,7 @@ public class RssImport implements DataImport {
         Mailbox mbox = DataSourceManager.getInstance().getMailbox(mDataSource);
         int folderId = mDataSource.getFolderId();
         
-        Folder folder = mbox.getFolderById(null, folderId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(null, folderId);
         String urlString = folder.getUrl();
         if (StringUtil.isNullOrEmpty(urlString)) {
             throw ServiceException.FAILURE("URL not specified for folder " + folder.getPath(), null);

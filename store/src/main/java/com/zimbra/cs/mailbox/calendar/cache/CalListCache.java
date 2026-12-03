@@ -12,6 +12,7 @@ import com.zimbra.common.util.memcached.MemcachedMap;
 import com.zimbra.common.util.memcached.MemcachedSerializer;
 import com.zimbra.common.util.memcached.ZimbraMemcachedClient;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -63,7 +64,7 @@ public class CalListCache {
       ZimbraLog.calendar.warn("Invalid account %s during cache lookup", key.getAccountId());
       return null;
     }
-    List<Folder> calFolders = mbox.getCalendarFolders(null, SortBy.NONE);
+    List<Folder> calFolders = new CalendarFolders(mbox).getCalendarFolders(null, SortBy.NONE);
     Set<Integer> idset = new HashSet<>(calFolders.size());
     idset.add(Mailbox.ID_FOLDER_INBOX); // Inbox is always included for scheduling support.
     for (Folder calFolder : calFolders) {

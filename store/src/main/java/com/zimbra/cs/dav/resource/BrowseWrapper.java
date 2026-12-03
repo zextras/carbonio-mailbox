@@ -19,6 +19,7 @@ import com.zimbra.cs.dav.DavContext;
 import com.zimbra.cs.index.BrowseTerm;
 import com.zimbra.cs.index.DomainBrowseTerm;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 
 /**
@@ -113,7 +114,7 @@ public class BrowseWrapper extends PhantomResource {
         Provisioning prov = Provisioning.getInstance();
         Account account = prov.get(AccountBy.name, user);
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-        List<BrowseTerm> terms = mbox.browse(ctxt.getOperationContext(), Mailbox.BrowseBy.domains, "", 0);
+        List<BrowseTerm> terms = new MailboxItems(mbox).browse(ctxt.getOperationContext(), Mailbox.BrowseBy.domains, "", 0);
         for (BrowseTerm term : terms) {
             if (term instanceof DomainBrowseTerm) {
                 DomainBrowseTerm domain = (DomainBrowseTerm) term;
@@ -131,7 +132,7 @@ public class BrowseWrapper extends PhantomResource {
         Provisioning prov = Provisioning.getInstance();
         Account account = prov.get(AccountBy.name, user);
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-        List<BrowseTerm> terms = mbox.browse(ctxt.getOperationContext(), Mailbox.BrowseBy.attachments, "", 0);
+        List<BrowseTerm> terms = new MailboxItems(mbox).browse(ctxt.getOperationContext(), Mailbox.BrowseBy.attachments, "", 0);
         for (BrowseTerm term : terms) {
             String ctype = term.getText();
             int index = ctype.indexOf('/');

@@ -27,7 +27,12 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxSync;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -124,15 +129,15 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
 
     // create one tag implicitly and one explicitly
     ParsedContact pc =
         new ParsedContact(
             ImmutableMap.of(
                 ContactConstants.A_firstName, "Bob", ContactConstants.A_lastName, "Smith"));
-    mbox.createContact(null, pc, Mailbox.ID_FOLDER_CONTACTS, new String[] {"bar"}).getId();
-    int tagId = mbox.createTag(null, "foo", new Color((byte) 4)).getId();
+    new MailboxContact(mbox).createContact(null, pc, Mailbox.ID_FOLDER_CONTACTS, new String[] {"bar"}).getId();
+    int tagId = new MailboxTags(mbox).createTag(null, "foo", new Color((byte) 4)).getId();
 
     Element request = new Element.XMLElement(MailConstants.SYNC_REQUEST);
 
@@ -166,7 +171,7 @@ public class SyncTest extends MailboxTestSuite {
         "correct color for tag 'foo'");
 
     // change tag color and re-sync
-    mbox.setColor(null, tagId, MailItem.Type.TAG, (byte) 6);
+    new MailboxItems(mbox).setColor(null, tagId, MailItem.Type.TAG, (byte) 6);
     //        mbox.purge(MailItem.Type.TAG);
     request =
         new Element.XMLElement(MailConstants.SYNC_REQUEST)
@@ -191,7 +196,7 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     acct.setMailThreadingAlgorithm(MailThreadingAlgorithm.subject);
     int currTime = (int) (System.currentTimeMillis() / 1000);
     long before60min = currTime - (60 * Constants.SECONDS_PER_MINUTE);
@@ -289,7 +294,7 @@ public class SyncTest extends MailboxTestSuite {
 
     // Delete message before 15mins no messages no conversation should be returned if msgCutOff is
     // current time - 16 mins.
-    mbox.delete(null, msg15minbefore.getId(), Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msg15minbefore.getId(), Type.MESSAGE);
     request = new SyncRequest();
     request.setMsgCutoff(currTime - 16 * Constants.SECONDS_PER_MINUTE);
     request.setFolderId("" + Mailbox.ID_FOLDER_ROOT);
@@ -309,11 +314,11 @@ public class SyncTest extends MailboxTestSuite {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
 
     // message and reply in inbox
     int msgId =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -322,7 +327,7 @@ public class SyncTest extends MailboxTestSuite {
     DeliveryOptions dopt =
         new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setConversationId(-msgId);
     Message msg =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
     int convId = msg.getConversationId();
     Set<Integer> expectedDeletes = Sets.newHashSet(convId, msgId, msg.getId());
 
@@ -358,11 +363,11 @@ public class SyncTest extends MailboxTestSuite {
     assertTrue(found, "found expected converation");
 
     // delete original conv
-    mbox.delete(null, convId, MailItem.Type.CONVERSATION);
+    new MailboxItems(mbox).delete(null, convId, MailItem.Type.CONVERSATION);
 
     // new conv
     msgId =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject 2"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -370,7 +375,7 @@ public class SyncTest extends MailboxTestSuite {
             .getId();
     dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setConversationId(-msgId);
     convId =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject 2"), dopt, null)
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject 2"), dopt, null)
             .getConversationId();
 
     // delta sync
@@ -401,7 +406,7 @@ public class SyncTest extends MailboxTestSuite {
   void detaSyncTest() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     Map<String, Object> context = new HashMap<>();
     context.put(
@@ -415,14 +420,14 @@ public class SyncTest extends MailboxTestSuite {
     SyncResponse syncRes = JaxbUtil.elementToJaxb(response);
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -437,26 +442,26 @@ public class SyncTest extends MailboxTestSuite {
 
     // delta set setMaximumChangeCount=2 Add 3 message and delete 2 message.
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.delete(null, msgId1, Type.MESSAGE);
-    mbox.delete(null, msgId2, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId1, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId2, Type.MESSAGE);
     request = new SyncRequest();
     request.setToken(token);
     request.setChangeLimit(2);
@@ -470,7 +475,7 @@ public class SyncTest extends MailboxTestSuite {
     assertEquals(2, syncRes.getItems().size());
     assertEquals(2, deletes.length);
 
-    mbox.delete(null, msgId3, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId3, Type.MESSAGE);
     request = new SyncRequest();
     request.setToken(token);
     request.setChangeLimit(2);
@@ -490,7 +495,7 @@ public class SyncTest extends MailboxTestSuite {
     long before45min = currTime - (45 * Constants.SECONDS_PER_MINUTE);
     TestUtil.addMessage(mbox, Mailbox.ID_FOLDER_INBOX, "test1 x", before60min * 1000);
     TestUtil.addMessage(mbox, Mailbox.ID_FOLDER_INBOX, "test2 x", before45min * 1000);
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
         null,
         MailboxTestUtil.generateMessage("test3 x"),
         MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -533,7 +538,7 @@ public class SyncTest extends MailboxTestSuite {
   void detaSyncMovedMessageTest() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     request.setFolderId("2");
     Map<String, Object> context = new HashMap<>();
@@ -549,14 +554,14 @@ public class SyncTest extends MailboxTestSuite {
     SyncResponse syncRes = JaxbUtil.elementToJaxb(response);
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -572,26 +577,26 @@ public class SyncTest extends MailboxTestSuite {
 
     // delta set setMaximumChangeCount=2 Add 3 message and delete 2 message.
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.addMessage(
+    new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("test subject"),
             MailboxTest.STANDARD_DELIVERY_OPTIONS,
             null)
         .getId();
-    mbox.move(null, msgId1, Type.MESSAGE, 5);
-    mbox.move(null, msgId2, Type.MESSAGE, 5);
+    new MailboxItems(mbox).move(null, msgId1, Type.MESSAGE, 5);
+    new MailboxItems(mbox).move(null, msgId2, Type.MESSAGE, 5);
     deleted.add(msgId1);
     deleted.add(msgId2);
     request = new SyncRequest();
@@ -611,7 +616,7 @@ public class SyncTest extends MailboxTestSuite {
     assertTrue(deleted.isEmpty());
 
     // Move one more message.
-    mbox.move(null, msgId3, Type.MESSAGE, 5);
+    new MailboxItems(mbox).move(null, msgId3, Type.MESSAGE, 5);
     request = new SyncRequest();
     request.setFolderId("2");
     request.setToken(token);
@@ -636,7 +641,7 @@ public class SyncTest extends MailboxTestSuite {
   void testPaginatedSync() throws Exception {
     Account acct = createAccount().create();
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     SyncRequest request = new SyncRequest();
     request.setFolderId("2");
     Map<String, Object> context = new HashMap<>();
@@ -654,42 +659,42 @@ public class SyncTest extends MailboxTestSuite {
 
     String token = syncRes.getToken();
     int msgId1 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId2 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId3 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId4 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId5 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId6 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
@@ -714,10 +719,10 @@ public class SyncTest extends MailboxTestSuite {
     token = syncRes.getToken();
 
     // Modified paged , delete paged (del cutoff modseq < modified cutoff mod Seq);
-    mbox.move(null, msgId1, Type.MESSAGE, 5);
-    mbox.move(null, msgId2, Type.MESSAGE, 5);
-    mbox.delete(null, msgId3, Type.MESSAGE);
-    mbox.alterTag(
+    new MailboxItems(mbox).move(null, msgId1, Type.MESSAGE, 5);
+    new MailboxItems(mbox).move(null, msgId2, Type.MESSAGE, 5);
+    new MailboxItems(mbox).delete(null, msgId3, Type.MESSAGE);
+    new MailboxTags(mbox).alterTag(
         null,
         new int[] {msgId5, msgId6, msgId4},
         MailItem.Type.MESSAGE,
@@ -757,8 +762,8 @@ public class SyncTest extends MailboxTestSuite {
     assertTrue(lastDel < lastChange);
 
     // Test3: previous interrupted sync. All modified and delete paged.
-    mbox.move(null, msgId5, Type.MESSAGE, 5);
-    mbox.delete(null, msgId4, Type.MESSAGE);
+    new MailboxItems(mbox).move(null, msgId5, Type.MESSAGE, 5);
+    new MailboxItems(mbox).delete(null, msgId4, Type.MESSAGE);
     itemsDeleted.add(msgId4);
     itemsDeleted.add(msgId5);
 
@@ -791,29 +796,29 @@ public class SyncTest extends MailboxTestSuite {
     // Test3: previous interrupted sync. modified and delete paged.(del cutoff modseq > modified
     // cutoff mod Seq)
     int msgId7 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId8 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId9 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId9}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
-    mbox.delete(null, msgId6, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId6, Type.MESSAGE);
     itemsAddedOrModified.add(msgId7);
     itemsAddedOrModified.add(msgId8);
     itemsAddedOrModified.add(msgId9);
@@ -846,29 +851,29 @@ public class SyncTest extends MailboxTestSuite {
 
     // Test4: previous interrupted sync. Modified paged and All Deletes.
     int msgId10 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId11 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
     int msgId12 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId9}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
-    mbox.delete(null, msgId9, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId9, Type.MESSAGE);
     itemsAddedOrModified.add(msgId10);
     itemsAddedOrModified.add(msgId11);
     itemsAddedOrModified.add(msgId12);
@@ -903,15 +908,15 @@ public class SyncTest extends MailboxTestSuite {
 
     // Test5: All deletes and all Modified.
     int msgId13 =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
                 null,
                 MailboxTestUtil.generateMessage("test subject"),
                 MailboxTest.STANDARD_DELIVERY_OPTIONS,
                 null)
             .getId();
-    mbox.alterTag(
+    new MailboxTags(mbox).alterTag(
         null, new int[] {msgId11}, MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, true, null);
-    mbox.delete(null, msgId10, Type.MESSAGE);
+    new MailboxItems(mbox).delete(null, msgId10, Type.MESSAGE);
     itemsAddedOrModified.add(msgId13);
     itemsAddedOrModified.add(msgId11);
     itemsDeleted.add(msgId10);

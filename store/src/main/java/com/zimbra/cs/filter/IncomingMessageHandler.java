@@ -26,6 +26,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -78,7 +80,7 @@ public final class IncomingMessageHandler implements FilterHandler {
 
     @Override
     public String getDefaultFolderPath() throws ServiceException {
-        return mailbox.getFolderById(octxt, defaultFolderId).getPath();
+        return new MailboxFolders(mailbox).getFolderById(octxt, defaultFolderId).getPath();
     }
 
     @Override
@@ -97,7 +99,7 @@ public final class IncomingMessageHandler implements FilterHandler {
         // Do spam training if the user explicitly filed the message into
         // the spam folder (bug 37164).
         try {
-            Folder folder = mailbox.getFolderByPath(octxt, folderPath);
+            Folder folder = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
             if (folder.getId() == Mailbox.ID_FOLDER_SPAM && id.isLocal()) {
                 SpamReport report = new SpamReport(true, "filter", folderPath);
                 SpamHandler.getInstance().handle(octxt, mailbox, id.getId(), MailItem.Type.MESSAGE, report);
@@ -124,7 +126,7 @@ public final class IncomingMessageHandler implements FilterHandler {
         try {
             DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId).setNoICal(noICal).setRecipientEmail(recipientAddress);
             dopt.setFlags(FilterUtil.getFlagBitmask(flagActions, Flag.BITMASK_UNREAD)).setTags(tags);
-            return mailbox.addMessage(octxt, parsedMessage, dopt, dctxt);
+            return new MailboxMail(mailbox).addMessage(octxt, parsedMessage, dopt, dctxt);
         } catch (IOException e) {
             throw ServiceException.FAILURE("Unable to add incoming message", e);
         }

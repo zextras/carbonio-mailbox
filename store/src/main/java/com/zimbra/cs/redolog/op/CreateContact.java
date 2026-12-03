@@ -18,6 +18,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -166,7 +167,7 @@ public class CreateContact extends RedoableOp {
         try {
             in = getAdditionalDataStream();
             ParsedContact pc = new ParsedContact(mFields, in);
-            mbox.createContact(octxt, pc, mFolderId, mTags);
+            new MailboxContact(mbox).createContact(octxt, pc, mFolderId, mTags);
         } catch (ServiceException e) {
             String code = e.getCode();
             if (code.equals(MailServiceException.ALREADY_EXISTS)) {

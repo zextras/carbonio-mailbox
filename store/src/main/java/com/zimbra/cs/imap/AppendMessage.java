@@ -33,6 +33,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.imap.ImapParseException.ImapMaximumSizeExceededException;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.cs.service.util.ItemId;
@@ -192,7 +193,7 @@ final class AppendMessage {
             int folderId = Integer.parseInt(folderStore.getFolderIdAsString());
             DeliveryOptions dopt =
                     new DeliveryOptions().setFolderId(folderId).setNoICal(true).setFlags(flags).setTags(tags);
-            Message msg = ((LocalImapMailboxStore) mboxStore).getMailbox().addMessage(handler.getContext(), pm, dopt, null);
+            Message msg = new MailboxMail(((LocalImapMailboxStore) mboxStore).getMailbox()).addMessage(handler.getContext(), pm, dopt, null);
             if (msg != null && sflags != 0 && handler.getState() == ImapHandler.State.SELECTED) {
                 ImapFolder selectedFolder = handler.getSelectedFolder();
                 // remember, selected folder may be on another host (i.e. mProxy != null)

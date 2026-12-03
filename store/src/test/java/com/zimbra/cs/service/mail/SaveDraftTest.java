@@ -22,6 +22,8 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -86,7 +88,7 @@ public class SaveDraftTest extends MailboxTestSuite {
 							boolean wantModSeq) {
 						// trigger the failure case by deleting the draft before it's serialized out
 						try {
-							mbox.delete(null, msg.getId(), MailItem.Type.MESSAGE);
+							new MailboxItems(mbox).delete(null, msg.getId(), MailItem.Type.MESSAGE);
 						} catch (Exception e) {
 							return null;
 						}
@@ -124,7 +126,7 @@ public class SaveDraftTest extends MailboxTestSuite {
 							MimeMessage mm = new MimeMessage(JMSession.getSession());
 							mm.setText(MODIFIED_CONTENT);
 							mm.saveChanges();
-							mbox.saveDraft(null, new ParsedMessage(mm, false), snapshotMsg.getId());
+							new MailboxMail(mbox).saveDraft(null, new ParsedMessage(mm, false), snapshotMsg.getId());
 						} catch (Exception e) {
 							return null;
 						}

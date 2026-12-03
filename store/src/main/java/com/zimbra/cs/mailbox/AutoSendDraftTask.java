@@ -128,7 +128,7 @@ public class AutoSendDraftTask extends ScheduledTask<Object> {
                     ZimbraLog.scheduler.info(
                             "Deleting draft id=%s after partial send (valid recipients already received it).",
                             draftId);
-                    mbox.delete(null, draftId, MailItem.Type.MESSAGE);
+                    new MailboxItems(mbox).delete(null, draftId, MailItem.Type.MESSAGE);
                 } else {
                     // Nothing was delivered (SEND_ABORTED_ADDRESS_FAILURE / MESSAGE_TOO_BIG);
                     // keep the draft so the user can correct it, but clear autoSendTime so it
@@ -153,7 +153,7 @@ public class AutoSendDraftTask extends ScheduledTask<Object> {
         }
 
         // now delete the draft
-        mbox.delete(null, draftId, MailItem.Type.MESSAGE);
+        new MailboxItems(mbox).delete(null, draftId, MailItem.Type.MESSAGE);
         return null;
     }
 

@@ -15,6 +15,7 @@ import com.zimbra.common.mime.MimeConstants;
 import com.zimbra.common.mime.shim.JavaMailInternetAddress;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -97,7 +98,8 @@ public class CalendarRequestTest {
   when(calItem.getSubpartMessage(1)).thenReturn(mm);
   when(calItem.getSubpartMessage(2)).thenReturn(mm2);
 
-  when(mbox.getCalendarItemById(octxt, calItem.getId())).thenReturn(calItem);
+  when(calItem.getType()).thenReturn(MailItem.Type.APPOINTMENT);
+  when(mbox.getItemById(octxt, calItem.getId(), MailItem.Type.UNKNOWN)).thenReturn(calItem);
   try (MockedStatic<CalendarMailSender> calendarMailSenderMockedStatic =
     mockStatic(CalendarMailSender.class);
     MockedStatic<CalendarRequest> calendarRequestMockedStatic = mockStatic(CalendarRequest.class)) {

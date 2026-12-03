@@ -7,6 +7,7 @@ package com.zimbra.cs.redolog.op;
 
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -41,7 +42,7 @@ public class PurgeImapDeleted extends RedoableOp {
     @Override
     public void redo() throws ServiceException {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.purgeImapDeleted(getOperationContext());
+        new MailboxImap(mbox).purgeImapDeleted(getOperationContext());
     }
 
     @Override

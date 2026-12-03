@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -41,7 +42,7 @@ public final class ConversationTestTest extends MailboxTestSuite {
 		account.setMailSieveScript("if conversation :where \"participated\" { tag \"participated\"; }");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 
-		mbox.addMessage(new OperationContext(mbox),
+		new MailboxMail(mbox).addMessage(new OperationContext(mbox),
 				new ParsedMessage("From: test1@zimbra.com\nSubject: test".getBytes(), false),
 				MailboxTest.STANDARD_DELIVERY_OPTIONS, new DeliveryContext());
 
@@ -50,13 +51,13 @@ public final class ConversationTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals(0, msg.getTags().length);
 
 		DeliveryOptions dopt = new DeliveryOptions();
 		dopt.setFolderId(Mailbox.ID_FOLDER_SENT);
 		dopt.setFlags(Flag.BITMASK_FROM_ME);
-		mbox.addMessage(new OperationContext(mbox),
+		new MailboxMail(mbox).addMessage(new OperationContext(mbox),
 				new ParsedMessage("From: test@zimbra.com\nSubject: Re: test".getBytes(), false),
 				dopt, new DeliveryContext());
 
@@ -65,7 +66,7 @@ public final class ConversationTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("participated", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -76,14 +77,14 @@ public final class ConversationTestTest extends MailboxTestSuite {
 		account.setMailSieveScript("if conversation :where \"started\" { tag \"started\"; }");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 
-		mbox.addMessage(new OperationContext(mbox),
+		new MailboxMail(mbox).addMessage(new OperationContext(mbox),
 				new ParsedMessage("From: test1@zimbra.com\nSubject: test".getBytes(), false),
 				MailboxTest.STANDARD_DELIVERY_OPTIONS, new DeliveryContext());
 
 		DeliveryOptions dopt = new DeliveryOptions();
 		dopt.setFolderId(Mailbox.ID_FOLDER_SENT);
 		dopt.setFlags(Flag.BITMASK_FROM_ME);
-		mbox.addMessage(new OperationContext(mbox),
+		new MailboxMail(mbox).addMessage(new OperationContext(mbox),
 				new ParsedMessage("From: test@zimbra.com\nSubject: Re: test".getBytes(), false),
 				dopt, new DeliveryContext());
 
@@ -92,13 +93,13 @@ public final class ConversationTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals(0, msg.getTags().length);
 
 		dopt = new DeliveryOptions();
 		dopt.setFolderId(Mailbox.ID_FOLDER_SENT);
 		dopt.setFlags(Flag.BITMASK_FROM_ME);
-		mbox.addMessage(new OperationContext(mbox),
+		new MailboxMail(mbox).addMessage(new OperationContext(mbox),
 				new ParsedMessage("From: test@zimbra.com\nSubject: test1".getBytes(), false),
 				dopt, new DeliveryContext());
 
@@ -107,7 +108,7 @@ public final class ConversationTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("started", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 

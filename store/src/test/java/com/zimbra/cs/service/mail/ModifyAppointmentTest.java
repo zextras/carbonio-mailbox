@@ -18,8 +18,10 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -84,7 +86,7 @@ class ModifyAppointmentTest extends SoapTestSuite {
   }
 
   private static Appointment getCalendarItemById(Account account, String id) throws ServiceException {
-    return mailboxManager.getMailboxByAccount(account)
+    return new MailboxCalendar(mailboxManager.getMailboxByAccount(account))
         .getCalendarItemById(null, Integer.parseInt(id));
   }
 
@@ -95,7 +97,7 @@ class ModifyAppointmentTest extends SoapTestSuite {
 
   private static Folder getFirstCalendar(Account user) throws ServiceException {
     var mailbox = mailboxManager.getMailboxByAccount(user);
-    var calendarFolders = mailbox.getCalendarFolders(null, SortBy.DATE_DESC);
+    var calendarFolders = new CalendarFolders(mailbox).getCalendarFolders(null, SortBy.DATE_DESC);
     return calendarFolders.get(0);
   }
 

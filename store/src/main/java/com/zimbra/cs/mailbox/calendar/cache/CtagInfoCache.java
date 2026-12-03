@@ -7,6 +7,7 @@ package com.zimbra.cs.mailbox.calendar.cache;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.auth.ZAuthToken;
@@ -19,10 +20,12 @@ import com.zimbra.common.util.memcached.ZimbraMemcachedClient;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Metadata;
@@ -179,7 +182,7 @@ public class CtagInfoCache {
     }
     if (Provisioning.getInstance().onLocalServer(acct)) {
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
-      Folder folder = mbox.getFolderById(null, folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, folderId);
       if (folder != null) calInfo = new CtagInfo(folder);
       else
         ZimbraLog.calendar.warn(
@@ -192,7 +195,7 @@ public class CtagInfoCache {
       zoptions.setTargetAccountBy(Key.AccountBy.id);
       ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
       ItemId iidFolder = new ItemId(accountId, folderId);
-      ZFolder zfolder = zmbx.getFolderById(iidFolder.toString());
+      ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidFolder.toString());
       if (zfolder != null) calInfo = new CtagInfo(zfolder);
       else
         ZimbraLog.calendar.warn(
@@ -203,7 +206,7 @@ public class CtagInfoCache {
 
   void purgeMailbox(Mailbox mbox) throws ServiceException {
     String accountId = mbox.getAccountId();
-    List<Folder> folders = mbox.getCalendarFolders(null, SortBy.NONE);
+    List<Folder> folders = new CalendarFolders(mbox).getCalendarFolders(null, SortBy.NONE);
     List<CalendarKey> keys = new ArrayList<>(folders.size());
     for (Folder folder : folders) {
       CalendarKey key = new CalendarKey(accountId, folder.getId());

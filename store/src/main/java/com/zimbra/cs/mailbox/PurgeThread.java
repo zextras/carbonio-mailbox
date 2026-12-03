@@ -136,7 +136,7 @@ extends Thread {
                         if (!Provisioning.ACCOUNT_STATUS_MAINTENANCE.equals(account.getAccountStatus(prov)) &&
                                 !account.isIsExternalVirtualAccount()) {
                             ZimbraLog.addAccountNameToContext(account.getName());
-                            boolean purgedAll = mbox.purgeMessages(null);
+                            boolean purgedAll = new MailboxRetention(mbox).purgeMessages(null);
                             if (!purgedAll) {
                                 ZimbraLog.purge.info("Not all messages were purged.  Scheduling mailbox to be purged again.");
                                 mailboxIds.add(mailboxId);

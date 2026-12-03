@@ -26,6 +26,8 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import java.io.IOException;
@@ -195,11 +197,11 @@ public class ScheduleInbox extends CalendarCollection {
         DavResource rs = UrlNamespace.checkRenamedResource(getOwner(), path);
         if (rs == null || !rs.isCollection())
           throw new DavException("folder not found " + url, DavProtocol.STATUS_FAILED_DEPENDENCY);
-        f = mbox.getFolderById(ctxt.getOperationContext(), ((MailItemResource) rs).getId());
+        f = new MailboxFolders(mbox).getFolderById(ctxt.getOperationContext(), ((MailItemResource) rs).getId());
       }
       if ((f.getFlagBitmask() & Flag.BITMASK_EXCLUDE_FREEBUSY) == 0) continue;
       ZimbraLog.dav.debug("clearing EXCLUDE_FREEBUSY for " + path);
-      mbox.alterTag(
+      new MailboxTags(mbox).alterTag(
           ctxt.getOperationContext(),
           f.getId(),
           MailItem.Type.FOLDER,
@@ -210,7 +212,7 @@ public class ScheduleInbox extends CalendarCollection {
     if (!folders.isEmpty()) {
       for (Folder f : folders.values()) {
         ZimbraLog.dav.debug("setting EXCLUDE_FREEBUSY for " + f.getPath());
-        mbox.alterTag(
+        new MailboxTags(mbox).alterTag(
             ctxt.getOperationContext(),
             f.getId(),
             MailItem.Type.FOLDER,
@@ -227,7 +229,7 @@ public class ScheduleInbox extends CalendarCollection {
       throws ServiceException, DavException {
     ArrayList<Folder> calendars = new ArrayList<>();
     Mailbox mbox = getMailbox(ctxt);
-    for (Folder f : mbox.getFolderList(ctxt.getOperationContext(), SortBy.NONE, folderId)) {
+    for (Folder f : new MailboxFolders(mbox).getFolderList(ctxt.getOperationContext(), SortBy.NONE, folderId)) {
       if (!(f instanceof Mountpoint) && (f.getDefaultView() == MailItem.Type.APPOINTMENT)) {
         calendars.add(f);
       }

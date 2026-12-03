@@ -13,6 +13,7 @@ import java.io.IOException;
 
 import com.zimbra.common.calendar.ParsedDateTime;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.calendar.RecurId;
@@ -60,11 +61,11 @@ public class ModifyInvitePartStat extends RedoableOp
 
     @Override public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        Appointment calItem = mbox.getCalendarItemById(null, mCalItemId);
+        Appointment calItem = new MailboxCalendar(mbox).getCalendarItemById(null, mCalItemId);
         RecurId recurId = null;
         if (mRecurIdDt != null)
             recurId = new RecurId(ParsedDateTime.parse(mRecurIdDt, calItem.getTimeZoneMap()), mRecurIdRange);
-        mbox.modifyPartStat(getOperationContext(), mCalItemId, recurId, mCnStr, mAddressStr, mCUTypeStr, mRoleStr, mPartStatStr, mRsvp, mSeqNo, mDtStamp); 
+        new MailboxCalendar(mbox).modifyPartStat(getOperationContext(), mCalItemId, recurId, mCnStr, mAddressStr, mCUTypeStr, mRoleStr, mPartStatStr, mRsvp, mSeqNo, mDtStamp); 
     }
 
     @Override protected String getPrintableData() {

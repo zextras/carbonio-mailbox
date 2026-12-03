@@ -17,6 +17,7 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -64,7 +65,7 @@ public class DefaultCalendarIdCallback extends AttributeCallback {
            Account account = (Account) entry;
            Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
            OperationContext octxt = new OperationContext(mbox);
-           Folder folder = mbox.getFolderById(octxt, value);
+           Folder folder = new MailboxFolders(mbox).getFolderById(octxt, value);
            // validate if the folder exist or not
            if (folder == null) {
                throw ServiceException.NOT_FOUND("Folder not found for id " + value + ". Please provide valid folder id.", null);
@@ -75,7 +76,7 @@ public class DefaultCalendarIdCallback extends AttributeCallback {
            }
            // check for permissions if it's shared calendar
            if (folder.getType() == MailItem.Type.MOUNTPOINT) {
-              Mountpoint mp = mbox.getMountpointById(octxt, folder.getId());
+              Mountpoint mp = new MailboxFolders(mbox).getMountpointById(octxt, folder.getId());
               String ownerId = mp.getOwnerId();
               int ownerItemId = mp.getRemoteId();
               FolderACL facl = new FolderACL(octxt, ownerId, ownerItemId);

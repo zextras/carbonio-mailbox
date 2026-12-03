@@ -8,6 +8,7 @@ package com.zimbra.cs.redolog.op;
 import com.google.common.collect.Lists;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -88,9 +89,9 @@ public class SetRetentionPolicy extends RedoableOp {
   public void redo() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
     if (type == MailItem.Type.FOLDER) {
-      mbox.setRetentionPolicy(getOperationContext(), itemId, MailItem.Type.FOLDER, retentionPolicy);
+      new MailboxFolders(mbox).setRetentionPolicy(getOperationContext(), itemId, MailItem.Type.FOLDER, retentionPolicy);
     } else {
-      mbox.setRetentionPolicy(getOperationContext(), itemId, MailItem.Type.TAG, retentionPolicy);
+      new MailboxFolders(mbox).setRetentionPolicy(getOperationContext(), itemId, MailItem.Type.TAG, retentionPolicy);
     }
   }
 

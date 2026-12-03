@@ -42,6 +42,9 @@ import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Alarm;
 import com.zimbra.cs.mailbox.calendar.CalendarMailSender;
@@ -402,7 +405,7 @@ public class CalendarUtils {
     // Get the existing invite to populate X-MS-OLK-ORIGINALSTART and X-MS-OLK-ORIGINALEND
     if (oldInvite == null) {
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-      Appointment calItem = mbox.getCalendarItemByUid(null, inv.getUid());
+      Appointment calItem = new MailboxCalendar(mbox).getCalendarItemByUid(null, inv.getUid());
       if (calItem != null) oldInvite = calItem.getInvite(inv.getRecurId());
     }
 
@@ -1593,7 +1596,7 @@ public class CalendarUtils {
    */
   public static void migrateAppointmentsAndTasks(Mailbox mbox) throws ServiceException {
     // get the list of folders.
-    List<Folder> folderList = mbox.getFolderList(null, SortBy.NONE);
+    List<Folder> folderList = new MailboxFolders(mbox).getFolderList(null, SortBy.NONE);
 
     for (Folder folder : folderList) {
       int targetId;
@@ -1602,7 +1605,7 @@ public class CalendarUtils {
 
       if (folder.getDefaultView() == MailItem.Type.APPOINTMENT) {
         idlist =
-            mbox.listCalendarItemsForRange(null, -1, -1, folder.getId());
+            new MailboxCalendar(mbox).listCalendarItemsForRange(null, -1, -1, folder.getId());
         targetId = Mailbox.ID_FOLDER_CALENDAR;
         type = MailItem.Type.APPOINTMENT;
       } else {
@@ -1624,7 +1627,7 @@ public class CalendarUtils {
           items[i] = id;
           i++;
         }
-        mbox.move(null, items, type, targetId, null);
+        new MailboxItems(mbox).move(null, items, type, targetId, null);
       }
     }
   }

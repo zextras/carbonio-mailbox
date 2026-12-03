@@ -19,12 +19,15 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.ACL;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
-import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
+import com.zimbra.cs.mailbox.MailboxCalendar.AddInviteData;
 import com.zimbra.cs.mailbox.Mailbox.MailboxData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.ZOrganizer;
@@ -100,7 +103,7 @@ public class GetMsgTest extends MailboxTestSuite {
 
     Mailbox mbox1 = MailboxManager.getInstance().getMailboxByAccount(acct1);
 
-    Folder calendarFolder = mbox1.getCalendarFolders(null, SortBy.NONE).get(0);
+    Folder calendarFolder = new CalendarFolders(mbox1).getCalendarFolders(null, SortBy.NONE).get(0);
     String fragment = "Some message";
     ZVCalendar calendar = new ZVCalendar();
     calendar.addDescription(desc, null);
@@ -126,8 +129,8 @@ public class GetMsgTest extends MailboxTestSuite {
     invite.setItemType(MailItem.Type.APPOINTMENT);
     invite.setUid(UUID.randomUUID().toString());
 
-    AddInviteData inviteData = mbox1.addInvite(null, invite, calendarFolder.getId());
-    calendarFolder = mbox1.getCalendarFolders(null, SortBy.NONE).get(0);
+    AddInviteData inviteData = new MailboxCalendar(mbox1).addInvite(null, invite, calendarFolder.getId());
+    calendarFolder = new CalendarFolders(mbox1).getCalendarFolders(null, SortBy.NONE).get(0);
 
     MsgSpec msgSpec =
         new MsgSpec(acct1.getId() + ":" + inviteData.calItemId + "-" + inviteData.invId);
@@ -142,7 +145,7 @@ public class GetMsgTest extends MailboxTestSuite {
     String organizerString = organizer.prettyPrint();
     assertTrue(organizerString.contains("a=\"test@zimbra.com\" url=\"test@zimbra.com\""));
 
-    mbox1.grantAccess(null, 10, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
+    new MailboxFolders(mbox1).grantAccess(null, 10, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
 
     NewMountpointSpec mpSpec = new NewMountpointSpec("sharedcal");
     mpSpec.setFlags("#");
@@ -177,7 +180,7 @@ public class GetMsgTest extends MailboxTestSuite {
         new FolderAction()
             .handle(
                 JaxbUtil.jaxbToElement(folderActionReq), ServiceTestUtil.getRequestContext(acct2));
-    mbox1.revokeAccess(null, 10, acct2.getId());
+    new MailboxFolders(mbox1).revokeAccess(null, 10, acct2.getId());
   }
 
   private static Invite getGenerateInvite(Account acct1, String fragment, ZVCalendar calendar)

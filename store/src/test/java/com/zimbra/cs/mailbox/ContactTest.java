@@ -89,7 +89,7 @@ public final class ContactTest extends MailboxTestSuite {
 		fields.put(ContactConstants.A_firstName, "First1");
 		fields.put(ContactConstants.A_lastName, "Last1");
 		Contact contact =
-				mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+				new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		DbConnection conn = DbPool.getConnection(mbox);
 
@@ -104,7 +104,7 @@ public final class ContactTest extends MailboxTestSuite {
 
 		fields.put(ContactConstants.A_firstName, "First2");
 		fields.put(ContactConstants.A_lastName, "Last2");
-		mbox.modifyContact(null, contact.getId(), new ParsedContact(fields));
+		new MailboxContact(mbox).modifyContact(null, contact.getId(), new ParsedContact(fields));
 
 		assertEquals(
 				"Last2, First2",
@@ -125,7 +125,7 @@ public final class ContactTest extends MailboxTestSuite {
 		Map<String, Object> fields = new HashMap<>();
 		fields.put(ContactConstants.A_firstName, Strings.repeat("F", 129));
 		Contact contact =
-				mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+				new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		DbConnection conn = DbPool.getConnection(mbox);
 
@@ -140,7 +140,7 @@ public final class ContactTest extends MailboxTestSuite {
 
 		fields.put(ContactConstants.A_firstName, null);
 		fields.put(ContactConstants.A_lastName, Strings.repeat("L", 129));
-		mbox.modifyContact(null, contact.getId(), new ParsedContact(fields));
+		new MailboxContact(mbox).modifyContact(null, contact.getId(), new ParsedContact(fields));
 
 		assertEquals(
 				Strings.repeat("L", 128),
@@ -168,7 +168,7 @@ public final class ContactTest extends MailboxTestSuite {
 		fields.put(ContactConstants.A_middleName, "Middle , Comma");
 		fields.put(ContactConstants.A_namePrefix, "Ms.");
 		Contact contact =
-				mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+				new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		VCard vcard = VCard.formatContact(contact);
 		String vcardAsString = vcard.getFormatted();
@@ -182,7 +182,7 @@ public final class ContactTest extends MailboxTestSuite {
 	void existsInContacts() throws Exception {
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-		mbox.createContact(
+		new MailboxContact(mbox).createContact(
 				null,
 				new ParsedContact(Collections.singletonMap(ContactConstants.A_email, "test1@zimbra.com")),
 				Mailbox.ID_FOLDER_CONTACTS,
@@ -207,7 +207,7 @@ public final class ContactTest extends MailboxTestSuite {
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 		List<Contact> contacts =
-				mbox.createAutoContact(
+				new MailboxContact(mbox).createAutoContact(
 						null,
 						ImmutableList.of(
 								new InternetAddress("Test 1", "TEST1@zimbra.com"),
@@ -220,7 +220,7 @@ public final class ContactTest extends MailboxTestSuite {
 		assertEquals("TEST2@zimbra.com", contacts.get(1).getFields().get(ContactConstants.A_email));
 
 		Collection<javax.mail.Address> newAddrs =
-				mbox.newContactAddrs(
+				new MailboxContact(mbox).newContactAddrs(
 						ImmutableList.of(
 								new javax.mail.internet.InternetAddress("test1@zimbra.com", "Test 1"),
 								new javax.mail.internet.InternetAddress("test2@zimbra.com", "Test 2")),
@@ -239,7 +239,7 @@ public final class ContactTest extends MailboxTestSuite {
 		attrs.put(ContactConstants.A_fullName, "Volume Id");
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-		mbox.createContact(null, new ParsedContact(attrs), Mailbox.ID_FOLDER_CONTACTS, null);
+		new MailboxContact(mbox).createContact(null, new ParsedContact(attrs), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		// Check volume id in database.
 		String sql =
@@ -264,14 +264,14 @@ public final class ContactTest extends MailboxTestSuite {
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 
-		mbox.createContact(
+		new MailboxContact(mbox).createContact(
 				null,
 				new ParsedContact(attrs, Lists.newArrayList(textAttachment)),
 				Mailbox.ID_FOLDER_CONTACTS,
 				null);
 
 		// Call getContent() on all attachments.
-		for (Contact contact : mbox.getContactList(null, Mailbox.ID_FOLDER_CONTACTS)) {
+		for (Contact contact : new MailboxContact(mbox).getContactList(null, Mailbox.ID_FOLDER_CONTACTS)) {
 			List<Attachment> attachments = contact.getAttachments();
 			for (Attachment attach : attachments) {
 				attach.getContent();
@@ -292,7 +292,7 @@ public final class ContactTest extends MailboxTestSuite {
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 		Contact contact =
-				mbox.createContact(
+				new MailboxContact(mbox).createContact(
 						null,
 						new ParsedContact(attrs, Lists.newArrayList(textAttachment)),
 						Mailbox.ID_FOLDER_CONTACTS,
@@ -338,7 +338,7 @@ public final class ContactTest extends MailboxTestSuite {
 		Account account = Provisioning.getInstance().getAccountByName("testCont@zimbra.com");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
 		Contact contact =
-				mbox.createContact(
+				new MailboxContact(mbox).createContact(
 						null,
 						new ParsedContact(attrs, Lists.newArrayList(attachment1)),
 						Mailbox.ID_FOLDER_CONTACTS,
@@ -359,7 +359,7 @@ public final class ContactTest extends MailboxTestSuite {
 		Map<String, Object> fields = new HashMap<>();
 		fields.put(ContactConstants.A_userCertificate, "{\"ZMVAL\":[\"Cert1149638887753217\"]}");
 		Contact contact =
-				mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+				new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
 		Element response = new Element.XMLElement(MailConstants.MODIFY_CONTACT_RESPONSE);
 		Account acct = Provisioning.getInstance().get(Key.AccountBy.name, "testCont@zimbra.com");

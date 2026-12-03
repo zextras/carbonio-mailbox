@@ -18,6 +18,7 @@ import com.zimbra.cs.account.AuthToken;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.service.AuthProvider;
@@ -71,7 +72,7 @@ public class TestContentTransferEncoding extends MailboxTestSuite {
 				new SharedByteArrayInputStream(getBug98015MimeString().getBytes()));
 		ParsedMessage pm = new ParsedMessage(mimeMsg, true);
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null, pm, dopt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
 		MsgToSend msgToSend = new MsgToSend();
 		msgToSend.setOrigId(String.valueOf(msg.getId()));
 		msgToSend.setReplyType("w");
@@ -100,7 +101,7 @@ public class TestContentTransferEncoding extends MailboxTestSuite {
 				new SharedByteArrayInputStream(getSimpleMimeString().getBytes()));
 		ParsedMessage pm = new ParsedMessage(mimeMsg, true);
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null, pm, dopt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
 		MsgToSend msgToSend = new MsgToSend();
 		msgToSend.setOrigId(String.valueOf(msg.getId()));
 		msgToSend.setReplyType("w");
@@ -123,7 +124,7 @@ public class TestContentTransferEncoding extends MailboxTestSuite {
 				new SharedByteArrayInputStream(getMultipartMimeString().getBytes()));
 		ParsedMessage pm = new ParsedMessage(mimeMsg, true);
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null, pm, dopt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
 		MsgToSend msgToSend = new MsgToSend();
 		msgToSend.setOrigId(String.valueOf(msg.getId()));
 		msgToSend.setReplyType("w");
@@ -155,7 +156,7 @@ public class TestContentTransferEncoding extends MailboxTestSuite {
 				new SharedByteArrayInputStream(getNestedMimeString().getBytes()));
 		ParsedMessage pm = new ParsedMessage(mimeMsg, true);
 		DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		Message msg = mbox.addMessage(null, pm, dopt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
 		MsgToSend msgToSend = new MsgToSend();
 		msgToSend.setOrigId(String.valueOf(msg.getId()));
 		msgToSend.setReplyType("w");

@@ -17,7 +17,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.zmime.ZSharedFileInputStream;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
-import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mime.ParsedContact;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -52,7 +52,7 @@ public class MetadataTest extends MailboxTestSuite {
     fields.put(ContactConstants.A_firstName, f1);
     fields.put(ContactConstants.A_lastName, l1);
     Contact contact =
-        mbox.createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+        new MailboxContact(mbox).createContact(null, new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
 
     assertEquals(f1, contact.get(ContactConstants.A_firstName));
     assertEquals(l1, contact.get(ContactConstants.A_lastName));
@@ -88,7 +88,7 @@ public class MetadataTest extends MailboxTestSuite {
     invite.setDtEnd(ParsedDateTime.fromUTCTime(cal.getTimeInMillis()));
     defaultInv.invite = invite;
     Appointment calItem =
-        mbox.setCalendarItem(
+        new MailboxCalendar(mbox).setCalendarItem(
             null,
             Mailbox.ID_FOLDER_CALENDAR,
             0,

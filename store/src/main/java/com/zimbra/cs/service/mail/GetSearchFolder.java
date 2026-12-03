@@ -14,6 +14,7 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.SearchFolder;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -33,7 +34,7 @@ public class GetSearchFolder extends MailDocumentHandler  {
 
         Element response = zsc.createElement(MailConstants.GET_SEARCH_FOLDER_RESPONSE);
 
-        List<? extends MailItem> results = mbox.getItemList(octxt, MailItem.Type.SEARCHFOLDER, -1, SortBy.NONE);
+        List<? extends MailItem> results = new MailboxItems(mbox).getItemList(octxt, MailItem.Type.SEARCHFOLDER, -1, SortBy.NONE);
 
         if (results != null) {
             for (MailItem item : results)

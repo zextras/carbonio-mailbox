@@ -22,6 +22,9 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxSync;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailclient.CommandFailedException;
 import com.zimbra.cs.mailclient.auth.Authenticator;
 import com.zimbra.cs.mailclient.imap.Flags;
@@ -136,7 +139,7 @@ public class ImapSync extends MailItemImport {
 
   public synchronized void importData(boolean fullSync) throws ServiceException {
     if (dataSource.isOffline()) {
-      getMailbox().beginTrackingSync();
+      new MailboxSync(getMailbox()).beginTrackingSync();
       syncState = SyncStateManager.getInstance().getOrCreateSyncState(dataSource);
       syncState.resetHasChanges();
     }
@@ -184,7 +187,7 @@ public class ImapSync extends MailItemImport {
       return true; // Always force full sync for ZCS import
     }
     DataSourceManager dsm = DataSourceManager.getInstance();
-    Folder inbox = dsm.getMailbox(dataSource).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    Folder inbox = new MailboxFolders(dsm.getMailbox(dataSource)).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     return dsm.isSyncEnabled(dataSource, inbox) && getFolderSyncState(inbox.getId()) == null;
   }
 
@@ -219,9 +222,9 @@ public class ImapSync extends MailItemImport {
     if (dataSource.isImportOnly() || (dataSource.isOffline() && fullSync)) {
       SyncUtil.setSyncEnabled(mbox, Mailbox.ID_FOLDER_INBOX, true);
     }
-    localRootFolder = getMailbox().getFolderById(null, dataSource.getFolderId());
+    localRootFolder = new MailboxFolders(getMailbox()).getFolderById(null, dataSource.getFolderId());
     if (!localRootFolder.isTagged(Flag.FlagInfo.SYNCFOLDER)) {
-      getMailbox()
+      new MailboxTags(getMailbox())
           .alterTag(
               null,
               localRootFolder.getId(),
@@ -379,7 +382,7 @@ public class ImapSync extends MailItemImport {
 
   public Folder getFolder(int id) throws ServiceException {
     try {
-      return localRootFolder.getMailbox().getFolderById(null, id);
+      return new MailboxFolders(localRootFolder.getMailbox()).getFolderById(null, id);
     } catch (MailServiceException.NoSuchItemException e) {
       return null;
     }

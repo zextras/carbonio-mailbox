@@ -16,6 +16,7 @@ import com.zimbra.cs.datasource.DataSourceFolderMapping;
 import com.zimbra.cs.datasource.DataSourceManager;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.db.DbDataSource.DataSourceItem;
 import com.zimbra.cs.db.DbDataSource;
 import com.zimbra.cs.db.DbImapFolder;
@@ -84,7 +85,7 @@ public class ImapFolder extends DataSourceFolderMapping {
     public List<Integer> getNewMessageIds() throws ServiceException {
         Collection<DataSourceItem> mappings = getMappingsAndFlags(ds, getItemId());
         Mailbox mbox = DataSourceManager.getInstance().getMailbox(ds);
-        List<Integer> allIds = mbox.listItemIds(mbox.getOperationContext(), MailItem.Type.MESSAGE, getItemId());
+        List<Integer> allIds = new MailboxItems(mbox).listItemIds(mbox.getOperationContext(), MailItem.Type.MESSAGE, getItemId());
         List<Integer> newIds = new ArrayList<>();
 
         loop:

@@ -20,6 +20,7 @@ import com.zimbra.cs.filter.ZimbraMailAdapter.KeepType;
 import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -527,7 +528,7 @@ public final class RuleManager {
 
     public static boolean applyRulesToExistingMessage(OperationContext octxt, Mailbox mbox, int messageId, Node node)
     throws ServiceException {
-        Message msg = mbox.getMessageById(octxt, messageId);
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, messageId);
         ExistingMessageHandler handler = new ExistingMessageHandler(octxt, mbox, messageId, (int) msg.getSize());
         ZimbraMailAdapter mailAdapter = new ZimbraMailAdapter(mbox, handler);
 

@@ -51,13 +51,13 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
                 Set<Tag> tlist = Sets.newLinkedHashSet();
                 for (String tag : tagsFromClient) {
                     try {
-                        tlist.add(mbox.getTagByName(tag));
+                        tlist.add(new MailboxTags(mbox).getTagByName(tag));
                         continue;
                     } catch (NoSuchItemException nsie) { }
 
                     if (create) {
                         try {
-                            Tag newTag = mbox.createTagInternal(Mailbox.ID_AUTO_INCREMENT, tag, new Color(DEFAULT_COLOR), false);
+                            Tag newTag = new MailboxTags(mbox).createTagInternal(Mailbox.ID_AUTO_INCREMENT, tag, new Color(DEFAULT_COLOR), false);
                             if (imapVisible) {
                                 newTag.setIsImapVisible(true);
                             }
@@ -213,7 +213,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         String name = validateItemName(requestedName);
         try {
             // if we can successfully get a tag with that name, we've got a naming conflict
-            mbox.getTagByName(name);
+            new MailboxTags(mbox).getTagByName(name);
             throw MailServiceException.ALREADY_EXISTS(name);
         } catch (MailServiceException.NoSuchItemException nsie) {}
 
@@ -242,7 +242,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         String name = validateItemName(requestedName);
         try {
             // if we can successfully get a tag with that name, we've got a naming conflict
-            mbox.getTagByName(name);
+            new MailboxTags(mbox).getTagByName(name);
             throw MailServiceException.ALREADY_EXISTS(name);
         } catch (MailServiceException.NoSuchItemException nsie) {}
 
@@ -280,7 +280,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         List<Integer> targets = new ArrayList<>();
         int delta = -1;
         for (UnderlyingData data : DbTag.getUnreadMessages(this)) {
-            Message msg = mMailbox.getMessage(data);
+            Message msg = new MailboxMail(mMailbox).getMessage(data);
             if (msg.checkChangeID() || !msg.canAccess(ACL.RIGHT_WRITE)) {
                 msg.updateUnread(delta, msg.isTagged(Flag.FlagInfo.DELETED) ? delta : 0);
                 msg.metadataChanged();

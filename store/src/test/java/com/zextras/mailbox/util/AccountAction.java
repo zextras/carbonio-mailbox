@@ -20,6 +20,8 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -52,14 +54,14 @@ public class AccountAction extends Account {
 		final var parsedMessage = new ParsedMessage((MimeMessage) message, false);
 		final var deliveryOptions =
 				new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-		return mailboxManager
-				.getMailboxByAccount(account)
+		return new MailboxMail(mailboxManager
+				.getMailboxByAccount(account))
 				.addMessage(null, parsedMessage, deliveryOptions, null);
 	}
 
 	public Message saveDraft(ParsedMessage message) throws ServiceException, IOException {
-		return mailboxManager
-				.getMailboxByAccount(account)
+		return new MailboxMail(mailboxManager
+				.getMailboxByAccount(account))
 				.saveDraft(new OperationContext(account), message, Mailbox.ID_AUTO_INCREMENT);
 	}
 
@@ -108,8 +110,8 @@ public class AccountAction extends Account {
 
 	public AccountAction grantFolderRightTo(Account target, String rights, int folderId)
 			throws ServiceException {
-		mailboxManager
-				.getMailboxByAccount(account)
+		new MailboxFolders(mailboxManager
+				.getMailboxByAccount(account))
 				.grantAccess(
 						null, folderId, target.getId(), ACL.GRANTEE_USER, ACL.stringToRights(rights), null);
 		return this;
@@ -130,8 +132,8 @@ public class AccountAction extends Account {
 
 
 	public AccountAction grantPublicFolderRight(int folderId, String rights) throws ServiceException {
-		mailboxManager
-				.getMailboxByAccount(account)
+		new MailboxFolders(mailboxManager
+				.getMailboxByAccount(account))
 				.grantAccess(
 						null, folderId, GUID_PUBLIC, ACL.GRANTEE_PUBLIC, ACL.stringToRights(rights), null);
 		return this;

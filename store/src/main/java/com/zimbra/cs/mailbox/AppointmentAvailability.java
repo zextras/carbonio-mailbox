@@ -141,8 +141,7 @@ final class AppointmentAvailability {
       long end = inst.getEnd();
       // Run free/busy search of this user between instance start/end times.
       FreeBusy fb =
-          appointment
-              .getMailbox()
+          new MailboxCalendar(appointment.getMailbox())
               .getFreeBusy(octxt, appointment.getAccount(), start, end, appointment);
       String status = fb.getBusiest();
       if (Conflict.isBusy(status)) {
@@ -192,7 +191,7 @@ final class AppointmentAvailability {
 
         int apptId = instance.getApptId();
         long recurIdDt = instance.getRecurIdDt();
-        Appointment appt = mbox.getCalendarItemById(null, apptId);
+        Appointment appt = new MailboxCalendar(mbox).getCalendarItemById(null, apptId);
         Invite inv = appt.getInviteForRecurId(recurIdDt);
         if (inv != null && inv.hasOrganizer()) {
           ZOrganizer organizer = inv.getOrganizer();

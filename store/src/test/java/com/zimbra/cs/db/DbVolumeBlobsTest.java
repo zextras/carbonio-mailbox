@@ -17,6 +17,9 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.db.DbPool.DbConnection;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -89,7 +92,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		DeliveryOptions opt = new DeliveryOptions();
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		Message msg =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -116,7 +119,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		DeliveryOptions opt = new DeliveryOptions();
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		Message msg =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -148,7 +151,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		int ts1 = (int) (System.currentTimeMillis() / 1000);
 		Message msg1 =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -156,7 +159,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		Thread.sleep(1000);
 		int ts2 = (int) (System.currentTimeMillis() / 1000);
 		Message msg2 =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -182,7 +185,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 
 		for (int i = 0; i < 10; i++) {
 			Message msg =
-					mbox.addMessage(
+					new MailboxMail(mbox).addMessage(
 							null,
 							new ParsedMessage(
 									("From: from" + i + "@zimbra.com\r\nTo: to1@zimbra.com").getBytes(), false),
@@ -216,13 +219,13 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		Volume vol = VolumeManager.getInstance().getCurrentMessageVolume();
 
 		for (int i = 0; i < 5; i++) {
-			mbox.addMessage(
+			new MailboxMail(mbox).addMessage(
 					null,
 					new ParsedMessage(
 							("From: from" + i + "@zimbra.com\r\nTo: to1@zimbra.com").getBytes(), false),
 					opt,
 					null);
-			mbox.addMessage(
+			new MailboxMail(mbox).addMessage(
 					null,
 					new ParsedMessage(
 							("From: from" + i + "@zimbra.com\r\nTo: to1@zimbra.com").getBytes(), false),
@@ -250,17 +253,17 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 
 		for (int i = 0; i < 10; i++) {
 			Message msg =
-					mbox.addMessage(
+					new MailboxMail(mbox).addMessage(
 							null,
 							new ParsedMessage(
 									("From: from" + i + "@zimbra.com\r\nTo: to1@zimbra.com").getBytes(), false),
 							opt,
 							null);
 			digestToPath.put(msg.getDigest(), msg.getBlob().getLocalBlob().getFile().getPath());
-			mbox.delete(null, msg.getId(), msg.getType());
+			new MailboxItems(mbox).delete(null, msg.getId(), msg.getType());
 		}
 
-		mbox.emptyFolder(null, Mailbox.ID_FOLDER_TRASH, false);
+		new MailboxFolders(mbox).emptyFolder(null, Mailbox.ID_FOLDER_TRASH, false);
 
 		Iterable<MailboxBlobInfo> allBlobs = null;
 		allBlobs = DbMailItem.getAllBlobs(conn, mbox.getSchemaGroupId(), vol.getId(), -1, -1);
@@ -286,7 +289,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		DeliveryOptions opt = new DeliveryOptions();
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		Message msg =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -315,7 +318,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		DeliveryOptions opt = new DeliveryOptions();
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		Message msg =
-				mbox.addMessage(
+				new MailboxMail(mbox).addMessage(
 						null,
 						new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false),
 						opt,
@@ -342,7 +345,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		ParsedMessage pm =
 				new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false);
-		Message msg = mbox.addMessage(null, pm, opt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, opt, null);
 
 		Volume vol = VolumeManager.getInstance().getCurrentMessageVolume();
 
@@ -355,7 +358,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		assertEquals(path, getPath(blobs.get(0)));
 
 		Mailbox mbox2 = MailboxManager.getInstance().getMailboxByAccount(acct2);
-		Message msg2 = mbox2.addMessage(null, pm, opt, null);
+		Message msg2 = new MailboxMail(mbox2).addMessage(null, pm, opt, null);
 
 		DbVolumeBlobs.addBlobReference(conn, mbox2, vol, msg2);
 
@@ -391,7 +394,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 		opt.setFolderId(Mailbox.ID_FOLDER_INBOX);
 		ParsedMessage pm =
 				new ParsedMessage("From: from1@zimbra.com\r\nTo: to1@zimbra.com".getBytes(), false);
-		Message msg = mbox.addMessage(null, pm, opt, null);
+		Message msg = new MailboxMail(mbox).addMessage(null, pm, opt, null);
 
 		Volume vol = VolumeManager.getInstance().getCurrentMessageVolume();
 
@@ -412,7 +415,7 @@ public class DbVolumeBlobsTest extends MailboxTestSuite {
 
 		VolumeManager.getInstance().setCurrentVolume(Volume.TYPE_MESSAGE, vol2.getId());
 
-		Message msg2 = mbox.addMessage(null, pm, opt, null);
+		Message msg2 = new MailboxMail(mbox).addMessage(null, pm, opt, null);
 		DbVolumeBlobs.addBlobReference(conn, mbox, vol2, msg2);
 
 		String digest = msg.getBlob().getDigest();

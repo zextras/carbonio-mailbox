@@ -5,6 +5,11 @@
 
 package com.zimbra.cs.imap;
 
+import com.zimbra.client.ZMailboxItems;
+import com.zimbra.common.mailbox.MailboxFolderStore;
+import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.MailboxItemStore;
+import com.zimbra.common.mailbox.MailboxTagStore;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -19,6 +24,9 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
+import com.zimbra.client.ZMailboxImap;
+import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.FolderStore;
@@ -56,6 +64,26 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     }
 
     @Override
+    public MailboxFolderStore getFolderStore() {
+        return new ZMailboxFolders(zMailbox);
+    }
+
+    @Override
+    public MailboxTagStore getTagStore() {
+        return new ZMailboxTags(zMailbox);
+    }
+
+    @Override
+    public MailboxImapStore getImapStore() {
+        return new ZMailboxImap(zMailbox);
+    }
+
+    @Override
+    public MailboxItemStore getItemStore() {
+        return new ZMailboxItems(zMailbox);
+    }
+
+    @Override
     public ImapListener createListener(ImapFolder i4folder, ImapHandler handler) throws ServiceException {
         ImapRemoteSession irs = new ImapRemoteSession(this, i4folder, handler);
         /* Without this, we may end up waiting for WaitSets to finish, expecting them to have
@@ -82,23 +110,23 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public ImapFlag getTagByName(String tag) throws ServiceException {
-        ZTag ztag = zMailbox.getTagByName(tag);
+        ZTag ztag = new ZMailboxTags(zMailbox).getTagByName(tag);
         return ztag == null ? null : new ImapFlag(ztag);
     }
 
     @Override
     public void resetImapUid(List<Integer> renumber) throws ServiceException {
-        zMailbox.resetImapUid(renumber);
+        new ZMailboxImap(zMailbox).resetImapUid(renumber);
     }
 
     @Override
     public void saveSubscriptions(OperationContext octxt, Set<String> subs) throws ServiceException {
-        zMailbox.saveIMAPsubscriptions(subs);
+        new ZMailboxImap(zMailbox).saveIMAPsubscriptions(subs);
     }
 
     @Override
     public void beginTrackingImap() throws ServiceException {
-        zMailbox.beginTrackingImap();
+        new ZMailboxImap(zMailbox).beginTrackingImap();
     }
 
     @Override
@@ -119,7 +147,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     @Override
     public List<Integer> imapCopy(OperationContext octxt, int[] itemIds, MailItemType type, int folderId)
             throws IOException, ServiceException {
-        return zMailbox.imapCopy(itemIds, type, folderId);
+        return new ZMailboxImap(zMailbox).imapCopy(itemIds, type, folderId);
     }
 
     @Override
@@ -154,7 +182,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public int getCurrentMODSEQ(ItemIdentifier folderId) throws ServiceException {
-        return zMailbox.getFolderById(folderId.toString()).getImapMODSEQ();
+        return new ZMailboxFolders(zMailbox).getFolderById(folderId.toString()).getImapMODSEQ();
     }
 
     @Override
@@ -162,10 +190,10 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
             String owner, ImapPath relativeTo)
     throws ServiceException {
         String root = relativeTo == null ? "" : "/" + relativeTo.asResolvedPath();
-        List<ZFolder> allZFolders = zMailbox.getAllFolders();
+        List<ZFolder> allZFolders = new ZMailboxFolders(zMailbox).getAllFolders();
         Set<FolderStore> fStores = Sets.newHashSetWithExpectedSize(allZFolders.size());
         List<ZFolder> zfolders = null;
-        zfolders = zMailbox.getAllFolders();
+        zfolders = new ZMailboxFolders(zMailbox).getAllFolders();
         for (ZFolder zfolder : zfolders) {
             if (!zfolder.getPath().startsWith(root) || zfolder.getPath().equals(root)) {
                 continue;
@@ -245,7 +273,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public Set<String> listSubscriptions(OperationContext octxt) throws ServiceException {
-        Set<String> subs = zMailbox.listIMAPSubscriptions();
+        Set<String> subs = new ZMailboxImap(zMailbox).listIMAPSubscriptions();
         if(subs != null && !subs.isEmpty()) {
             return subs;
         } else {
@@ -257,7 +285,7 @@ public class RemoteImapMailboxStore extends ImapMailboxStore {
     public List<ImapMessage> openImapFolder(OperationContext octxt, ItemIdentifier folderId) throws ServiceException {
         List<ImapMessage> msgs = new ArrayList<>();
         Integer chunkSize = Provisioning.getInstance().getLocalServer().getOpenImapFolderRequestChunkSize();
-        for (ImapMessageInfo msg: zMailbox.openImapFolder(folderId, chunkSize)) {
+        for (ImapMessageInfo msg: new ZMailboxImap(zMailbox).openImapFolder(folderId, chunkSize)) {
             msgs.add(new ImapMessage(msg));
         }
         return msgs;

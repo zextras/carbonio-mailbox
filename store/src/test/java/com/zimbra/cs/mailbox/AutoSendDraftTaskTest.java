@@ -114,7 +114,7 @@ class AutoSendDraftTaskTest extends MailboxTestSuite {
     mm.saveChanges();
 
     ParsedMessage pm = new ParsedMessage(mm, false);
-    return mbox.saveDraft(
+    return new MailboxMail(mbox).saveDraft(
         null, pm, Mailbox.ID_AUTO_INCREMENT, null, null, null, null, autoSendTime);
   }
 

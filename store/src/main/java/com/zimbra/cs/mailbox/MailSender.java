@@ -312,7 +312,7 @@ public class MailSender {
     String sentFolder = identity.getAttr(Provisioning.A_zimbraPrefSentMailFolder, null);
     if (sentFolder != null) {
       try {
-        folderId = mbox.getFolderByPath(null, sentFolder).getId();
+        folderId = new MailboxFolders(mbox).getFolderByPath(null, sentFolder).getId();
       } catch (NoSuchItemException nsie) {
       }
     }
@@ -325,7 +325,7 @@ public class MailSender {
         .getAttr(Provisioning.A_zimbraPrefSentMailFolder, null);
     if (sentFolder != null) {
       try {
-        folderId = mbox.getFolderByPath(null, sentFolder).getId();
+        folderId = new MailboxFolders(mbox).getFolderByPath(null, sentFolder).getId();
       } catch (NoSuchItemException nsie) {
       }
     }
@@ -452,7 +452,7 @@ public class MailSender {
     public void rollback() {
       try {
         if (mbox != null) {
-          mbox.delete(null, msgId.getId(), MailItem.Type.MESSAGE);
+          new MailboxItems(mbox).delete(null, msgId.getId(), MailItem.Type.MESSAGE);
         } else {
           zmbox.deleteMessage("" + msgId);
         }
@@ -613,7 +613,7 @@ public class MailSender {
       // slot the message in the parent's conversation if subjects match
       int convId = Mailbox.ID_AUTO_INCREMENT;
       if (mOriginalMessageId != null && !isDelegatedRequest && mOriginalMessageId.belongsTo(mbox)) {
-        convId = mbox.getConversationIdFromReferent(mm, mOriginalMessageId.getId());
+        convId = new MailboxMail(mbox).getConversationIdFromReferent(mm, mOriginalMessageId.getId());
       }
 
       // set the From, Sender, Date, Reply-To, etc. headers
@@ -682,7 +682,7 @@ public class MailSender {
         } catch (Exception e) {
           ZimbraLog.smtp.error("Can't catch sender domain!");
         }
-        newAddrs = mbox.newContactAddrs(Arrays.asList(rcptAddresses), sender_domain);
+        newAddrs = new MailboxContact(mbox).newContactAddrs(Arrays.asList(rcptAddresses), sender_domain);
       }
 
       if (mimeProcessor != null) {
@@ -728,7 +728,7 @@ public class MailSender {
                     .setNoICal(true)
                     .setFlags(flags)
                     .setConversationId(convId);
-            Message msg = mboxSave.addMessage(octxt, pm, dopt, null);
+            Message msg = new MailboxMail(mboxSave).addMessage(octxt, pm, dopt, null);
             RollbackData rollback = new RollbackData(msg);
             rollbacks.add(rollback);
             returnItemId = rollback.msgId;
@@ -783,7 +783,7 @@ public class MailSender {
                   .setNoICal(true)
                   .setFlags(flags)
                   .setConversationId(convId);
-          Message msg = mbox.addMessage(octxt, pm, dopt, null);
+          Message msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, null);
           rollbacks.add(new RollbackData(msg));
         } else {
           List<ItemId> addedItemIds =
@@ -871,7 +871,7 @@ public class MailSender {
             }
           }
           try {
-            mbox.createAutoContact(octxt, iaddrs);
+            new MailboxContact(mbox).createAutoContact(octxt, iaddrs);
           } catch (IOException e) {
             ZimbraLog.smtp.warn("Failed to auto-add contact addrs=%s", iaddrs, e);
           }
@@ -1289,7 +1289,7 @@ public class MailSender {
       if (mOriginalMessageId.isLocal()) {
         Mailbox mbox =
             MailboxManager.getInstance().getMailboxByAccountId(mOriginalMessageId.getAccountId());
-        Message msg = mbox.getMessageById(octxt, mOriginalMessageId.getId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, mOriginalMessageId.getId());
         InputStream is = msg.getContentStream();
         try {
           hblock = new JavaMailInternetHeaders(is);
@@ -1357,7 +1357,7 @@ public class MailSender {
       if (target instanceof Mailbox) {
         Mailbox mbox = (Mailbox) target;
         if (MSGTYPE_REPLY.equals(mReplyType)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               octxt,
               mOriginalMessageId.getId(),
               MailItem.Type.MESSAGE,
@@ -1365,7 +1365,7 @@ public class MailSender {
               true,
               null);
         } else if (MSGTYPE_FORWARD.equals(mReplyType)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               octxt,
               mOriginalMessageId.getId(),
               MailItem.Type.MESSAGE,

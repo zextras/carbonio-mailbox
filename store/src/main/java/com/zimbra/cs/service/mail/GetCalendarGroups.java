@@ -4,6 +4,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.soap.ZimbraSoapContext;
 
@@ -28,8 +29,9 @@ public class GetCalendarGroups extends MailDocumentHandler {
     final var mbox = getRequestedMailbox(zsc);
     final var octxt = getOperationContext(zsc, context);
 
-    final var calendars = mbox.getCalendarFolders(octxt, SortBy.NAME_ASC);
-    final var groups = mbox.getCalendarGroups(octxt, SortBy.NAME_ASC);
+    final var calendarFolders = new CalendarFolders(mbox);
+    final var calendars = calendarFolders.getCalendarFolders(octxt, SortBy.NAME_ASC);
+    final var groups = calendarFolders.getCalendarGroups(octxt, SortBy.NAME_ASC);
 
     return buildResponse(zsc, calendars, groups);
   }

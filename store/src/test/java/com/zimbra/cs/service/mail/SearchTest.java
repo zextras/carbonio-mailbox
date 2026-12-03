@@ -19,6 +19,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -53,7 +54,7 @@ public class SearchTest extends MailboxTestSuite {
   void searchWithSeveralTypesRunsTheNormalSearch() throws Exception {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
     Message msg =
-        mbox.addMessage(
+        new MailboxMail(mbox).addMessage(
             null,
             MailboxTestUtil.generateMessage("several types subject"),
             new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX),
@@ -81,7 +82,7 @@ public class SearchTest extends MailboxTestSuite {
             .setFolderId(Mailbox.ID_FOLDER_INBOX)
             .setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_MUTED);
     Message msg =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     assertTrue(msg.isUnread(), "root unread");
     assertTrue(msg.isTagged(Flag.FlagInfo.MUTED), "root muted");
 
@@ -117,9 +118,9 @@ public class SearchTest extends MailboxTestSuite {
             .setFolderId(Mailbox.ID_FOLDER_INBOX)
             .setFlags(Flag.BITMASK_UNREAD | Flag.BITMASK_MUTED);
     Message msg1 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("read subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("read subject"), dopt, null);
     Message msg2 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("unread subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("unread subject"), dopt, null);
     assertTrue(msg1.isUnread(), "msg unread");
     assertTrue(msg2.isUnread(), "msg unread");
 
@@ -209,7 +210,7 @@ public class SearchTest extends MailboxTestSuite {
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
 
     for (int i = 0; i < subjects.length; i++) {
-      messages[i] = mbox.addMessage(null, MailboxTestUtil.generateMessage(subjects[i]), dopt, null);
+      messages[i] = new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage(subjects[i]), dopt, null);
     }
 
     return messages;

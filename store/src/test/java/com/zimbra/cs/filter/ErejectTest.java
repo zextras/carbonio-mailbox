@@ -19,6 +19,7 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -108,7 +109,7 @@ public class ErejectTest extends MailboxTestSuite {
       if (e.getCause() instanceof ErejectException) {
         try {
           List<Integer> items =
-              mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+              new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
           assertNull(items);
           isPassed = true;
         } catch (Exception ex) {
@@ -173,7 +174,7 @@ public class ErejectTest extends MailboxTestSuite {
       if (e.getCause() instanceof ErejectException) {
         try {
           List<Integer> items =
-              mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
+              new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE);
           assertNull(items);
         } catch (Exception ex) {
           ex.printStackTrace();

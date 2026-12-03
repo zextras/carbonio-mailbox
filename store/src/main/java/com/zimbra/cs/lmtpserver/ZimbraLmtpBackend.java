@@ -39,6 +39,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.MessageCache;
@@ -589,7 +591,7 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                   // message was already delivered to this mailbox
                   ZimbraLog.lmtp.info(
                       "Not delivering message with duplicate Message-ID %s", pm.getMessageID());
-                } else if (mbox.dedupeForSelfMsg(pm)) {
+                } else if (new MailboxMail(mbox).dedupeForSelfMsg(pm)) {
                   ZimbraLog.mailbox.info(
                       "not delivering message, because it is a duplicate of sent message %s",
                       pm.getMessageID());
@@ -599,11 +601,11 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                   int folderId = Mailbox.ID_FOLDER_INBOX;
                   if (recipient.getFolder() != null) {
                     try {
-                      Folder folder = mbox.getFolderByPath(null, recipient.getFolder());
+                      Folder folder = new MailboxFolders(mbox).getFolderByPath(null, recipient.getFolder());
                       folderId = folder.getId();
                     } catch (ServiceException se) {
                       if (se.getCode().equals(MailServiceException.NO_SUCH_FOLDER)) {
-                        Folder folder = mbox.createFolder(
+                        Folder folder = new MailboxFolders(mbox).createFolder(
                             null,
                             recipient.getFolder(),
                             new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
@@ -619,7 +621,7 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                   }
                   DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId);
                   dopt.setFlags(flags).setTags(recipient.getTags()).setRecipientEmail(rcptEmail);
-                  Message msg = mbox.addMessage(null, pm, dopt, sharedDeliveryCtxt);
+                  Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, sharedDeliveryCtxt);
                   addedMessageIds = Lists.newArrayList(new ItemId(msg));
                 } else if (!DebugConfig.disableIncomingFilter) {
                   // Get msgid first, to avoid having to reopen and reparse the blob
@@ -640,7 +642,7 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                   pm.getMessageID();
                   DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
                   dopt.setFlags(Flag.BITMASK_UNREAD).setRecipientEmail(rcptEmail);
-                  Message msg = mbox.addMessage(null, pm, dopt, sharedDeliveryCtxt);
+                  Message msg = new MailboxMail(mbox).addMessage(null, pm, dopt, sharedDeliveryCtxt);
                   addedMessageIds = Lists.newArrayList(new ItemId(msg));
                 }
                 success = true;
@@ -659,7 +661,7 @@ public class ZimbraLmtpBackend implements LmtpBackend {
                       // Message was added to the local mailbox, as opposed to a mountpoint.
                       ZimbraLog.lmtp.debug("Executing callback %s", callback.getClass().getName());
                       try {
-                        Message msg = mbox.getMessageById(null, id.getId());
+                        Message msg = new MailboxMail(mbox).getMessageById(null, id.getId());
                         callback.afterDelivery(account, mbox, envSender, rcptEmail, msg);
                       } catch (OutOfMemoryError oome) {
                         Zimbra.halt("LMTP callback failed", oome);

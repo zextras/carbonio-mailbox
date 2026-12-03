@@ -9,6 +9,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.DataSource;
 import com.zimbra.cs.db.DbDataSource.DataSourceItem;
 import com.zimbra.cs.mailbox.MailServiceException;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Metadata;
 
 public class DataSourceMapping {
@@ -61,7 +62,7 @@ public class DataSourceMapping {
     public int getItemFlags() throws ServiceException {
         if (dsi.itemFlags == -1) {
             com.zimbra.cs.mailbox.Message localMsg =
-                DataSourceManager.getInstance().getMailbox(ds).getMessageById(null, dsi.itemId);
+                new MailboxMail(DataSourceManager.getInstance().getMailbox(ds)).getMessageById(null, dsi.itemId);
             dsi.itemFlags = localMsg.getFlagBitmask();
         }
         return dsi.itemFlags;

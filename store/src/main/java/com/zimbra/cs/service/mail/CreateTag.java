@@ -16,6 +16,7 @@ import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -39,11 +40,11 @@ public class CreateTag extends MailDocumentHandler  {
         Tag tag;
         if (rgb != null) {
             Color color = new Color(rgb);
-            tag = mbox.createTag(octxt, name, color);
+            tag = new MailboxTags(mbox).createTag(octxt, name, color);
         }
         else {
             byte color = (byte) t.getAttributeLong(MailConstants.A_COLOR, MailItem.DEFAULT_COLOR);
-            tag = mbox.createTag(octxt, name, color);
+            tag = new MailboxTags(mbox).createTag(octxt, name, color);
         }
         
         Element response = zsc.createElement(MailConstants.CREATE_TAG_RESPONSE);

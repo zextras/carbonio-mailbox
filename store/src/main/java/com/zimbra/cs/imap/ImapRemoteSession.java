@@ -8,6 +8,7 @@ package com.zimbra.cs.imap;
 import java.util.TreeMap;
 
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxImap;
 import com.zimbra.common.mailbox.BaseItemInfo;
 import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.MailboxStore;
@@ -134,7 +135,7 @@ public class ImapRemoteSession extends ImapListener {
         try {
             ZMailbox mbox = (ZMailbox) mailbox;
             if (mbox != null && isWritable()) {
-                mbox.recordImapSession(folderId);
+                new ZMailboxImap(mbox).recordImapSession(folderId);
             }
         } catch(ServiceException e) {
             ZimbraLog.session.warn("exception recording unloaded session's RECENT limit %s", this, e);

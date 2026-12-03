@@ -17,6 +17,7 @@ import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -55,12 +56,12 @@ public class GetConv extends MailDocumentHandler  {
             }
         }
 
-        Conversation conv = mbox.getConversationById(octxt, iid.getId());
+        Conversation conv = new MailboxMail(mbox).getConversationById(octxt, iid.getId());
 
         if (conv == null) {
             throw MailServiceException.NO_SUCH_CONV(iid.getId());
         }
-        List<Message> msgs = mbox.getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
+        List<Message> msgs = new MailboxMail(mbox).getMessagesByConversation(octxt, conv.getId(), SortBy.DATE_ASC, -1);
         if (msgs.isEmpty() && zsc.isDelegatedRequest()) {
             throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
         }

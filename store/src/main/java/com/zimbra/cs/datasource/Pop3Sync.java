@@ -26,6 +26,7 @@ import com.zimbra.cs.filter.RuleManager;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailServiceException;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.CommandFailedException;
 import com.zimbra.cs.mailclient.MailConfig;
@@ -273,7 +274,7 @@ public class Pop3Sync extends MailItemImport {
                         null, mbox, pm, size, dataSource.getEmailAddress(), dc, dataSource.getFolderId(), true,
                         allowFilterToMountpoint));
                 if (localId != null) {
-                    msg = mbox.getMessageById(null, localId);
+                    msg = new MailboxMail(mbox).getMessageById(null, localId);
                 }
             }
             if (msg != null && uid != null) {
@@ -313,7 +314,7 @@ public class Pop3Sync extends MailItemImport {
         String digest = matcher.group(2);
         Message msg;
         try {
-            msg = mbox.getMessageById(null, itemId);
+            msg = new MailboxMail(mbox).getMessageById(null, itemId);
         } catch (MailServiceException.NoSuchItemException e) {
             return false;
         }

@@ -33,6 +33,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -563,13 +564,13 @@ public class SendShareNotification extends MailDocumentHandler {
     if (folderId != null) {
       try {
         int fid = Integer.parseInt(folderId);
-        folder = mbox.getFolderById(octxt, fid);
+        folder = new MailboxFolders(mbox).getFolderById(octxt, fid);
         if (folder == null) throw MailServiceException.NO_SUCH_FOLDER(folderId);
       } catch (NumberFormatException nfe) {
         throw ServiceException.INVALID_REQUEST("malformed item ID: " + folderId, nfe);
       }
     } else {
-      folder = mbox.getFolderByPath(octxt, folderPath);
+      folder = new MailboxFolders(mbox).getFolderByPath(octxt, folderPath);
       if (folder == null) throw MailServiceException.NO_SUCH_FOLDER(folderPath);
     }
 

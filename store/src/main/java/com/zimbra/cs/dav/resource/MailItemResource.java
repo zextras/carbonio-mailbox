@@ -6,6 +6,7 @@
 package com.zimbra.cs.dav.resource;
 
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxItems;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.localconfig.DebugConfig;
@@ -36,6 +37,8 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.service.AuthProvider;
@@ -207,7 +210,7 @@ public abstract class MailItemResource extends DavResource {
         hardDelete(ctxt);
         return;
       }
-      mbox.move(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN, Mailbox.ID_FOLDER_TRASH);
+      new MailboxItems(mbox).move(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN, Mailbox.ID_FOLDER_TRASH);
     } catch (ServiceException se) {
       if (se.getCode().equals(MailServiceException.ALREADY_EXISTS)) {
         hardDelete(ctxt);
@@ -227,7 +230,7 @@ public abstract class MailItemResource extends DavResource {
       throw new DavException("cannot hard delete resource", HttpServletResponse.SC_FORBIDDEN, null);
     try {
       Mailbox mbox = getMailbox(ctxt);
-      mbox.delete(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN);
+      new MailboxItems(mbox).delete(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN);
     } catch (ServiceException se) {
       int resCode =
           se instanceof MailServiceException.NoSuchItemException
@@ -254,11 +257,11 @@ public abstract class MailItemResource extends DavResource {
       throws ServiceException, DavException {
     Mailbox mbox = getMailbox(ctxt);
     if (dest.getItemId().belongsTo(mbox)) {
-      mbox.delete(ctxt.getOperationContext(), id, MailItem.Type.UNKNOWN, null);
+      new MailboxItems(mbox).delete(ctxt.getOperationContext(), id, MailItem.Type.UNKNOWN, null);
     } else {
       ZMailbox zmbx = getZMailbox(ctxt, dest);
       ItemId itemId = new ItemId(dest.getItemId().getAccountId(), id);
-      zmbx.deleteItem(itemId.toString(), null);
+      new ZMailboxItems(zmbx).deleteItem(itemId.toString(), null);
     }
   }
 
@@ -341,7 +344,7 @@ public abstract class MailItemResource extends DavResource {
                 if (name != null) {
                   Mailbox mbox = getMailbox(ctxt);
                   MailItem item =
-                      mbox.getItemByPath(ctxt.getOperationContext(), name, dest.getId());
+                      new MailboxItems(mbox).getItemByPath(ctxt.getOperationContext(), name, dest.getId());
                   id = item.getId();
                 } else throw e;
               }
@@ -442,7 +445,7 @@ public abstract class MailItemResource extends DavResource {
           String val = e.getText();
           String uri = getUri();
           Mailbox mbox = getMailbox(ctxt);
-          mbox.rename(ctxt.getOperationContext(), mId, type, val, mFolderId);
+          new MailboxItems(mbox).rename(ctxt.getOperationContext(), mId, type, val, mFolderId);
           setProperty(DavElements.P_DISPLAYNAME, val);
           UrlNamespace.addToRenamedResource(getOwner(), uri, this);
           UrlNamespace.addToRenamedResource(getOwner(), uri.substring(0, uri.length() - 1), this);
@@ -463,7 +466,7 @@ public abstract class MailItemResource extends DavResource {
         if (col >= 0) color.setColor(col);
         try {
           Mailbox mbox = getMailbox(ctxt);
-          mbox.setColor(ctxt.getOperationContext(), new int[] {mId}, type, color);
+          new MailboxItems(mbox).setColor(ctxt.getOperationContext(), new int[] {mId}, type, color);
         } catch (ServiceException se) {
           ctxt.getResponseProp()
               .addPropError(
@@ -491,7 +494,7 @@ public abstract class MailItemResource extends DavResource {
           Type type = Type.APPOINTMENT;
           try {
             Mailbox mbox = getMailbox(ctxt);
-            mbox.setFolderDefaultView(ctxt.getOperationContext(), mId, type);
+            new MailboxFolders(mbox).setFolderDefaultView(ctxt.getOperationContext(), mId, type);
             // Update the view for this collection. This collection may get cached if display name
             // is modified.
             // See UrlNamespace.addToRenamedResource()
@@ -580,7 +583,7 @@ public abstract class MailItemResource extends DavResource {
         acl.grantAccess(ace.getZimbraId(), ace.getGranteeType(), ace.getRights(), null);
     }
     Mailbox mbox = getMailbox(ctxt);
-    mbox.setPermissions(ctxt.getOperationContext(), getId(), acl);
+    new MailboxFolders(mbox).setPermissions(ctxt.getOperationContext(), getId(), acl);
   }
 
   public List<Ace> getAce(DavContext ctxt) throws ServiceException, DavException {
@@ -589,7 +592,7 @@ public abstract class MailItemResource extends DavResource {
     MailItem item = mbox.getItemById(ctxt.getOperationContext(), mId, MailItem.Type.UNKNOWN);
     Folder f = null;
     if (item.getType() == MailItem.Type.FOLDER) f = (Folder) item;
-    else f = mbox.getFolderById(ctxt.getOperationContext(), item.getParentId());
+    else f = new MailboxFolders(mbox).getFolderById(ctxt.getOperationContext(), item.getParentId());
     ACL effectiveAcl = f.getEffectiveACL();
     if (effectiveAcl == null) {
       return aces;

@@ -23,6 +23,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.mailbox.calendar.Util;
 import com.zimbra.cs.mailbox.calendar.ZOrganizer;
@@ -92,7 +93,7 @@ public class CalItemSmsReminderTask extends CalItemReminderTaskBase {
         if (organizer == null)
             organizer = "";
 
-        String folder = calItem.getMailbox().getFolderById(null, calItem.getFolderId()).getName();
+        String folder = new MailboxFolders(calItem.getMailbox()).getFolderById(null, calItem.getFolderId()).getName();
 
         return L10nUtil.getMessage(
                 calItem.getType() == MailItem.Type.APPOINTMENT ? L10nUtil.MsgKey.apptReminderSmsText

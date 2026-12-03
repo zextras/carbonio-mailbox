@@ -15,6 +15,9 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -88,7 +91,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("admin-defined-before", ArrayUtil.getFirstElement(msg.getTags()));
 		assertEquals("user-defined", msg.getTags()[1]);
 		assertEquals("admin-defined-after", msg.getTags()[2]);
@@ -114,7 +117,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("user-defined", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -136,7 +139,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("admin-defined-before", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -160,7 +163,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("admin-defined-before", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -183,7 +186,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("admin-defined-before", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -227,7 +230,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		String[] tags = msg.getTags();
 		assertEquals(6, tags.length);
 		assertEquals("admin-before1-foo", tags[0]);
@@ -261,7 +264,7 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				mbox, new ParsedMessage(message.getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		String[] tags = msg.getTags();
 		assertEquals(1, tags.length);
 		assertEquals("before-admin", tags[0]);
@@ -317,14 +320,14 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		// message should not be stored in inbox
 		assertNull(
-				mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
+				new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
 
 		// message should be stored in foo
-		Integer item = mbox
+		Integer item = new MailboxItems(mbox)
 				.getItemIds(null,
-						mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
+						new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, "foo").getId())
 				.getIds(MailItem.Type.MESSAGE).get(0);
-		Message msg = mbox.getMessageById(null, item);
+		Message msg = new MailboxMail(mbox).getMessageById(null, item);
 		assertEquals("Hello World", msg.getFragment());
 		String tags[] = msg.getTags();
 		assertEquals(2, tags.length);
@@ -473,9 +476,9 @@ public final class RuleManagerAdminFilterTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 
-		Integer itemId = mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+		Integer itemId = new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 				.get(0);
-		Message message = mbox.getMessageById(null, itemId);
+		Message message = new MailboxMail(mbox).getMessageById(null, itemId);
 		String[] tags = message.getTags();
 		assertTrue(tags != null);
 		assertEquals(2, tags.length);

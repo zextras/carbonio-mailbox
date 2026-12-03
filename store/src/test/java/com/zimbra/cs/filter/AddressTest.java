@@ -14,6 +14,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Flag.FlagInfo;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -54,7 +55,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@in.telligent.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 
 		} catch (Exception e) {
@@ -79,7 +80,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: undisclosed-recipients:;".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -102,7 +103,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("to: foo@example.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("noComparator", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -128,7 +129,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestBackslash", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -154,7 +155,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestDot", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -180,7 +181,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestDoubleQuote", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -206,7 +207,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestSingleQuote", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -233,7 +234,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestQuestionMark", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -260,7 +261,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage(mm, false), 0, account.getName(), new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("TestComma", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -282,7 +283,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("compareEmptyStringWithAsciiNumeric", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -304,7 +305,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -326,7 +327,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -348,7 +349,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -370,7 +371,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -396,7 +397,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: xyz@zimbra.com".getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 
 			String[] tags = msg.getTags();
 			assertTrue(tags != null);
@@ -423,7 +424,7 @@ public class AddressTest extends MailboxTestSuite {
 					account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertTrue(msg.isTagged(FlagInfo.PRIORITY));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);
@@ -453,7 +454,7 @@ public class AddressTest extends MailboxTestSuite {
 					new ParsedMessage("To: test1@zimbra.com\nSubject: example\n".getBytes(), false), 0,
 					account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown " + e);

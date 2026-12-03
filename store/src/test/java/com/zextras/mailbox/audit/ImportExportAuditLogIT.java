@@ -16,6 +16,7 @@ import com.zimbra.common.util.tar.TarEntry;
 import com.zimbra.common.util.tar.TarOutputStream;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.AuthToken;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTest;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
@@ -157,7 +158,7 @@ class ImportExportAuditLogIT extends MailboxTestSuite {
 
   private int addMessageToInbox(String subject) throws Exception {
     final var mailbox = MailboxManager.getInstance().getMailboxByAccount(testAccount);
-    return mailbox
+    return new MailboxMail(mailbox)
         .addMessage(
             null,
             MailboxTestUtil.generateMessage(subject),

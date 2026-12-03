@@ -22,6 +22,7 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.Server;
 import com.zimbra.cs.mailbox.ContactRankings;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.mail.FullAutoComplete.AutoCompleteMatchElementBuilder;
@@ -550,7 +551,7 @@ class FullAutoCompleteTest extends SoapTestSuite {
     try {
       Mailbox mailboxOfTargetAccount = MailboxManager.getInstance().getMailboxByAccount(accountToShare);
       int attempts = 0;
-      while (!mailboxOfTargetAccount.canAccessFolder(new OperationContext(primaryAccount),
+      while (!new MailboxFolders(mailboxOfTargetAccount).canAccessFolder(new OperationContext(primaryAccount),
           Mailbox.ID_FOLDER_USER_ROOT) && attempts < 5) {
         accountActionFactory.forAccount(accountToShare).shareWith(primaryAccount);
         attempts++;

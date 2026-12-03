@@ -9,6 +9,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.ExistingParentFolderStoreAndUnmatchedPart;
 import com.zimbra.common.mailbox.FolderStore;
@@ -375,17 +376,18 @@ public class ImapPath implements Comparable<ImapPath> {
     }
 
     if (folder == null) {
-      MailboxStore mboxStore = getOwnerMailbox();
+      ImapMailboxStore mboxStoreImap = getOwnerImapMailboxStore();
+      MailboxStore mboxStore = mboxStoreImap == null ? null : mboxStoreImap.getMailboxStore();
       if (null == mboxStore) {
         throw AccountServiceException.NO_SUCH_ACCOUNT(getOwner());
       }
       String zimbraPath = asZimbraPath();
-      folder = mboxStore.getFolderByPath(getContext(), zimbraPath);
+      folder = mboxStoreImap.getFolderStore().getFolderByPath(getContext(), zimbraPath);
       if (folder == null) {
         // If the folder is not found, it's possible that it was created
         // by a non-imap client. Issue a noOp request to get latest changes and try again.
         mboxStore.noOp();
-        folder = mboxStore.getFolderByPath(getContext(), zimbraPath);
+        folder = mboxStoreImap.getFolderStore().getFolderByPath(getContext(), zimbraPath);
       }
       if (folder == null) {
         throw MailServiceException.NO_SUCH_FOLDER(asImapPath());
@@ -467,7 +469,7 @@ public class ImapPath implements Comparable<ImapPath> {
       try {
         ExistingParentFolderStoreAndUnmatchedPart info =
             ownerImapMailboxStore
-                .getMailboxStore()
+                .getFolderStore()
                 .getParentFolderStoreAndUnmatchedPart(getContext(), asZimbraPath());
         subpathRemote = info.unmatchedPart;
         if (info.parentFolderStore instanceof MountpointStore
@@ -506,7 +508,7 @@ public class ImapPath implements Comparable<ImapPath> {
     }
     FolderStore fldr =
         imapMailboxStore
-            .getMailboxStore()
+            .getFolderStore()
             .getFolderById(getContext(), Integer.toString(iidRemote.getId()));
     if (fldr == null) {
       return mReferent;
@@ -556,7 +558,7 @@ public class ImapPath implements Comparable<ImapPath> {
       }
       try {
         ZMailbox zmbx = getZMailboxForAccount(target);
-        ZFolder zfolder = zmbx.getFolderById(iidRemote.toString(mCredentials.getAccountId()));
+        ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidRemote.toString(mCredentials.getAccountId()));
         if (zfolder == null) {
           return null;
         }

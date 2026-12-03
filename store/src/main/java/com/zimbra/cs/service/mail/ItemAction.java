@@ -10,6 +10,7 @@ import com.google.common.base.Strings;
 import com.google.common.primitives.Ints;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.auth.ZAuthToken;
@@ -32,7 +33,11 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -267,7 +272,7 @@ public class ItemAction extends MailDocumentHandler {
         localResults =
             ItemActionHelper.UNLOCK(octxt, mbox, responseProto, local, type, tcon).getResult();
       } else if (opStr.equals(MailConstants.OP_INHERIT)) {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
             octxt, Ints.toArray(local), type, Flag.FlagInfo.NO_INHERIT, false, tcon);
         localResults = new ItemActionResult(local);
       } else if (opStr.equals(MailConstants.OP_MUTE) && type == MailItem.Type.CONVERSATION) {
@@ -289,7 +294,7 @@ public class ItemAction extends MailDocumentHandler {
               .getResult();
         }
       } else if (opStr.equals(MailConstants.OP_RESET_IMAP_UID)) {
-        mbox.resetImapUid(octxt, local);
+        new MailboxImap(mbox).resetImapUid(octxt, local);
 
         localResults = new ItemActionResult(local);
       } else {
@@ -341,12 +346,12 @@ public class ItemAction extends MailDocumentHandler {
         dsId = getDataSourceOfItem(octxt, mbox, item);
       } else if (item instanceof VirtualConversation) {
         VirtualConversation vConv = (VirtualConversation) item;
-        Message msg = mbox.getMessageById(octxt, vConv.getMessageId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, vConv.getMessageId());
         dsId = getDataSourceOfItem(octxt, mbox, msg);
       } else if (item instanceof Conversation) {
         Set<String> dsIds = new HashSet<>();
         boolean hasLocal = false;
-        List<Message> messages = mbox.getMessagesByConversation(octxt, item.getId());
+        List<Message> messages = new MailboxMail(mbox).getMessagesByConversation(octxt, item.getId());
         for (Message msg : messages) {
           String msgDsId = getDataSourceOfItem(octxt, mbox, msg);
           if (msgDsId == null) {
@@ -470,7 +475,7 @@ public class ItemAction extends MailDocumentHandler {
 
   private String getDataSourceOfItem(OperationContext octxt, Mailbox mbox, MailItem item)
       throws ServiceException {
-    Folder folder = mbox.getFolderById(octxt, item.getFolderId());
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, item.getFolderId());
     Map<Integer, String> dataSources = new HashMap<>();
     for (DataSource ds : Provisioning.getInstance().getAccountByMailbox(mbox).getAllDataSources()) {
       dataSources.put(ds.getFolderId(), ds.getId());
@@ -567,7 +572,7 @@ public class ItemAction extends MailDocumentHandler {
       if (Provisioning.getInstance().onLocalServer(owner)) {
         try {
           Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-          Folder folder = mbox.getFolderById(octxt, iidFolder.getId());
+          Folder folder = new MailboxFolders(mbox).getFolderById(octxt, iidFolder.getId());
           if (!(folder instanceof Mountpoint)) break;
           iidFolder = ((Mountpoint) folder).getTarget();
         } catch (ServiceException e) {
@@ -587,7 +592,7 @@ public class ItemAction extends MailDocumentHandler {
         zoptions.setTargetAccountBy(Key.AccountBy.id);
         ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
         zmbx.setName(owner.getName()); /* need this when logging in using another user's auth */
-        ZFolder zfolder = zmbx.getFolderById(iidFolder.toString(zsc.getAuthtokenAccountId()));
+        ZFolder zfolder = new ZMailboxFolders(zmbx).getFolderById(iidFolder.toString(zsc.getAuthtokenAccountId()));
         if (!(zfolder instanceof ZMountpoint)) break;
         iidFolder =
             new ItemId(((ZMountpoint) zfolder).getCanonicalRemoteId(), zsc.getAuthtokenAccountId());

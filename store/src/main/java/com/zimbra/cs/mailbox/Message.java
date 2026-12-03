@@ -697,7 +697,7 @@ public final class Message extends MailItem {
     }
     AccountAddressMatcher acctMatcher = new AccountAddressMatcher(ownerAcct);
     for (Mountpoint sharedCal :
-        getMailbox().getCalendarMountpoints(getMailbox().getOperationContext(), SortBy.NONE)) {
+        new CalendarFolders(getMailbox()).getCalendarMountpoints(getMailbox().getOperationContext(), SortBy.NONE)) {
       if (sharedCal.canAccess(ACL.RIGHT_ACTION)) {
         String calOwner;
         Account calOwnerAcct = Provisioning.getInstance().get(AccountBy.id, sharedCal.getOwnerId());
@@ -747,7 +747,7 @@ public final class Message extends MailItem {
           Provisioning prov = Provisioning.getInstance();
           Account ownerAcct = prov.get(AccountBy.name, headerVal);
           remoteCalendarItem =
-              mMailbox.getRemoteCalItemByUID(ownerAcct, invite.getUid(), true, false);
+              new MailboxCalendar(mMailbox).getRemoteCalItemByUID(ownerAcct, invite.getUid(), true, false);
         }
       }
     } catch (ServiceException e) {
@@ -1013,7 +1013,7 @@ public final class Message extends MailItem {
               // If appointment is not found, fall back to the intended-for address, then finally to
               // self.
               ZOrganizer org = null;
-              Appointment ci = mMailbox.getCalendarItemByUid(octxt, cur.getUid());
+              Appointment ci = new MailboxCalendar(mMailbox).getCalendarItemByUid(octxt, cur.getUid());
               if (ci != null) {
                 Invite inv = ci.getInvite(cur.getRecurId());
                 if (inv == null) {
@@ -1129,7 +1129,7 @@ public final class Message extends MailItem {
               new ArrayList<>(); // recipients to receive message filtered to remove private data
           Folder calFolder = null;
           try {
-            calFolder = getMailbox().getFolderById(status.calItemFolderId);
+            calFolder = new MailboxFolders(getMailbox()).getFolderById(status.calItemFolderId);
           } catch (NoSuchItemException e) {
             ZimbraLog.mailbox.warn(
                 "No such calendar folder ("
@@ -1237,7 +1237,7 @@ public final class Message extends MailItem {
     boolean success = false;
 
     if (cur.getXZimbraDescriptionHtml() == null) {
-      String htmlDesc = this.getMailbox().getMsgHtmlDesc(pm);
+      String htmlDesc = new MailboxMail(this.getMailbox()).getMsgHtmlDesc(pm);
       if (!StringUtil.isNullOrEmpty(htmlDesc)) {
         cur.setXZimbraDescriptionHtml(htmlDesc);
       }
@@ -1272,7 +1272,7 @@ public final class Message extends MailItem {
         Provisioning prov = Provisioning.getInstance();
         Account ownerAcct = prov.get(AccountBy.name, calendarIntendedFor);
         com.zimbra.soap.mail.type.CalendarItemInfo cii =
-            getMailbox().getRemoteCalItemByUID(ownerAcct, cur.getUid(), false, false);
+            new MailboxCalendar(getMailbox()).getRemoteCalItemByUID(ownerAcct, cur.getUid(), false, false);
         CalendarItemInfo info;
         if (cii == null) {
           info =
@@ -1297,7 +1297,7 @@ public final class Message extends MailItem {
         success = true;
         return;
       }
-      status.calItem = mMailbox.getCalendarItemByUid(octxt, cur.getUid());
+      status.calItem = new MailboxCalendar(mMailbox).getCalendarItemByUid(octxt, cur.getUid());
       if (applyToCalendar
           && !ICalTok.REPLY.equals(methodTok)
           && // replies are handled elsewhere (in Mailbox.addMessage())
@@ -1324,7 +1324,7 @@ public final class Message extends MailItem {
                 // mMailbox.incrementIndexDeferredCount(1);
                 int defaultFolder = Mailbox.ID_FOLDER_CALENDAR;
                 status.calItem =
-                    mMailbox.createCalendarItem(
+                    new MailboxCalendar(mMailbox).createCalendarItem(
                         defaultFolder, flags, null, cur.getUid(), pm, cur);
                 calItemIsNew = true;
                 status.calItemFolderId = status.calItem.getFolderId();
@@ -1505,7 +1505,7 @@ public final class Message extends MailItem {
         && parent.getId() == (newParent == null ? -1 : newParent.mId)
         && !isDraft()
         && inSpam() == folder.inSpam()) {
-      Conversation conv = mMailbox.createConversation(Mailbox.ID_AUTO_INCREMENT, this, copy);
+      Conversation conv = new MailboxMail(mMailbox).createConversation(Mailbox.ID_AUTO_INCREMENT, this, copy);
       CONVERSATION_REPOSITORY.changeOpenTargets(getMailbox(), getId(), conv.getId());
       parent.removeChild(this);
     }
@@ -1621,7 +1621,7 @@ public final class Message extends MailItem {
     }
     if (hadAttachment != pm.hasAttachments()) {
       markItemModified(Change.FLAGS);
-      parent.tagChanged(mMailbox.getFlagById(Flag.ID_ATTACHED), pm.hasAttachments());
+      parent.tagChanged(new MailboxTags(mMailbox).getFlagById(Flag.ID_ATTACHED), pm.hasAttachments());
     }
 
     // make sure the "urgency" FLAGs are correct
@@ -1634,11 +1634,11 @@ public final class Message extends MailItem {
       markItemModified(Change.FLAGS);
       if (urgency == Flag.BITMASK_HIGH_PRIORITY || oldUrgency == Flag.BITMASK_HIGH_PRIORITY) {
         parent.tagChanged(
-            mMailbox.getFlagById(Flag.ID_HIGH_PRIORITY), urgency == Flag.BITMASK_HIGH_PRIORITY);
+            new MailboxTags(mMailbox).getFlagById(Flag.ID_HIGH_PRIORITY), urgency == Flag.BITMASK_HIGH_PRIORITY);
       }
       if (urgency == Flag.BITMASK_LOW_PRIORITY || oldUrgency == Flag.BITMASK_LOW_PRIORITY) {
         parent.tagChanged(
-            mMailbox.getFlagById(Flag.ID_LOW_PRIORITY), urgency == Flag.BITMASK_LOW_PRIORITY);
+            new MailboxTags(mMailbox).getFlagById(Flag.ID_LOW_PRIORITY), urgency == Flag.BITMASK_LOW_PRIORITY);
       }
     }
 
@@ -1676,7 +1676,7 @@ public final class Message extends MailItem {
     }
 
     if (parent.getSize() <= 1) {
-      mMailbox.closeConversation((Conversation) parent);
+      new MailboxMail(mMailbox).closeConversation((Conversation) parent);
     } else {
       // remove this message from its (real) conversation
       markItemModified(Change.PARENT);

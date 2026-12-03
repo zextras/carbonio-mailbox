@@ -11,6 +11,7 @@ package com.zimbra.cs.redolog.op;
 import java.io.IOException;
 
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -60,6 +61,6 @@ public class ModifySavedSearch extends RedoableOp {
 
     @Override public void redo() throws Exception {
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mailbox.modifySearchFolder(getOperationContext(), mSearchId, mQuery, mTypes, mSort);
+        new MailboxFolders(mailbox).modifySearchFolder(getOperationContext(), mSearchId, mQuery, mTypes, mSort);
     }
 }

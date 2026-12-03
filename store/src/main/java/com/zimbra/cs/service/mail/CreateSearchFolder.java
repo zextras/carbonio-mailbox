@@ -14,6 +14,7 @@ import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.SearchFolder;
 import com.zimbra.cs.service.util.ItemId;
@@ -58,7 +59,7 @@ public class CreateSearchFolder extends MailDocumentHandler  {
         Color itemColor = spec.getRgb() != null ? new Color(spec.getRgb()) : new Color(color);
         ItemId iidParent = new ItemId(spec.getParentFolderId(), zsc);
 
-        SearchFolder search = mbox.createSearchFolder(octxt, iidParent.getId(),
+        SearchFolder search = new MailboxFolders(mbox).createSearchFolder(octxt, iidParent.getId(),
             spec.getName(), spec.getQuery(), spec.getSearchTypes(), spec.getSortBy(), Flag.toBitmask(spec.getFlags()),
             itemColor);
 

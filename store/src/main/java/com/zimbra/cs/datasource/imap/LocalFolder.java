@@ -16,6 +16,10 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.imap.Flags;
 import com.zimbra.cs.mailclient.imap.ListData;
@@ -28,7 +32,7 @@ final class LocalFolder {
 
     public static LocalFolder fromId(Mailbox mbox, int id) throws ServiceException {
         try {
-            return new LocalFolder(mbox, mbox.getFolderById(null, id));
+            return new LocalFolder(mbox, new MailboxFolders(mbox).getFolderById(null, id));
         } catch (MailServiceException.NoSuchItemException e) {
             return null;
         }
@@ -36,7 +40,7 @@ final class LocalFolder {
 
     public static LocalFolder fromPath(Mailbox mbox, String path) throws ServiceException {
         try {
-            return new LocalFolder(mbox, mbox.getFolderByPath(null, path));
+            return new LocalFolder(mbox, new MailboxFolders(mbox).getFolderByPath(null, path));
         } catch (MailServiceException.NoSuchItemException e) {
             return null;
         }
@@ -60,12 +64,12 @@ final class LocalFolder {
         } catch (MailServiceException.NoSuchItemException e) {
             return;
         }
-        mbox.delete(null, folder.getId(), folder.getType());
+        new MailboxItems(mbox).delete(null, folder.getId(), folder.getType());
     }
 
     public void create() throws ServiceException {
         debug("creating folder");
-        folder = mbox.createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+        folder = new MailboxFolders(mbox).createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
     }
 
     public void updateFlags(ListData ld) throws ServiceException {
@@ -87,16 +91,16 @@ final class LocalFolder {
         }
         if (folder.getDefaultView() != MailItem.Type.MESSAGE) {
             debug("Setting default view to TYPE_MESSAGE");
-            mbox.setFolderDefaultView(null, folder.getId(), MailItem.Type.MESSAGE);
+            new MailboxFolders(mbox).setFolderDefaultView(null, folder.getId(), MailItem.Type.MESSAGE);
         }
     }
 
     public void alterTag(Flag.FlagInfo finfo, boolean value) throws ServiceException {
-        mbox.alterTag(null, getFolder().getId(), MailItem.Type.FOLDER, finfo, value, null);
+        new MailboxTags(mbox).alterTag(null, getFolder().getId(), MailItem.Type.FOLDER, finfo, value, null);
     }
 
     public void setMessageFlags(int id, int flagMask) throws ServiceException {
-        mbox.setTags(null, id, MailItem.Type.MESSAGE, flagMask, MailItem.TAG_UNCHANGED);
+        new MailboxTags(mbox).setTags(null, id, MailItem.Type.MESSAGE, flagMask, MailItem.TAG_UNCHANGED);
     }
 
     public boolean exists() throws ServiceException {
@@ -110,7 +114,7 @@ final class LocalFolder {
 
     public Message getMessage(int id) throws ServiceException {
         try {
-            Message msg = mbox.getMessageById(null, id);
+            Message msg = new MailboxMail(mbox).getMessageById(null, id);
             if (msg.getFolderId() == getFolder().getId()) {
                 return msg;
             }
@@ -122,23 +126,23 @@ final class LocalFolder {
     public void deleteMessage(int id) throws ServiceException {
         debug("deleting message with id %d", id);
         try {
-            mbox.delete(null, id, MailItem.Type.UNKNOWN);
+            new MailboxItems(mbox).delete(null, id, MailItem.Type.UNKNOWN);
         } catch (MailServiceException.NoSuchItemException e) {
             debug("message with id %d not found", id);
         }
     }
 
     public void emptyFolder() throws ServiceException {
-        mbox.emptyFolder(null, getId(), false);
+        new MailboxFolders(mbox).emptyFolder(null, getId(), false);
     }
 
     public Set<Integer> getMessageIds() throws ServiceException {
-        return new HashSet<>(mbox.listItemIds(null, MailItem.Type.MESSAGE, folder.getId()));
+        return new HashSet<>(new MailboxItems(mbox).listItemIds(null, MailItem.Type.MESSAGE, folder.getId()));
     }
 
     public Folder getFolder() throws ServiceException {
         if (folder == null) {
-            folder = mbox.getFolderByPath(null, path);
+            folder = new MailboxFolders(mbox).getFolderByPath(null, path);
         }
         return folder;
     }

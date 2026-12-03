@@ -57,7 +57,7 @@ public final class VirtualConversation extends Conversation {
 
 
     Message getMessage() throws ServiceException {
-        return mMailbox.getMessageById(getMessageId());
+        return new MailboxMail(mMailbox).getMessageById(getMessageId());
     }
 
     @Override

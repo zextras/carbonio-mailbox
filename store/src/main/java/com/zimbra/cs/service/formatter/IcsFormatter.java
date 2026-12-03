@@ -29,6 +29,7 @@ import com.zimbra.common.util.HttpUtil;
 import com.zimbra.common.util.HttpUtil.Browser;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcsImportParseHandler;
 import com.zimbra.cs.mailbox.calendar.IcsImportParseHandler.ImportInviteVisitor;
@@ -129,7 +130,7 @@ public class IcsFormatter extends Formatter {
         try {
             if (htmlFormat)
                 fileBufferedWriter.write("<html><body><pre>");
-            context.targetMailbox.writeICalendarForCalendarItems(
+            new MailboxCalendar(context.targetMailbox).writeICalendarForCalendarItems(
                     fileBufferedWriter, octxt, calItems,
                     (context.target instanceof Folder) ? (Folder)context.target : null,
                     useOutlookCompatMode, true, needAppleICalHacks, true, htmlFormat, includeInlineAttaches(context));

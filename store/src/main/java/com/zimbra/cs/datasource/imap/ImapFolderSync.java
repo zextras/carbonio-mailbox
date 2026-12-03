@@ -41,6 +41,9 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Threader;
 import com.zimbra.cs.mailclient.CommandFailedException;
@@ -211,9 +214,9 @@ class ImapFolderSync {
     }
 
     private void deleteAllMessagesExcept(Collection<Integer> messageIdsToPreserve) throws ServiceException {
-        List<Integer> messageIds = mailbox.listItemIds(mailbox.getOperationContext(), MailItem.Type.MESSAGE, tracker.getItemId());
+        List<Integer> messageIds = new MailboxItems(mailbox).listItemIds(mailbox.getOperationContext(), MailItem.Type.MESSAGE, tracker.getItemId());
         messageIds.removeAll(messageIdsToPreserve);
-        mailbox.delete(mailbox.getOperationContext(), Ints.toArray(messageIds), MailItem.Type.MESSAGE, null);
+        new MailboxItems(mailbox).delete(mailbox.getOperationContext(), Ints.toArray(messageIds), MailItem.Type.MESSAGE, null);
     }
 
     private ImapFolder createRemoteFolderAndTracker(Folder folder) throws IOException, ServiceException {
@@ -656,7 +659,7 @@ class ImapFolderSync {
             }
         }
         // Empty local folder so that it will be resynced later
-        mailbox.emptyFolder(null, tracker.getItemId(), false);
+        new MailboxFolders(mailbox).emptyFolder(null, tracker.getItemId(), false);
         localFolder.emptyFolder();
         tracker.deleteMappings();
         tracker.setUidValidity(mailboxInfo.getUidValidity());
@@ -1055,12 +1058,12 @@ class ImapFolderSync {
 
     private boolean purgedUid(long uid) throws ServiceException {
         String remoteId = String.format("%d_%d", localFolder.getId(), uid);
-        return mailbox.dataSourceMessageIsPurged(ds, remoteId);
+        return new MailboxMail(mailbox).dataSourceMessageIsPurged(ds, remoteId);
     }
 
     private void moveMessages() throws IOException, ServiceException {
         Collection<DataSourceItem> mappings = tracker.getMappings();
-        List<Integer> allIds = mailbox.listItemIds(mailbox.getOperationContext(),
+        List<Integer> allIds = new MailboxItems(mailbox).listItemIds(mailbox.getOperationContext(),
                 MailItem.Type.MESSAGE, tracker.getItemId());
         Integer[] sortedIds = allIds.toArray(new Integer[0]);
 
@@ -1078,8 +1081,8 @@ class ImapFolderSync {
         if (!hasCopyUid())
             return false;
         try {
-            msg = mailbox.getMessageById(null, msgTracker.getItemId());
-            folder = mailbox.getFolderById(null, msg.getFolderId());
+            msg = new MailboxMail(mailbox).getMessageById(null, msgTracker.getItemId());
+            folder = new MailboxFolders(mailbox).getFolderById(null, msg.getFolderId());
         } catch (MailServiceException.NoSuchItemException e) {
             return false;
         }

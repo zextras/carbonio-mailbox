@@ -25,6 +25,8 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -69,9 +71,9 @@ public class RedirectCopyTest extends MailboxTestSuite {
 					mbox, new ParsedMessage(raw.getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer item = new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message notifyMsg = mbox2.getMessageById(null, item);
+			Message notifyMsg = new MailboxMail(mbox2).getMessageById(null, item);
 			assertEquals("Hello World", notifyMsg.getFragment());
 			assertEquals(2, notifyMsg.getFolderId());
 		} catch (Exception e) {
@@ -103,9 +105,9 @@ public class RedirectCopyTest extends MailboxTestSuite {
 					mbox, new ParsedMessage(raw.getBytes(), false), 0, account.getName(),
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(0, ids.size());
-			Integer item = mbox2.getItemIds(null, Mailbox.ID_FOLDER_INBOX)
+			Integer item = new MailboxItems(mbox2).getItemIds(null, Mailbox.ID_FOLDER_INBOX)
 					.getIds(MailItem.Type.MESSAGE).get(0);
-			Message msg = mbox2.getMessageById(null, item);
+			Message msg = new MailboxMail(mbox2).getMessageById(null, item);
 			assertEquals("Hello World", msg.getFragment());
 			assertEquals(2, msg.getFolderId());
 		} catch (Exception e) {
@@ -131,7 +133,7 @@ public class RedirectCopyTest extends MailboxTestSuite {
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 			// message should not be stored in inbox
 			assertNull(
-					mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
+					new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE));
 		} catch (Exception e) {
 			e.printStackTrace();
 			fail("No exception should be thrown");
@@ -166,9 +168,9 @@ public class RedirectCopyTest extends MailboxTestSuite {
 					new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 
 			// verify the redirected message
-			Integer item = mboxRedirect.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
+			Integer item = new MailboxItems(mboxRedirect).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE)
 					.get(0);
-			Message redirectMsg = mboxRedirect.getMessageById(null, item);
+			Message redirectMsg = new MailboxMail(mboxRedirect).getMessageById(null, item);
 			assertEquals(body.substring(0, 150), redirectMsg.getFragment().substring(0, 150));
 			String[] headers = redirectMsg.getMimeMessage().getHeader("Content-Transfer-Encoding");
 			assertNotNull(headers);

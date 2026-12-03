@@ -8,6 +8,7 @@ package com.zimbra.cs.redolog.op;
 import java.io.IOException;
 
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -36,7 +37,7 @@ public class RefreshMountpoint extends RedoableOp {
     public void redo() throws Exception {
         int mboxId = getMailboxId();
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(mboxId);
-        mailbox.refreshMountpoint(getOperationContext(), mId, mOwnerId, mRemoteId);
+        new MailboxFolders(mailbox).refreshMountpoint(getOperationContext(), mId, mOwnerId, mRemoteId);
     }
 
     @Override

@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -55,7 +56,7 @@ public final class ImportanceTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    Message msg = mbox.getMessageById(null, ids.get(0).getId());
+    Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertEquals("important", ArrayUtil.getFirstElement(msg.getTags()));
 
     ids =
@@ -69,7 +70,7 @@ public final class ImportanceTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    msg = mbox.getMessageById(null, ids.get(0).getId());
+    msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertEquals("important", ArrayUtil.getFirstElement(msg.getTags()));
   }
 
@@ -90,7 +91,7 @@ public final class ImportanceTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    Message msg = mbox.getMessageById(null, ids.get(0).getId());
+    Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertEquals("low", ArrayUtil.getFirstElement(msg.getTags()));
 
     ids =
@@ -104,7 +105,7 @@ public final class ImportanceTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    msg = mbox.getMessageById(null, ids.get(0).getId());
+    msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertEquals("low", ArrayUtil.getFirstElement(msg.getTags()));
   }
 
@@ -125,7 +126,7 @@ public final class ImportanceTestTest extends MailboxTestSuite {
             Mailbox.ID_FOLDER_INBOX,
             true);
     assertEquals(1, ids.size());
-    Message msg = mbox.getMessageById(null, ids.get(0).getId());
+    Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
     assertEquals("normal", ArrayUtil.getFirstElement(msg.getTags()));
   }
 }

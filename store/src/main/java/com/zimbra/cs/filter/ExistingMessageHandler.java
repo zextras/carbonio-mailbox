@@ -23,6 +23,10 @@ import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.DeliveryContext;
@@ -61,13 +65,13 @@ public final class ExistingMessageHandler implements FilterHandler {
     }
 
     private Folder getDefaultFolder() throws ServiceException {
-        return mailbox.getFolderById(octxt, Mailbox.ID_FOLDER_INBOX);
+        return new MailboxFolders(mailbox).getFolderById(octxt, Mailbox.ID_FOLDER_INBOX);
     }
 
     @Override
     public Message getMessage() throws ServiceException {
         if (message == null) {
-            message = mailbox.getMessageById(octxt, messageId);
+            message = new MailboxMail(mailbox).getMessageById(octxt, messageId);
         }
         return message;
     }
@@ -101,7 +105,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     @Override
     public void discard() throws ServiceException {
         ZimbraLog.filter.info("Discarding existing message with id %d.", messageId);
-        mailbox.delete(octxt, messageId, MailItem.Type.MESSAGE);
+        new MailboxItems(mailbox).delete(octxt, messageId, MailItem.Type.MESSAGE);
         filtered = true;
     }
 
@@ -131,7 +135,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         int flags = FilterUtil.getFlagBitmask(flagActions, msg.getFlagBitmask());
         if (!Sets.newHashSet(existingTags).equals(Sets.newHashSet(tags)) || msg.getFlagBitmask() != flags) {
             ZimbraLog.filter.info("Updating flags to %d, tags to %s on message %d.", flags, tags, msg.getId());
-            mailbox.setTags(octxt, msg.getId(), MailItem.Type.MESSAGE, flags, tags);
+            new MailboxTags(mailbox).setTags(octxt, msg.getId(), MailItem.Type.MESSAGE, flags, tags);
             filtered = true;
         }
     }
@@ -144,7 +148,7 @@ public final class ExistingMessageHandler implements FilterHandler {
         // See if the message is already in the target folder.
         Folder targetFolder = null;
         try {
-            targetFolder = mailbox.getFolderByPath(octxt, folderPath);
+            targetFolder = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
         } catch (NoSuchItemException ignored) {
         }
         if (targetFolder != null && source.getFolderId() == targetFolder.getId()) {
@@ -157,13 +161,13 @@ public final class ExistingMessageHandler implements FilterHandler {
         ZimbraLog.filter.info("Copying existing message %d to folder %s.", messageId, folderPath);
         if (isLocalExistingFolder(folderPath)) {
             // Copy item into to a local folder.
-            Folder target = mailbox.getFolderByPath(octxt, folderPath);
-            Message newMsg = (Message) mailbox.copy(octxt, messageId, MailItem.Type.MESSAGE, target.getId());
+            Folder target = new MailboxFolders(mailbox).getFolderByPath(octxt, folderPath);
+            Message newMsg = (Message) new MailboxItems(mailbox).copy(octxt, messageId, MailItem.Type.MESSAGE, target.getId());
             filtered = true;
             filed = true;
 
             // Apply flags and tags
-            mailbox.setTags(octxt, newMsg.getId(), MailItem.Type.MESSAGE,
+            new MailboxTags(mailbox).setTags(octxt, newMsg.getId(), MailItem.Type.MESSAGE,
                     FilterUtil.getFlagBitmask(flagActions, source.getFlagBitmask()),
                     FilterUtil.getTagsUnion(source.getTags(), tags));
             return new ItemId(mailbox, newMsg.getId());
@@ -185,7 +189,7 @@ public final class ExistingMessageHandler implements FilterHandler {
      */
     private boolean isLocalExistingFolder(String folderPath)
     throws ServiceException {
-        Pair<Folder, String> folderAndPath = mailbox.getFolderByPathLongestMatch(
+        Pair<Folder, String> folderAndPath = new MailboxFolders(mailbox).getFolderByPathLongestMatch(
             octxt, Mailbox.ID_FOLDER_USER_ROOT, folderPath);
         Folder folder = folderAndPath.getFirst();
         String remainingPath = folderAndPath.getSecond();
@@ -237,7 +241,7 @@ public final class ExistingMessageHandler implements FilterHandler {
     public void afterFiltering() throws ServiceException {
         if (filed && !kept) {
             ZimbraLog.filter.info("Deleting original message %d after filing to another folder.", messageId);
-            mailbox.delete(octxt, messageId, MailItem.Type.MESSAGE);
+            new MailboxItems(mailbox).delete(octxt, messageId, MailItem.Type.MESSAGE);
         }
     }
 

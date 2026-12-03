@@ -7,9 +7,11 @@ import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import io.vavr.control.Try;
@@ -62,7 +64,7 @@ public class DeleteCalendar extends ItemAction {
         // handle referenced items living on this server
         if (!local.isEmpty()) {
             // Check that the IDs belong to calendars
-            mbox.validateCalendarIds(octxt, mbox, local);
+            new CalendarFolders(mbox).validateCalendarIds(octxt, local);
             String constraint = action.getAttribute(MailConstants.A_TARGET_CONSTRAINT, null);
             MailItem.TargetConstraint tcon = MailItem.TargetConstraint.parseConstraint(mbox, constraint);
 
@@ -86,7 +88,7 @@ public class DeleteCalendar extends ItemAction {
     }
 
     private void removeCalendarsFromGroups(Mailbox mbox, OperationContext octxt, List<String> calendarIds) throws ServiceException {
-        groupsByDeletedCalendars(mbox.getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
+        groupsByDeletedCalendars(new CalendarFolders(mbox).getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
                 .forEach((group, calendarList) ->
                         tryUpdateCalendarList(mbox, octxt, group, calendarList)
                         .onFailure(e -> ZimbraLog.mailbox.error("Failed to update group with id: " + group.getId(), e))
@@ -98,7 +100,7 @@ public class DeleteCalendar extends ItemAction {
     }
 
     private void updateCalendarList(Mailbox mbox, OperationContext octxt, Folder group, List<String> calendarList) throws ServiceException {
-        mbox.setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
+        new MailboxItems(mbox).setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
     }
 
 

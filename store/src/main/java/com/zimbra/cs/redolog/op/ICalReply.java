@@ -10,6 +10,7 @@ import java.io.IOException;
 import com.zimbra.common.calendar.ICalTimeZone;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.Metadata;
@@ -63,6 +64,6 @@ public class ICalReply extends RedoableOp {
     
     @Override public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.processICalReply(getOperationContext(), mInvite, mSender);
+        new MailboxCalendar(mbox).processICalReply(getOperationContext(), mInvite, mSender);
     }
 }

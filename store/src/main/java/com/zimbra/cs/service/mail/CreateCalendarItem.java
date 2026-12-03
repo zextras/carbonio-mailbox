@@ -16,6 +16,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.MimeProcessorUtil;
 import com.zimbra.cs.service.mail.message.parser.InviteParser;
@@ -77,7 +78,7 @@ public class CreateCalendarItem extends CalendarRequest {
 
     // Don't allow creating in Trash folder/subfolder.  We don't want to invite attendees to an
     // appointment in trash.
-    Folder folder = mbox.getFolderById(octxt, iidFolder.getId());
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, iidFolder.getId());
     if (folder.inTrash())
       throw ServiceException.INVALID_REQUEST("cannot create a calendar item under trash", null);
 

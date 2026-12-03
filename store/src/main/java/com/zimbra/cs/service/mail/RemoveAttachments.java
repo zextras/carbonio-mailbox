@@ -31,6 +31,8 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.Mime;
@@ -58,7 +60,7 @@ public class RemoveAttachments extends MailDocumentHandler {
         ItemId iid = new ItemId(msgElem.getAttribute(MailConstants.A_ID), zsc);
         Collection<String> parts = sortPartIds(msgElem.getAttribute(MailConstants.A_PART));
 
-        Message msg = mbox.getMessageById(octxt, iid.getId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, iid.getId());
 
         InputStream is = null;
         try {
@@ -187,7 +189,7 @@ public class RemoveAttachments extends MailDocumentHandler {
 
     public static Message removeAttachmentOperation(Mailbox mbox, OperationContext octxt, ParsedMessage pm, Message msg) throws IOException, ServiceException {
         if (msg.isDraft()) {
-            msg = mbox.saveDraft(octxt, pm, msg.getId());
+            msg = new MailboxMail(mbox).saveDraft(octxt, pm, msg.getId());
         } else {
             int itemId = msg.getId();
             DeliveryOptions dopt = new DeliveryOptions();
@@ -195,14 +197,14 @@ public class RemoveAttachments extends MailDocumentHandler {
             dopt.setFlags(msg.getFlagBitmask()).setTags(msg.getTags());
             if (msg.getConversationId() > 0)
                 dopt.setConversationId(msg.getConversationId());
-            msg = mbox.addMessage(octxt, pm, dopt, null);
+            msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, null);
             // Activesync fails to add new mail_item as it has all the details of old mail_item, so it considers it as a change in mail_item Bug:102084
             // Hence, set previous folder field to the mail_item with dummy folder, because of which activesync code thinks it is moved item and adds it on device.
             String prevFolders = msg.getModifiedSequence() + ":" + Mailbox.ID_FOLDER_USER_ROOT;
-            mbox.setPreviousFolder(octxt, msg.getId(), prevFolders);
+            new MailboxItems(mbox).setPreviousFolder(octxt, msg.getId(), prevFolders);
             msg.getUnderlyingData().setPrevFolders(prevFolders);
             // and clean up the existing message...
-            mbox.delete(octxt, itemId, MailItem.Type.MESSAGE);
+            new MailboxItems(mbox).delete(octxt, itemId, MailItem.Type.MESSAGE);
         }
         return msg;
     }

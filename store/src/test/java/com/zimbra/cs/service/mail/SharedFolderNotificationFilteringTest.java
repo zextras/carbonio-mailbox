@@ -9,8 +9,10 @@ import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Group;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem.Type;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.mail.message.CreateMountpointRequest;
 import com.zimbra.soap.mail.message.FolderActionRequest;
@@ -34,7 +36,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
 
   private static Folder getFirstCalendar(Account user) throws ServiceException {
     var mailbox = mailboxManager.getMailboxByAccount(user);
-    var calendarFolders = mailbox.getCalendarFolders(null, SortBy.DATE_DESC);
+    var calendarFolders = new CalendarFolders(mailbox).getCalendarFolders(null, SortBy.DATE_DESC);
     return calendarFolders.getFirst();
   }
 
@@ -78,7 +80,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
     // Create a mail folder
     var mailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var mailFolder =
-        mailbox.createFolder(
+        new MailboxFolders(mailbox).createFolder(
             null, "SharedMail", new Folder.FolderOptions().setDefaultView(Type.MESSAGE));
 
     shareFolder(ownerAccount, granteeAccount, mailFolder.getId());
@@ -110,7 +112,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
     // Create a mail folder
     var mailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var mailFolder =
-        mailbox.createFolder(
+        new MailboxFolders(mailbox).createFolder(
             null, "SharedMail", new Folder.FolderOptions().setDefaultView(Type.MESSAGE));
 
     shareFolder(ownerAccount, granteeAccount, mailFolder.getId());
@@ -142,7 +144,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
     // Create a contact folder
     var mailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var contactFolder =
-        mailbox.createFolder(
+        new MailboxFolders(mailbox).createFolder(
             null, "SharedContacts", new Folder.FolderOptions().setDefaultView(Type.CONTACT));
 
     // Share the contact folder
@@ -474,12 +476,12 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
   private SubfolderSetup setupSubfolderUnderSharedFolder() throws Exception {
     var ownerMailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var sharedParent =
-        ownerMailbox.createFolder(
+        new MailboxFolders(ownerMailbox).createFolder(
             null,
             "SharedParent-" + UUID.randomUUID(),
             new Folder.FolderOptions().setDefaultView(Type.MESSAGE));
     var subFolder =
-        ownerMailbox.createFolder(
+        new MailboxFolders(ownerMailbox).createFolder(
             null,
             "SubFolder-" + UUID.randomUUID(),
             sharedParent.getId(),
@@ -530,7 +532,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
 
     var mailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var mailFolder =
-        mailbox.createFolder(
+        new MailboxFolders(mailbox).createFolder(
             null, "GroupSharedMail", new Folder.FolderOptions().setDefaultView(Type.MESSAGE));
 
     shareFolderWithGroup(ownerAccount, group, mailFolder.getId());
@@ -678,7 +680,7 @@ class SharedFolderNotificationFilteringTest extends SoapTestSuite {
 
     var mailbox = mailboxManager.getMailboxByAccount(ownerAccount);
     var mailFolder =
-        mailbox.createFolder(
+        new MailboxFolders(mailbox).createFolder(
             null,
             "NestedDLSharedMail",
             new Folder.FolderOptions().setDefaultView(Type.MESSAGE));

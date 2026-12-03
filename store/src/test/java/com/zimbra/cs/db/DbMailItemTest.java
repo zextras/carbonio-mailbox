@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -270,14 +271,14 @@ public final class DbMailItemTest extends MailboxTestSuite {
 
   @Test
   void readTombstones() throws Exception {
-    mbox.beginTrackingSync();
+    new MailboxSync(mbox).beginTrackingSync();
     int cutoff = mbox.getSyncCutoff();
     insertTombstone(cutoff + 1, MailItem.Type.MESSAGE, "1,2,3");
     insertTombstone(cutoff + 1, MailItem.Type.APPOINTMENT, "11,12,13,14");
     insertTombstone(cutoff + 1, MailItem.Type.CONTACT, "31,32");
     conn.commit();
 
-    TypedIdList tombstones = mbox.getTombstones(cutoff);
+    TypedIdList tombstones = new MailboxSync(mbox).getTombstones(cutoff);
 
     assertEquals(3, tombstones.getIds(MailItem.Type.MESSAGE).size());
     assertEquals(4, tombstones.getIds(MailItem.Type.APPOINTMENT).size());

@@ -13,6 +13,8 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.SearchFolder;
@@ -50,15 +52,15 @@ class ImapHandlerTest extends MailboxTestSuite {
 		Message m1 = TestUtil.addMessage(mbox, "Message 1");
 		Message m2 = TestUtil.addMessage(mbox, "Message 2");
 		Message m3 = TestUtil.addMessage(mbox, "Message 3");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
-		ImapPath pathSpam = new MockImapPath(null, mbox.getFolderById(null, Mailbox.ID_FOLDER_SPAM),
+		ImapPath pathSpam = new MockImapPath(null, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_SPAM),
 				creds);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathSpam, params);
@@ -66,9 +68,9 @@ class ImapHandlerTest extends MailboxTestSuite {
 		assertTrue(handler.doCOPY(null, sequenceSet, pathInbox, true));
 		List<Integer> newIds = TestUtil.search(mbox, "in:Inbox", MailItem.Type.MESSAGE);
 		assertEquals(3, newIds.size());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, newIds.get(0)).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, newIds.get(1)).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, newIds.get(2)).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, newIds.get(0)).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, newIds.get(1)).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, newIds.get(2)).getFolderId());
 		/* Note, messages may not be returned in the original order */
 		assertTrue(newIds.contains(m1.getId()),
 				String.format("message IDs should not have changed 1st ID=%s newIds=%s", m1.getId(),
@@ -90,18 +92,18 @@ class ImapHandlerTest extends MailboxTestSuite {
 		assertFalse(newIds.contains(m3.getId()), "Message IDs should have changed");
 		assertFalse(newIds.contains(m3.getId()), "Message IDs should have changed");
 
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(0)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(0)).getFolderId(),
 				"Message should have been copied to Junk");
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(1)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(1)).getFolderId(),
 				"Message should have been copied to Junk");
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(2)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(2)).getFolderId(),
 				"Message should have been copied to Junk");
 
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
 	}
 
@@ -114,15 +116,15 @@ class ImapHandlerTest extends MailboxTestSuite {
 		Message m1 = TestUtil.addMessage(mbox, "Message 1");
 		Message m2 = TestUtil.addMessage(mbox, "Message 2");
 		Message m3 = TestUtil.addMessage(mbox, "Message 3");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
-		ImapPath pathSpam = new MockImapPath(null, mbox.getFolderById(null, Mailbox.ID_FOLDER_SPAM),
+		ImapPath pathSpam = new MockImapPath(null, new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_SPAM),
 				creds);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathSpam, params);
@@ -134,18 +136,18 @@ class ImapHandlerTest extends MailboxTestSuite {
 			thrown = true;
 		}
 		assertTrue(thrown, "Should have thrown 'Invalid Message Sequence Number'");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 
 		sequenceSet = "1:3";
 		handler.setSelectedFolder(pathInbox, params);
 		assertTrue(handler.doCOPY(null, sequenceSet, pathSpam, true));
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId(),
 				"Original message should have stayed in Inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId(),
 				"Original message should have stayed in Inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId(),
 				"Original message should have stayed in Inbox");
 		List<Integer> newIds = TestUtil.search(mbox, "in:junk", MailItem.Type.MESSAGE);
 		assertEquals(0, newIds.size(),
@@ -158,18 +160,18 @@ class ImapHandlerTest extends MailboxTestSuite {
 		assertFalse(newIds.contains(m1.getId()), "Message IDs should have changed");
 		assertFalse(newIds.contains(m3.getId()), "Message IDs should have changed");
 		assertFalse(newIds.contains(m3.getId()), "Message IDs should have changed");
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(0)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(0)).getFolderId(),
 				"Message should have been copied to Junk");
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(1)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(1)).getFolderId(),
 				"Message should have been copied to Junk");
-		assertEquals(Mailbox.ID_FOLDER_SPAM, mbox.getMessageById(null, newIds.get(2)).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_SPAM, new MailboxMail(mbox).getMessageById(null, newIds.get(2)).getFolderId(),
 				"Message should have been copied to Junk");
 
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId(),
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId(),
 				"original messages should have stayed in inbox");
 
 	}
@@ -183,15 +185,15 @@ class ImapHandlerTest extends MailboxTestSuite {
 		Message m1 = TestUtil.addMessage(mbox, "Message 1 blue");
 		Message m2 = TestUtil.addMessage(mbox, "Message 2 green red");
 		Message m3 = TestUtil.addMessage(mbox, "Message 3 green white");
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 
 		Thread.sleep(500);
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);
 		ImapPath pathInbox = new MockImapPath(null,
-				mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
+				new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX), creds);
 		handler.setCredentials(creds);
 		byte params = 0;
 		handler.setSelectedFolder(pathInbox, params);
@@ -216,11 +218,11 @@ class ImapHandlerTest extends MailboxTestSuite {
 		Message m1 = TestUtil.addMessage(mbox, "Message 1 blue");
 		Message m2 = TestUtil.addMessage(mbox, "Message 2 green red");
 		Message m3 = TestUtil.addMessage(mbox, "Message 3 green white");
-		SearchFolder searchFolder = mbox.createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
+		SearchFolder searchFolder = new MailboxFolders(mbox).createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
 				"lookForGreen" /* name */, "green" /* query */, "message", "none", 0, (byte) 0);
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m1.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m2.getId()).getFolderId());
-		assertEquals(Mailbox.ID_FOLDER_INBOX, mbox.getMessageById(null, m3.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m1.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m2.getId()).getFolderId());
+		assertEquals(Mailbox.ID_FOLDER_INBOX, new MailboxMail(mbox).getMessageById(null, m3.getId()).getFolderId());
 
 		ImapHandler handler = new MockImapHandler();
 		ImapCredentials creds = new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE);

@@ -33,6 +33,9 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -56,9 +59,13 @@ public class UserServletUtil {
         for (UserServletContext.Item item : context.requestedItems) {
             try {
                 if (item.versioned)
-                    item.mailItem = context.targetMailbox.getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver, context.fromDumpster);
+                    item.mailItem = (context.fromDumpster
+                        ? new MailboxItems(context.targetMailbox).getDumpsterItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver)
+                        : new MailboxItems(context.targetMailbox).getItemRevision(context.opContext, item.id, MailItem.Type.UNKNOWN, item.ver));
                 else
-                    item.mailItem = context.targetMailbox.getItemById(context.opContext, item.id, MailItem.Type.UNKNOWN, context.fromDumpster);
+                    item.mailItem = (context.fromDumpster
+                        ? context.targetMailbox.getDumpsterItemById(context.opContext, item.id, MailItem.Type.UNKNOWN)
+                        : context.targetMailbox.getItemById(context.opContext, item.id, MailItem.Type.UNKNOWN));
             } catch (NoSuchItemException x) {
                 ZimbraLog.misc.info(x.getMessage());
             } catch (ServiceException x) {
@@ -97,10 +104,10 @@ public class UserServletUtil {
         // special-case the fetch-by-IMAP-id option
         if (context.imapId > 0) {
             // fetch the folder from the path
-            Folder folder = mbox.getFolderByPath(context.opContext, context.itemPath);
+            Folder folder = new MailboxFolders(mbox).getFolderByPath(context.opContext, context.itemPath);
 
             // and then fetch the item from the "imap_id" query parameter
-            return mbox.getItemByImapId(context.opContext, context.imapId, folder.getId());
+            return new MailboxImap(mbox).getItemByImapId(context.opContext, context.imapId, folder.getId());
         }
 
         if (context.itemId != null) {
@@ -112,10 +119,9 @@ public class UserServletUtil {
                 opContext = context.opContext; // use the opContext generated from account
             }
 
-            context.target = mbox.getItemById(opContext,
-                                              context.itemId.getId(),
-                                              MailItem.Type.UNKNOWN,
-                                              context.fromDumpster);
+            context.target = context.fromDumpster
+                ? mbox.getDumpsterItemById(opContext, context.itemId.getId(), MailItem.Type.UNKNOWN)
+                : mbox.getItemById(opContext, context.itemId.getId(), MailItem.Type.UNKNOWN);
 
             context.itemPath = context.target.getPath();
             if (context.target instanceof Mountpoint || context.extraPath == null || context.extraPath.equals(""))
@@ -134,7 +140,7 @@ public class UserServletUtil {
         if (FormatType.IFB.equals(context.format)) {
             try {
                 // Do the get as mailbox owner to circumvent ACL system.
-                context.target = mbox.getItemByPath(null, context.itemPath);
+                context.target = new MailboxItems(mbox).getItemByPath(null, context.itemPath);
             } catch (ServiceException e) {
                 if (!(e instanceof NoSuchItemException))
                     throw e;
@@ -143,7 +149,7 @@ public class UserServletUtil {
             // first, try the full requested path
             ServiceException failure = null;
             try {
-                context.target = mbox.getItemByPath(context.opContext, context.itemPath);
+                context.target = new MailboxItems(mbox).getItemByPath(context.opContext, context.itemPath);
             } catch (ServiceException e) {
                 if (!(e instanceof NoSuchItemException) && !e.getCode().equals(ServiceException.PERM_DENIED))
                     throw e;
@@ -160,7 +166,7 @@ public class UserServletUtil {
                     // is found, then the request is proxied to the owner's mailbox host,
                     // and the current requestor's credential is used to validate against
                     // the ACL.
-                    Pair<Folder, String> match = mbox.getFolderByPathLongestMatch(null, Mailbox.ID_FOLDER_USER_ROOT, context.itemPath);
+                    Pair<Folder, String> match = new MailboxFolders(mbox).getFolderByPathLongestMatch(null, Mailbox.ID_FOLDER_USER_ROOT, context.itemPath);
                     Folder reachable = match.getFirst();
                     if (reachable instanceof Mountpoint) {
                         context.target = reachable;
@@ -185,9 +191,9 @@ public class UserServletUtil {
                         }
                         if (context.formatter != null && !context.formatter.requiresAuth()) {
                             // Do the get as mailbox owner to circumvent ACL system.
-                            context.target = mbox.getItemByPath(null, unsuffixedPath);
+                            context.target = new MailboxItems(mbox).getItemByPath(null, unsuffixedPath);
                         } else {
-                            context.target = mbox.getItemByPath(context.opContext, unsuffixedPath);        
+                            context.target = new MailboxItems(mbox).getItemByPath(context.opContext, unsuffixedPath);        
                         }
                         context.itemPath = unsuffixedPath;
                     } catch (ServiceException e) { }

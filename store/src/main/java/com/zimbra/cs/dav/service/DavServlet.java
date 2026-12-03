@@ -38,6 +38,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.net.HttpHeaders;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.httpclient.HttpClientUtil;
@@ -80,6 +81,7 @@ import com.zimbra.cs.dav.service.method.Unlock;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.calendar.cache.AccountCtags;
@@ -675,7 +677,7 @@ public class DavServlet extends ZimbraServlet {
                 return false;
             }
             Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-            Pair<Folder, String> match = mbox.getFolderByPathLongestMatch(ctxt.getOperationContext(), Mailbox.ID_FOLDER_USER_ROOT, requestPath);
+            Pair<Folder, String> match = new MailboxFolders(mbox).getFolderByPathLongestMatch(ctxt.getOperationContext(), Mailbox.ID_FOLDER_USER_ROOT, requestPath);
             Folder targetFolder = match.getFirst();
             if (!(targetFolder instanceof Mountpoint)) {
                 return false;
@@ -726,7 +728,7 @@ public class DavServlet extends ZimbraServlet {
         zoptions.setTargetAccount(target.getAccountId());
         zoptions.setTargetAccountBy(Key.AccountBy.id);
         ZMailbox zmbx = ZMailbox.getMailbox(zoptions);
-        ZFolder f = zmbx.getFolderById("" + target);
+        ZFolder f = new ZMailboxFolders(zmbx).getFolderById("" + target);
         if (f == null) {
             return false;
         }

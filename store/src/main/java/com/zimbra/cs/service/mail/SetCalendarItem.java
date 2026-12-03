@@ -19,7 +19,9 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
-import com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -104,12 +106,12 @@ public class SetCalendarItem extends CalendarRequest {
       String defaultFolderStr = Integer.toString(defaultFolder);
       String folderIdStr = request.getAttribute(MailConstants.A_FOLDER, defaultFolderStr);
       ItemId iidFolder = new ItemId(folderIdStr, zsc);
-      Folder folder = mbox.getFolderById(octxt, iidFolder.getId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(octxt, iidFolder.getId());
       SetCalendarItemParseResult parsed =
           parseSetAppointmentRequest(request, zsc, octxt, folder, getItemType());
 
       Appointment calItem =
-          mbox.setCalendarItem(
+          new MailboxCalendar(mbox).setCalendarItem(
               octxt,
               iidFolder.getId(),
               flags,

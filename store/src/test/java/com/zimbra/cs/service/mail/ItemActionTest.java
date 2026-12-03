@@ -24,7 +24,10 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Tag;
@@ -51,7 +54,7 @@ public class ItemActionTest extends MailboxTestSuite {
 
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
 
-    mbox.grantAccess(
+    new MailboxFolders(mbox).grantAccess(
         null, Mailbox.ID_FOLDER_INBOX, acct2.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
     String targets = Mailbox.ID_FOLDER_INBOX + "," + Mailbox.ID_FOLDER_TRASH;
 
@@ -62,7 +65,7 @@ public class ItemActionTest extends MailboxTestSuite {
         .addAttribute(MailConstants.A_ID, targets);
     new ItemAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    Folder inbox = mbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    Folder inbox = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
     assertFalse(inbox.isTagged(Flag.FlagInfo.NO_INHERIT), "inbox doesn't have \\NoInherit");
     assertNull(inbox.getEffectiveACL(), "no ACL on inbox");
   }
@@ -76,13 +79,13 @@ public class ItemActionTest extends MailboxTestSuite {
 
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-    int msgId = mbox.addMessage(null, pm, dopt, null).getId();
+    int msgId = new MailboxMail(mbox).addMessage(null, pm, dopt, null).getId();
 
     String targetFolderName = "folder1";
     ItemActionHelper.MOVE(
         null, mbox, SoapProtocol.Soap12, Arrays.asList(msgId * -1), null, targetFolderName);
-    Folder newFolder = mbox.getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, targetFolderName);
-    Message msg = mbox.getMessageById(null, msgId);
+    Folder newFolder = new MailboxFolders(mbox).getFolderByName(null, Mailbox.ID_FOLDER_USER_ROOT, targetFolderName);
+    Message msg = new MailboxMail(mbox).getMessageById(null, msgId);
     assertEquals(msg.getFolderId(), newFolder.getId());
   }
 
@@ -92,7 +95,7 @@ public class ItemActionTest extends MailboxTestSuite {
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject copyMessageFromDraftsToSent");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_DRAFTS);
-    int msgId = mbox.addMessage(null, pm, dopt, null).getId();
+    int msgId = new MailboxMail(mbox).addMessage(null, pm, dopt, null).getId();
     ItemId iidTarget = new ItemId(mbox, Mailbox.ID_FOLDER_SENT);
     ItemActionHelper op =
         ItemActionHelper.COPY(
@@ -110,7 +113,7 @@ public class ItemActionTest extends MailboxTestSuite {
     assertEquals(1, copyActionResult.getSuccessIds().size(), "test correct success count");
     ItemId iid = new ItemId(copyActionResult.getCreatedIds().get(0), acct.getId());
     assertNotNull(iid, "test non-null created info");
-    Message copiedMessage = mbox.getMessageById(null, iid.getId());
+    Message copiedMessage = new MailboxMail(mbox).getMessageById(null, iid.getId());
     assertNotNull(copiedMessage, "test non-null message");
     assertNotNull(copiedMessage.getSubject(), "test non-null subject in copied message");
     assertEquals("test subject copyMessageFromDraftsToSent", copiedMessage.getSubject());
@@ -130,12 +133,12 @@ public class ItemActionTest extends MailboxTestSuite {
     // setup: add the root message
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-    int rootId = mbox.addMessage(null, pm, dopt, null).getId();
+    int rootId = new MailboxMail(mbox).addMessage(null, pm, dopt, null).getId();
 
     // add additional messages
     pm = MailboxTestUtil.generateMessage("Re: test subject");
     Message draft =
-        mbox.saveDraft(
+        new MailboxMail(mbox).saveDraft(
             null,
             pm,
             Mailbox.ID_AUTO_INCREMENT,
@@ -144,12 +147,12 @@ public class ItemActionTest extends MailboxTestSuite {
             null,
             null,
             0);
-    Message parent = mbox.getMessageById(null, rootId);
+    Message parent = new MailboxMail(mbox).getMessageById(null, rootId);
     assertEquals(parent.getConversationId(), draft.getConversationId());
 
     pm = MailboxTestUtil.generateMessage("Re: test subject");
-    Message draft2 = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
-    parent = mbox.getMessageById(null, rootId);
+    Message draft2 = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
+    parent = new MailboxMail(mbox).getMessageById(null, rootId);
     assertEquals(parent.getConversationId(), draft2.getConversationId());
 
     MailItem.TargetConstraint tcon =
@@ -165,7 +168,7 @@ public class ItemActionTest extends MailboxTestSuite {
         MailItem.Type.MESSAGE,
         tcon,
         iid);
-    draft = mbox.getMessageById(null, draft.getId());
+    draft = new MailboxMail(mbox).getMessageById(null, draft.getId());
     assertEquals(draft.getFolderId(), Mailbox.ID_FOLDER_TRASH);
 
     ItemActionHelper.HARD_DELETE(
@@ -177,8 +180,8 @@ public class ItemActionTest extends MailboxTestSuite {
         tcon);
 
     // the messages not in the trash should still exist and attached to the same conversation
-    parent = mbox.getMessageById(null, rootId);
-    Message m = mbox.getMessageById(null, draft2.getId());
+    parent = new MailboxMail(mbox).getMessageById(null, rootId);
+    Message m = new MailboxMail(mbox).getMessageById(null, draft2.getId());
     assertEquals(parent.getConversationId(), m.getConversationId());
   }
 
@@ -192,12 +195,12 @@ public class ItemActionTest extends MailboxTestSuite {
     // setup: add the root message
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-    int rootId = mbox.addMessage(null, pm, dopt, null).getId();
+    int rootId = new MailboxMail(mbox).addMessage(null, pm, dopt, null).getId();
 
     // add additional messages
     pm = MailboxTestUtil.generateMessage("Re: test subject");
     Message draft =
-        mbox.saveDraft(
+        new MailboxMail(mbox).saveDraft(
             null,
             pm,
             Mailbox.ID_AUTO_INCREMENT,
@@ -206,12 +209,12 @@ public class ItemActionTest extends MailboxTestSuite {
             null,
             null,
             0);
-    Message parent = mbox.getMessageById(null, rootId);
+    Message parent = new MailboxMail(mbox).getMessageById(null, rootId);
     assertEquals(parent.getConversationId(), draft.getConversationId());
 
     pm = MailboxTestUtil.generateMessage("Re: test subject");
-    Message draft2 = mbox.saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
-    parent = mbox.getMessageById(null, rootId);
+    Message draft2 = new MailboxMail(mbox).saveDraft(null, pm, Mailbox.ID_AUTO_INCREMENT);
+    parent = new MailboxMail(mbox).getMessageById(null, rootId);
     assertEquals(parent.getConversationId(), draft2.getConversationId());
 
     MailItem.TargetConstraint tcon =
@@ -227,9 +230,9 @@ public class ItemActionTest extends MailboxTestSuite {
         MailItem.Type.MESSAGE,
         tcon,
         iid);
-    parent = mbox.getMessageById(null, parent.getId());
-    draft = mbox.getMessageById(null, draft.getId());
-    draft2 = mbox.getMessageById(null, draft2.getId());
+    parent = new MailboxMail(mbox).getMessageById(null, parent.getId());
+    draft = new MailboxMail(mbox).getMessageById(null, draft.getId());
+    draft2 = new MailboxMail(mbox).getMessageById(null, draft2.getId());
     assertEquals(parent.getFolderId(), Mailbox.ID_FOLDER_TRASH);
     assertEquals(draft.getFolderId(), Mailbox.ID_FOLDER_TRASH);
     assertEquals(draft2.getFolderId(), Mailbox.ID_FOLDER_TRASH);
@@ -243,28 +246,28 @@ public class ItemActionTest extends MailboxTestSuite {
         tcon);
     Exception ex = null;
     try {
-      mbox.getMessageById(null, parent.getId());
+      new MailboxMail(mbox).getMessageById(null, parent.getId());
     } catch (Exception e) {
       ex = e;
     }
     assertTrue(ex instanceof NoSuchItemException, "test NoSuchItemException (parent/id)");
     ex = null;
     try {
-      mbox.getMessageById(null, draft.getId());
+      new MailboxMail(mbox).getMessageById(null, draft.getId());
     } catch (Exception e) {
       ex = e;
     }
     assertTrue(ex instanceof NoSuchItemException, "test NoSuchItemException (draft/id)");
     ex = null;
     try {
-      mbox.getMessageById(null, draft2.getId());
+      new MailboxMail(mbox).getMessageById(null, draft2.getId());
     } catch (Exception e) {
       ex = e;
     }
     assertTrue(ex instanceof NoSuchItemException, "test NoSuchItemException (draft2/id)");
     ex = null;
     try {
-      mbox.getConversationById(null, draft2.getConversationId());
+      new MailboxMail(mbox).getConversationById(null, draft2.getConversationId());
     } catch (Exception e) {
       ex = e;
     }
@@ -281,13 +284,13 @@ public class ItemActionTest extends MailboxTestSuite {
     // setup: add the root message
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-    Message msg1 = mbox.addMessage(null, pm, dopt, null);
+    Message msg1 = new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE);
-    int folder1Id = mbox.createFolder(null, "folder1", fopt).getId();
+    int folder1Id = new MailboxFolders(mbox).createFolder(null, "folder1", fopt).getId();
     ItemId iid1 = new ItemId(mbox, folder1Id);
-    int folder2Id = mbox.createFolder(null, "folder2", fopt).getId();
+    int folder2Id = new MailboxFolders(mbox).createFolder(null, "folder2", fopt).getId();
     new ItemId(mbox, folder2Id);
-    int folder3Id = mbox.createFolder(null, "folder3", fopt).getId();
+    int folder3Id = new MailboxFolders(mbox).createFolder(null, "folder3", fopt).getId();
     ItemId iid3 = new ItemId(mbox, folder3Id);
 
     ItemActionHelper.MOVE(
@@ -303,7 +306,7 @@ public class ItemActionTest extends MailboxTestSuite {
 
     dopt = new DeliveryOptions().setFolderId(folder2Id);
     Message msg2 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
     assertNull(msg2.getPrevFolders());
 
     Element request = new Element.XMLElement(MailConstants.CONV_ACTION_REQUEST);
@@ -328,7 +331,7 @@ public class ItemActionTest extends MailboxTestSuite {
     DeliveryOptions dopt =
         new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
     Message msg =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("test subject"), dopt, null);
     assertTrue(msg.isUnread(), "root unread");
     assertFalse(msg.isTagged(Flag.FlagInfo.MUTED), "root not muted");
 
@@ -341,7 +344,7 @@ public class ItemActionTest extends MailboxTestSuite {
             .addAttribute(MailConstants.A_ID, msg.getConversationId());
     new ConvAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    msg = mbox.getMessageById(null, msg.getId());
+    msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
     assertFalse(msg.isUnread(), "root now read");
     assertTrue(msg.isTagged(Flag.FlagInfo.MUTED), "root now muted");
 
@@ -349,14 +352,14 @@ public class ItemActionTest extends MailboxTestSuite {
     action.addAttribute(MailConstants.A_OPERATION, "!" + ItemAction.OP_MUTE);
     new ConvAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    msg = mbox.getMessageById(null, msg.getId());
+    msg = new MailboxMail(mbox).getMessageById(null, msg.getId());
     assertFalse(msg.isUnread(), "root still read");
     assertFalse(msg.isTagged(Flag.FlagInfo.MUTED), "root now unmuted");
 
     // add another message to create a real conv
     dopt.setConversationId(msg.getConversationId());
     Message msg2 =
-        mbox.addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
+        new MailboxMail(mbox).addMessage(null, MailboxTestUtil.generateMessage("Re: test subject"), dopt, null);
     assertTrue(msg2.isUnread(), "reply unread");
     assertFalse(msg2.isTagged(Flag.FlagInfo.MUTED), "reply not muted");
     assertFalse(msg2.getConversationId() < 0, "reply in real conv");
@@ -367,7 +370,7 @@ public class ItemActionTest extends MailboxTestSuite {
         .addAttribute(MailConstants.A_ID, msg2.getConversationId());
     new ConvAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    msg2 = mbox.getMessageById(null, msg2.getId());
+    msg2 = new MailboxMail(mbox).getMessageById(null, msg2.getId());
     assertFalse(msg2.isUnread(), "reply now read");
     assertTrue(msg2.isTagged(Flag.FlagInfo.MUTED), "reply now muted");
 
@@ -375,7 +378,7 @@ public class ItemActionTest extends MailboxTestSuite {
     action.addAttribute(MailConstants.A_OPERATION, "!" + ItemAction.OP_MUTE);
     new ConvAction().handle(request, ServiceTestUtil.getRequestContext(acct));
 
-    msg2 = mbox.getMessageById(null, msg2.getId());
+    msg2 = new MailboxMail(mbox).getMessageById(null, msg2.getId());
     assertFalse(msg2.isUnread(), "reply still read");
     assertFalse(msg2.isTagged(Flag.FlagInfo.MUTED), "reply now unmuted");
   }
@@ -391,11 +394,11 @@ public class ItemActionTest extends MailboxTestSuite {
     // setup: add the root message
     ParsedMessage pm = MailboxTestUtil.generateMessage("test subject");
     DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX);
-    mbox.addMessage(null, pm, dopt, null);
+    new MailboxMail(mbox).addMessage(null, pm, dopt, null);
 
     // add additional messages for conversation
     pm = MailboxTestUtil.generateMessage("Re: test subject");
-    int msgId = mbox.addMessage(null, pm, dopt, null).getId();
+    int msgId = new MailboxMail(mbox).addMessage(null, pm, dopt, null).getId();
     // set flag to unread for  this message
     setFlag(mbox, msgId);
 
@@ -404,8 +407,8 @@ public class ItemActionTest extends MailboxTestSuite {
     assertEquals(Flag.BITMASK_UNREAD, item.getFlagBitmask(), "Verifying Unread flag is set.");
 
     // add 2 tags
-    mbox.alterTag(null, msgId, MailItem.Type.MESSAGE, tag1, true, null);
-    mbox.alterTag(null, msgId, MailItem.Type.MESSAGE, tag2, true, null);
+    new MailboxTags(mbox).alterTag(null, msgId, MailItem.Type.MESSAGE, tag1, true, null);
+    new MailboxTags(mbox).alterTag(null, msgId, MailItem.Type.MESSAGE, tag2, true, null);
 
     Element request = new Element.XMLElement(MailConstants.ITEM_ACTION_REQUEST);
     Element action = request.addElement(MailConstants.E_ACTION);
@@ -419,16 +422,16 @@ public class ItemActionTest extends MailboxTestSuite {
         item.getFlagBitmask(),
         "Verifying unread flag is set after tag deletion");
 
-    Tag tag = mbox.getTagByName(null, tag1);
+    Tag tag = new MailboxTags(mbox).getTagByName(null, tag1);
     assertEquals(0, tag.getSize(), tag1 + " (tag messages)");
 
-    tag = mbox.getTagByName(null, tag2);
+    tag = new MailboxTags(mbox).getTagByName(null, tag2);
     assertEquals(0, tag.getSize(), tag1 + " (tag messages)");
   }
 
   private static void setFlag(Mailbox mbox, int msgId) throws ServiceException {
     MailItem item = mbox.getItemById(null, msgId, MailItem.Type.UNKNOWN);
     int flags = item.getFlagBitmask() | Flag.FlagInfo.UNREAD.toBitmask();
-    mbox.setTags(null, msgId, item.getType(), flags, null, null);
+    new MailboxTags(mbox).setTags(null, msgId, item.getType(), flags, null, null);
   }
 }

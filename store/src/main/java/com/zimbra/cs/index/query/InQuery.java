@@ -18,6 +18,7 @@ import com.zimbra.cs.index.UnionQueryOperation;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.service.util.ItemId;
 
@@ -54,7 +55,7 @@ public final class InQuery extends Query {
         if (under && fid == Mailbox.ID_FOLDER_USER_ROOT) {
             return new InQuery(null, null, null, In.ANY, under);
         } else {
-            Folder folder = mbox.getFolderById(null, fid);
+            Folder folder = new MailboxFolders(mbox).getFolderById(null, fid);
             return new InQuery(folder, null, null, null, under);
         }
     }
@@ -71,7 +72,7 @@ public final class InQuery extends Query {
     public static InQuery create(Mailbox mailbox, String folder, boolean under)
         throws ServiceException {
 
-        Pair<Folder, String> result = mailbox.getFolderByPathLongestMatch(
+        Pair<Folder, String> result = new MailboxFolders(mailbox).getFolderByPathLongestMatch(
                 null, Mailbox.ID_FOLDER_USER_ROOT, folder);
         return recursiveResolve(mailbox, result.getFirst(),
                 result.getSecond(), under);
@@ -108,9 +109,9 @@ public final class InQuery extends Query {
             // find the base folder
             Pair<Folder, String> result;
             if (!Strings.isNullOrEmpty(path)) {
-                result = mailbox.getFolderByPathLongestMatch(null, iid.getId(), path);
+                result = new MailboxFolders(mailbox).getFolderByPathLongestMatch(null, iid.getId(), path);
             } else {
-                Folder folder = mailbox.getFolderById(null, iid.getId());
+                Folder folder = new MailboxFolders(mailbox).getFolderById(null, iid.getId());
                 result = new Pair<>(folder, null);
             }
             return recursiveResolve(mailbox, result.getFirst(),
@@ -140,7 +141,7 @@ public final class InQuery extends Query {
                     return new InQuery(folder, null, null, null, under);
                 } else {
                     return recursiveResolve(mailbox,
-                            mailbox.getFolderById(null, mpt.getRemoteId()),
+                            new MailboxFolders(mailbox).getFolderById(null, mpt.getRemoteId()),
                             path, under);
                 }
             } else { // remote

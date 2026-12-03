@@ -47,6 +47,8 @@ import com.zimbra.cs.mailbox.ContactGroup.Member;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.MessageDataSource;
@@ -444,7 +446,7 @@ public class CreateContact extends MailDocumentHandler  {
         mbox.lock.lock();
         try {
             for (ParsedContact pc : list) {
-                toRet.add(mbox.createContact(oc, pc, iidFolder.getId(), tags));
+                toRet.add(new MailboxContact(mbox).createContact(oc, pc, iidFolder.getId(), tags));
             }
         } finally {
             mbox.lock.release();
@@ -463,7 +465,7 @@ public class CreateContact extends MailDocumentHandler  {
                 if (!mbox.getAccountId().equals(iid.getAccountId())) {
                     mbox = MailboxManager.getInstance().getMailboxByAccountId(iid.getAccountId());
                 }
-                Message msg = mbox.getMessageById(octxt, iid.getId());
+                Message msg = new MailboxMail(mbox).getMessageById(octxt, iid.getId());
                 MimePart mp = Mime.getMimePart(msg.getMimeMessage(), part);
                 String ctype = new ContentType(mp.getContentType()).getContentType();
                 String fname = mp.getFileName();

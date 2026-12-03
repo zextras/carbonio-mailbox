@@ -28,6 +28,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -123,8 +124,8 @@ class CopyToFilesIT extends MailboxTestSuite {
     final short rwidx = ACL.stringToRights("rwidx");
     final Mailbox sharedAcctMailbox =
         MailboxManager.getInstance().getMailboxByAccount(sharedAccount);
-    final Folder rootSharedAcctFolder = sharedAcctMailbox.getFolderByPath(null, "/");
-    sharedAcctMailbox.grantAccess(
+    final Folder rootSharedAcctFolder = new MailboxFolders(sharedAcctMailbox).getFolderByPath(null, "/");
+    new MailboxFolders(sharedAcctMailbox).grantAccess(
         null,
         rootSharedAcctFolder.getFolderId(),
         delegatedAccount.getId(),

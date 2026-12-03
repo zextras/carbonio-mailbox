@@ -14,6 +14,7 @@ import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxOperation;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -125,6 +126,6 @@ public class AlterItemTag extends RedoableOp {
             mTagName = TagUtil.tagIdToName(mbox, octxt, mTagId);
         }
 
-        mbox.alterTag(octxt, mIds, type, mTagName, mTagged, tcon);
+        new MailboxTags(mbox).alterTag(octxt, mIds, type, mTagName, mTagged, tcon);
     }
 }

@@ -11,6 +11,7 @@ import java.util.Arrays;
 import com.zimbra.common.mailbox.Color;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -77,7 +78,7 @@ public class ColorItem extends RedoableOp {
     public void redo() throws Exception {
         int mboxId = getMailboxId();
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(mboxId);
-        mailbox.setColor(getOperationContext(), mIds, type, Color.fromMetadata(mColor));
+        new MailboxItems(mailbox).setColor(getOperationContext(), mIds, type, Color.fromMetadata(mColor));
     }
 
     public int[] getIds() {

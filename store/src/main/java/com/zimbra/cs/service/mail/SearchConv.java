@@ -18,6 +18,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.SoapFaultException;
+import com.zimbra.common.soap.SoapProtocol;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
@@ -26,11 +27,14 @@ import com.zimbra.cs.index.SearchParams;
 import com.zimbra.cs.index.SearchParams.ExpandResults;
 import com.zimbra.cs.index.SortBy;
 import com.zimbra.cs.index.ZimbraHit;
+import com.zimbra.cs.index.ZimbraQuery;
 import com.zimbra.cs.index.ZimbraQueryResults;
 import com.zimbra.cs.mailbox.Conversation;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -74,13 +78,13 @@ public final class SearchConv extends Search {
                 SortBy sort = results.getSortBy();
                 response.addAttribute(MailConstants.A_SORTBY, sort.toString());
 
-                List<Message> msgs = mbox.getMessagesByConversation(octxt, cid.getId(), sort, -1);
+                List<Message> msgs = new MailboxMail(mbox).getMessagesByConversation(octxt, cid.getId(), sort, -1);
                 if (msgs.isEmpty() && zsc.isDelegatedRequest()) {
                     throw ServiceException.PERM_DENIED("you do not have sufficient permissions");
                 }
 
                 // filter out IMAP \Deleted messages from the message lists
-                Conversation conv = mbox.getConversationById(octxt, cid.getId());
+                Conversation conv = new MailboxMail(mbox).getConversationById(octxt, cid.getId());
                 if (conv.isTagged(Flag.FlagInfo.DELETED)) {
                     List<Message> raw = msgs;
                     msgs = new ArrayList<>();
@@ -123,7 +127,7 @@ public final class SearchConv extends Search {
                 // query has an "AND conv:remote-conv-id" part, the query parser will figure out the right
                 // format for us.  TODO somehow make this functionality a bit more exposed in the
                 // ZimbraQuery APIs...
-                String rewrittenQueryString = mbox.getRewrittenQueryString(octxt, params);
+                String rewrittenQueryString = getRewrittenQueryString(mbox, octxt, params);
                 proxyRequest.addAttribute(MailConstants.E_QUERY, rewrittenQueryString, Element.Disposition.CONTENT);
 
                 // proxy to remote account
@@ -268,7 +272,7 @@ public final class SearchConv extends Search {
         if (inline && msg.isUnread() && params.getMarkRead()) {
             // Mark the message as READ
             try {
-                msg.getMailbox().alterTag(octxt, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, false, null);
+                new MailboxTags(msg.getMailbox()).alterTag(octxt, msg.getId(), msg.getType(), Flag.FlagInfo.UNREAD, false, null);
             } catch (ServiceException e) {
                 ZimbraLog.search.warn("problem marking message as read (ignored): %d", msg.getId(), e);
             }
@@ -287,4 +291,25 @@ public final class SearchConv extends Search {
         return el;
     }
 
+  /**
+   * @param octxt
+   * @param params
+   * @return A "mailbox neutral" representation of the query string: ie one that is re-written so
+   *     that all Folder names (and other by-name search parts) are re-written using ID's. This is
+   *     useful in some situations where you want to proxy the search request (since you cannot
+   *     directly proxy a search request with local folder names in it)
+   * @throws IOException
+   * @throws ServiceException
+   */
+  private static String getRewrittenQueryString(Mailbox mbox, OperationContext octxt, SearchParams params)
+      throws ServiceException {
+    if (octxt == null) {
+      throw ServiceException.INVALID_REQUEST("The OperationContext must not be null", null);
+    }
+
+    // okay, lets run the search through the query parser -- this has the side-effect of
+    // re-writing the query in a format that is OK to proxy to the other server
+    ZimbraQuery zq = new ZimbraQuery(octxt, SoapProtocol.Soap12, mbox, params);
+    return zq.toQueryString();
+  }
 }

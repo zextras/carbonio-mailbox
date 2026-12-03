@@ -14,6 +14,7 @@ import com.zimbra.client.ZGetMessageParams;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailbox.ZOutgoingMessage;
 import com.zimbra.client.ZMailbox.ZOutgoingMessage.MessagePart;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMessage;
 import com.zimbra.client.ZMessage.ZMimePart;
 import com.zimbra.client.ZSearchHit;
@@ -46,6 +47,8 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -142,12 +145,12 @@ public class TestUtil {
         String message = getTestMessage(subject, null, null, new Date(timestamp));
         ParsedMessage pm = new ParsedMessage(message.getBytes(), timestamp, false);
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(folderId).setFlags(Flag.BITMASK_UNREAD);
-        return mbox.addMessage(null, pm, dopt, null);
+        return new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     }
 
     public static Message addMessage(Mailbox mbox, ParsedMessage pm) throws Exception {
         DeliveryOptions dopt = new DeliveryOptions().setFolderId(Mailbox.ID_FOLDER_INBOX).setFlags(Flag.BITMASK_UNREAD);
-        return mbox.addMessage(null, pm, dopt, null);
+        return new MailboxMail(mbox).addMessage(null, pm, dopt, null);
     }
 
     public static Message addMessage(Mailbox mbox, String recipient, String sender, String subject, String body,
@@ -174,7 +177,7 @@ public class TestUtil {
     }
 
     public static Contact createContact(Mailbox mbox, int folderId, String emailAddr) throws ServiceException {
-        return mbox.createContact(null,
+        return new MailboxContact(mbox).createContact(null,
                 new ParsedContact(Collections.singletonMap(ContactConstants.A_email, emailAddr)), folderId, null);
     }
 
@@ -444,7 +447,7 @@ public class TestUtil {
         } else {
             String parentPath = path.substring(0, idxLastSlash);
             name = path.substring(idxLastSlash + 1);
-            ZFolder parent = mbox.getFolderByPath(parentPath);
+            ZFolder parent = new ZMailboxFolders(mbox).getFolderByPath(parentPath);
             if (parent == null) {
                 String msg = String.format("Creating folder %s: parent %s does not exist", name, parentPath);
                 throw ServiceException.FAILURE(msg, null);
@@ -452,11 +455,11 @@ public class TestUtil {
             parentId = parent.getId();
         }
 
-        return mbox.createFolder(parentId, name, view, null, null, null);
+        return new ZMailboxFolders(mbox).createFolder(parentId, name, view, null, null, null);
     }
 
     public static ZFolder createFolder(ZMailbox mbox, String parentId, String folderName) throws ServiceException {
-        return mbox.createFolder(parentId, folderName, ZFolder.View.message, null, null, null);
+        return new ZMailboxFolders(mbox).createFolder(parentId, folderName, ZFolder.View.message, null, null, null);
     }
 
     /**

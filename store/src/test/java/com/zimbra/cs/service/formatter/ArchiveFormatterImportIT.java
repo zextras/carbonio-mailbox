@@ -14,6 +14,9 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.service.AuthProvider;
@@ -149,13 +152,13 @@ class ArchiveFormatterImportIT extends MailboxTestSuite {
   }
 
   private void createFolder(String path) throws Exception {
-    mailbox.createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+    new MailboxFolders(mailbox).createFolder(null, path, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
   }
 
   private void addMessages(String folderPath, int count) throws Exception {
-    final int folderId = mailbox.getFolderByPath(null, folderPath).getId();
+    final int folderId = new MailboxFolders(mailbox).getFolderByPath(null, folderPath).getId();
     for (int i = 0; i < count; i++) {
-      mailbox.addMessage(
+      new MailboxMail(mailbox).addMessage(
           null,
           MailboxTestUtil.generateMessage(folderPath + " message " + i),
           new DeliveryOptions().setFolderId(folderId),
@@ -164,21 +167,21 @@ class ArchiveFormatterImportIT extends MailboxTestSuite {
   }
 
   private void emptyFolder(String path) throws Exception {
-    mailbox.emptyFolder(null, mailbox.getFolderByPath(null, path).getId(), true);
+    new MailboxFolders(mailbox).emptyFolder(null, new MailboxFolders(mailbox).getFolderByPath(null, path).getId(), true);
   }
 
   private Map<String, Integer> messagesPerFolder() throws Exception {
     final Map<String, Integer> result = new TreeMap<>();
-    for (Folder folder : mailbox.getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy()) {
+    for (Folder folder : new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT).getSubfolderHierarchy()) {
       result.put(
           folder.getPath(),
-          mailbox.listItemIds(null, MailItem.Type.MESSAGE, folder.getId()).size());
+          new MailboxItems(mailbox).listItemIds(null, MailItem.Type.MESSAGE, folder.getId()).size());
     }
     return result;
   }
 
   private byte[] export(String folderPath, String format, boolean meta) throws Exception {
-    final int folderId = mailbox.getFolderByPath(null, folderPath).getId();
+    final int folderId = new MailboxFolders(mailbox).getFolderByPath(null, folderPath).getId();
     final HttpGet get = new HttpGet("/");
     get.setUri(
         uri(

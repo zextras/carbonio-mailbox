@@ -31,7 +31,7 @@ public final class SearchFolderTest extends MailboxTestSuite {
 	void defaultFolderFlags() throws Exception {
 		account.setDefaultFolderFlags("*");
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-		SearchFolder folder = mbox.createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
+		SearchFolder folder = new MailboxFolders(mbox).createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
 				"test1", "test", "message", "none", 0, (byte) 0);
 		assertTrue(folder.isFlagSet(Flag.BITMASK_SUBSCRIBED));
 	}
@@ -39,7 +39,7 @@ public final class SearchFolderTest extends MailboxTestSuite {
 	@Test
 	void flagGuard() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(account.getId());
-		SearchFolder folder = mbox.createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
+		SearchFolder folder = new MailboxFolders(mbox).createSearchFolder(null, Mailbox.ID_FOLDER_USER_ROOT,
 				"test2", "test", "message", "none", Flag.BITMASK_UNCACHED, (byte) 0);
 		assertFalse(folder.isFlagSet(Flag.BITMASK_UNCACHED));
 	}

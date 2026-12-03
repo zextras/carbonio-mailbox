@@ -15,6 +15,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailServiceException;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
@@ -56,9 +58,9 @@ public class GetItem extends MailDocumentHandler {
             // get item by name within containing folder id (from root by default)
             int folderId = folderStr == null ? Mailbox.ID_FOLDER_USER_ROOT : new ItemId(folderStr, zsc).getId();
             try {
-                item = mbox.getItemByPath(octxt, path, folderId);
+                item = new MailboxItems(mbox).getItemByPath(octxt, path, folderId);
             } catch (MailServiceException.NoSuchItemException nsie) {
-                Pair<Folder, String> match = mbox.getFolderByPathLongestMatch(octxt, folderId, path);
+                Pair<Folder, String> match = new MailboxFolders(mbox).getFolderByPathLongestMatch(octxt, folderId, path);
                 if (match.getFirst() instanceof Mountpoint) {
                     Mountpoint mpt = (Mountpoint) match.getFirst();
                     target.addAttribute(MailConstants.A_FOLDER, mpt.getRemoteId()).addAttribute(MailConstants.A_PATH, match.getSecond());

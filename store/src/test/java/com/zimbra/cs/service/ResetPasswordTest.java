@@ -19,6 +19,7 @@ import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Mailbox.MailboxData;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.cs.service.account.ResetPassword;
@@ -86,7 +87,7 @@ public class ResetPasswordTest extends MailboxTestSuite {
 									if (acct != null) {
 										Mailbox target = MailboxManager.getInstance()
 												.getMailboxByAccount(acct);
-										target.addMessage(null, new ParsedMessage(mm, false), dopt,
+										new MailboxMail(target).addMessage(null, new ParsedMessage(mm, false), dopt,
 												null);
 										successes.add(addr);
 									}

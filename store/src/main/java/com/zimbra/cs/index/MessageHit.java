@@ -16,6 +16,7 @@ import com.google.common.base.MoreObjects;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Tag;
@@ -112,7 +113,7 @@ public final class MessageHit extends ZimbraHit {
                     getMailbox().getId());
             int messageId = getItemId();
             try {
-                message = mbox.getMessageById(null, messageId);
+                message = new MailboxMail(mbox).getMessageById(null, messageId);
             } catch (ServiceException e) {
                 LOG.error("Failed to get message mbox=%d,id=%d", mbox.getId(), messageId, e);
                 throw e;

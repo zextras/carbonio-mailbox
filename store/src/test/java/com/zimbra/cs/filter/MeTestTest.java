@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.filter.jsieve.MeTest;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -50,7 +51,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				new ParsedMessage(getTo(), false), 0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -70,7 +71,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -88,7 +89,7 @@ public final class MeTestTest extends MailboxTestSuite {
 						false), 0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -105,14 +106,14 @@ public final class MeTestTest extends MailboxTestSuite {
 				new ParsedMessage(getTo(), false), 0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 
 		ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
 				new ParsedMessage(("Cc: " + mail).getBytes(), false), 0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -129,7 +130,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 
 		ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
@@ -137,7 +138,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 
@@ -155,7 +156,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 
 		ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
@@ -164,7 +165,7 @@ public final class MeTestTest extends MailboxTestSuite {
 				0, account.getName(),
 				new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("Priority", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 

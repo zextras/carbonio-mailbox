@@ -16,6 +16,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.SearchFolder;
 import com.zimbra.cs.mailbox.Tag;
@@ -112,7 +114,7 @@ public class DBQueryOperation extends QueryOperation {
    * @throws ServiceException
    */
   static List<Folder> getTrashFolders(Mailbox mbox) throws ServiceException {
-    return mbox.getFolderById(null, Mailbox.ID_FOLDER_TRASH).getSubfolderHierarchy();
+    return new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_TRASH).getSubfolderHierarchy();
   }
 
   Set<Folder> getTargetFolders() {
@@ -145,7 +147,7 @@ public class DBQueryOperation extends QueryOperation {
 
         DbSearchConstraints.Leaf leaf = (DbSearchConstraints.Leaf) constraints;
 
-        for (Folder f : mbox.getFolderById(null, Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
+        for (Folder f : new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
           if (!(f instanceof Mountpoint) && !(f instanceof SearchFolder)) {
             // add local folder ref
             leaf.folders.add(f);
@@ -161,7 +163,7 @@ public class DBQueryOperation extends QueryOperation {
         UnionQueryOperation toRet = new UnionQueryOperation();
         includeIsRemoteFolders = false; // expanded
 
-        for (Folder f : mbox.getFolderById(null, Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
+        for (Folder f : new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_ROOT).getSubfolderHierarchy()) {
           if (f instanceof Mountpoint) {
             Mountpoint mpt = (Mountpoint) f;
             if (!mpt.isLocal()) {
@@ -193,7 +195,7 @@ public class DBQueryOperation extends QueryOperation {
     if (!hasSpamTrashSetting()) {
       ArrayList<Folder> exclude = new ArrayList<>();
       if (!includeSpam) {
-        Folder spam = mbox.getFolderById(null, Mailbox.ID_FOLDER_SPAM);
+        Folder spam = new MailboxFolders(mbox).getFolderById(null, Mailbox.ID_FOLDER_SPAM);
         exclude.add(spam);
       }
 
@@ -1070,7 +1072,7 @@ public class DBQueryOperation extends QueryOperation {
           DbSearchConstraints.Leaf leaf = (DbSearchConstraints.Leaf) child;
           for (Tag tag : leaf.tags) {
             try {
-              mbox.getTagByName(null, tag.getName());
+              new MailboxTags(mbox).getTagByName(null, tag.getName());
             } catch (MailServiceException mse) {
               if (MailServiceException.NO_SUCH_TAG.equals(mse.getCode())) {
                 return true;

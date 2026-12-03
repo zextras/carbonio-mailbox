@@ -32,6 +32,9 @@ import com.zimbra.cs.ldap.LdapDateUtil;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
@@ -73,7 +76,7 @@ public class GalImport extends MailItemImport {
     }
 
     public void importGal(int fid, boolean fullSync, boolean force) throws ServiceException {
-        mbox.beginTrackingSync();
+        new MailboxSync(mbox).beginTrackingSync();
         DataSource ds = getDataSource();
         DataSourceItem folderMapping = DbDataSource.getMapping(ds, fid);
         if (folderMapping.md == null) {
@@ -113,7 +116,7 @@ public class GalImport extends MailItemImport {
             deletedIds[i++] = dsItem.itemId;
         }
         try {
-            mbox.delete(octxt, deletedIds, MailItem.Type.CONTACT, null);
+            new MailboxItems(mbox).delete(octxt, deletedIds, MailItem.Type.CONTACT, null);
         } catch (ServiceException e) {
             ZimbraLog.gal.warn("Ignoring error deleting gal contacts", e);
         }
@@ -207,10 +210,10 @@ public class GalImport extends MailItemImport {
                 ZimbraLog.gal.debug("creating new contact "+id);
                 dsItem.remoteId = id;
                 ParsedContact pc = new ParsedContact(attrs);
-                dsItem.itemId = mbox.createContact(octxt, pc, fid, null).getId();
+                dsItem.itemId = new MailboxContact(mbox).createContact(octxt, pc, fid, null).getId();
                 DbDataSource.addMapping(getDataSource(), dsItem);
             } else {
-                Contact mboxContact = mbox.getContactById(octxt, dsItem.itemId);
+                Contact mboxContact = new MailboxContact(mbox).getContactById(octxt, dsItem.itemId);
 
                 // check for update conditions
                 String syncDate = mboxContact.get(MODIFY_TIMESTAMP);
@@ -226,7 +229,7 @@ public class GalImport extends MailItemImport {
 
                 ZimbraLog.gal.debug("modifying contact "+id);
                 ParsedContact pc = new ParsedContact(attrs);
-                mbox.modifyContact(octxt, dsItem.itemId, pc);
+                new MailboxContact(mbox).modifyContact(octxt, dsItem.itemId, pc);
             }
         }
 

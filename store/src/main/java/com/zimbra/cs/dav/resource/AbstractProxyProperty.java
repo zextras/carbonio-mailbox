@@ -7,6 +7,7 @@ package com.zimbra.cs.dav.resource;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.Pair;
@@ -16,6 +17,7 @@ import com.zimbra.cs.dav.DavContext;
 import com.zimbra.cs.dav.property.ResourceProperty;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.service.AuthProvider;
@@ -34,7 +36,7 @@ public abstract class AbstractProxyProperty extends ResourceProperty {
     ArrayList<Pair<Mountpoint, ZFolder>> mps = new ArrayList<>();
     try {
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account);
-      for (MailItem item : mbox.getItemList(ctxt.getOperationContext(), MailItem.Type.MOUNTPOINT)) {
+      for (MailItem item : new MailboxItems(mbox).getItemList(ctxt.getOperationContext(), MailItem.Type.MOUNTPOINT)) {
         Mountpoint mp = (Mountpoint) item;
         // skip non-calendar mountpoints
         if (mp.getDefaultView() != MailItem.Type.APPOINTMENT) {
@@ -47,7 +49,7 @@ public abstract class AbstractProxyProperty extends ResourceProperty {
           continue;
         }
         try {
-          ZFolder folder = zmbx.getFolderById(mp.getTarget().toString(account));
+          ZFolder folder = new ZMailboxFolders(zmbx).getFolderById(mp.getTarget().toString(account));
           // skip dangling mountpoints
           if (folder == null) {
             continue;

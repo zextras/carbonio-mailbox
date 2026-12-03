@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.zimbra.cs.account.AuthToken;
 import com.zimbra.cs.mailbox.Appointment;
+import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
@@ -74,7 +75,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(mimePart);
 
@@ -97,7 +98,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId)))
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE)))
           .thenThrow(new RuntimeException());
 
       Try<MimePart> result = mailboxAttachmentService.getAttachment(accountId, authToken, messageId, part);
@@ -120,7 +121,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(null);
 
@@ -143,7 +144,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
 
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(messageId))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(messageId), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(null);
 
       Try<MimePart> result = mailboxAttachmentService.getAttachment(accountId, authToken, messageId, part);
@@ -166,7 +167,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(mimePart);
 
@@ -188,7 +189,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(null);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(null);
 
       Try<MimePart> result = mailboxAttachmentService.getAttachmentByItemId(accountId, authToken, itemId, part);
 
@@ -210,7 +211,7 @@ class MailboxAttachmentServiceTest {
       mockedStatic.when(MailboxManager::getInstance).thenReturn(mailboxManager);
       when(itemId.getId()).thenReturn(1);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getMessageById(any(OperationContext.class), eq(1))).thenReturn(message);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.MESSAGE))).thenReturn(message);
       when(message.getMimeMessage()).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(null);
 
@@ -236,7 +237,7 @@ class MailboxAttachmentServiceTest {
       when(itemId.getId()).thenReturn(1);
       when(itemId.hasSubpart()).thenReturn(true);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getAppointmentById(any(OperationContext.class), eq(1))).thenReturn(appointment);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.APPOINTMENT))).thenReturn(appointment);
       when(appointment.getMimeMessage()).thenReturn(mimeMessage);
       when(appointment.getSubpartMessage(itemId.getSubpartId())).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(mimePart);
@@ -262,7 +263,7 @@ class MailboxAttachmentServiceTest {
       when(itemId.getId()).thenReturn(1);
       when(itemId.hasSubpart()).thenReturn(true);
       when(operationContextFactory.createOperationContext(authToken)).thenReturn(context);
-      when(mailbox.getAppointmentById(any(OperationContext.class), eq(1))).thenReturn(appointment);
+      when(mailbox.getItemById(any(OperationContext.class), eq(1), eq(MailItem.Type.APPOINTMENT))).thenReturn(appointment);
       when(appointment.getMimeMessage()).thenReturn(mimeMessage);
       when(appointment.getSubpartMessage(itemId.getSubpartId())).thenReturn(mimeMessage);
       mockedMime.when(() -> Mime.getMimePart(mimeMessage, part)).thenReturn(null);

@@ -32,6 +32,7 @@ import com.zimbra.cs.mailbox.ContactMemberOfMap;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.cache.CacheToXML;
@@ -398,7 +399,7 @@ public class Search extends MailDocumentHandler {
     for (int folderId : folderIds) {
       try {
         CalendarDataResult result =
-            targetMbox.getCalendarSummaryForRange(octxt, folderId, rangeStart, rangeEnd);
+            new MailboxCalendar(targetMbox).getCalendarSummaryForRange(octxt, folderId, rangeStart, rangeEnd);
         if (result != null) {
           addCalendarDataToResponse(parent, zsc, ifmt, result.data, result.allowPrivateAccess);
         }

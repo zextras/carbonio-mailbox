@@ -228,6 +228,14 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     return defaultView;
   }
 
+  public boolean isCalendar() {
+    return getDefaultView() == Type.APPOINTMENT;
+  }
+
+  public boolean isCalendarGroup() {
+    return getDefaultView() == Type.CALENDAR_GROUP;
+  }
+
   /**
    * Returns the folder's set of special attributes.
    *
@@ -432,7 +440,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
       int parentId = folder.getFolderId();
       if (parentId == getId()) return true;
       if (parentId == Mailbox.ID_FOLDER_ROOT) return false;
-      folder = folder.getMailbox().getFolderById(null, parentId);
+      folder = new MailboxFolders(folder.getMailbox()).getFolderById(null, parentId);
     }
   }
 
@@ -848,7 +856,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
       return false;
     } else if ((type == Type.CONVERSATION) != (mId == Mailbox.ID_FOLDER_CONVERSATIONS)) {
       return false;
-    } else if (type == Type.FOLDER && !mMailbox.isChildFolderPermitted(mId)) {
+    } else if (type == Type.FOLDER && !isChildFolderPermitted(mId)) {
       return false;
     }
     return true;
@@ -1142,14 +1150,14 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
           conversations.add(data.parentId);
         }
       }
-      mMailbox.getConversationsById(conversations);
+      new MailboxMail(mMailbox).getConversationsById(conversations);
     }
 
     // mark all messages in this folder as read in memory; this implicitly
     //   decrements the unread count for its conversation, folder and tags
     List<Integer> targets = new ArrayList<>();
     for (UnderlyingData data : unreaddata) {
-      Message msg = mMailbox.getMessage(data);
+      Message msg = new MailboxMail(mMailbox).getMessage(data);
       if (msg.checkChangeID() || !msg.canAccess(ACL.RIGHT_WRITE)) {
         msg.updateUnread(-1, msg.isTagged(Flag.FlagInfo.DELETED) ? -1 : 0);
         msg.metadataChanged();
@@ -1810,5 +1818,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   @Override
   public MailboxStore getMailboxStore() {
     return getMailbox();
+  }
+
+  private static boolean isChildFolderPermitted(int folderId) {
+    return (folderId != Mailbox.ID_FOLDER_SPAM);
   }
 }

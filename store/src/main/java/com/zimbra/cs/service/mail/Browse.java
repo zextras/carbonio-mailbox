@@ -16,6 +16,7 @@ import com.zimbra.cs.index.BrowseTerm;
 import com.zimbra.cs.index.DomainBrowseTerm;
 import com.zimbra.cs.mailbox.Mailbox.BrowseBy;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.soap.ZimbraSoapContext;
 
 /**
@@ -36,7 +37,7 @@ public class Browse extends MailDocumentHandler  {
 
         List<BrowseTerm> terms;
         try {
-            terms = mbox.browse(getOperationContext(zsc, context), parsedBrowseBy, regex, max);
+            terms = new MailboxItems(mbox).browse(getOperationContext(zsc, context), parsedBrowseBy, regex, max);
         } catch (IOException e) {
             throw ServiceException.FAILURE("Failed to browse terms", e);
         }

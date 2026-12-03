@@ -21,6 +21,7 @@ import com.zimbra.cs.account.accesscontrol.Rights.Admin;
 import com.zimbra.cs.account.soap.SoapProvisioning;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxRetention;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.admin.message.PurgeMessagesResponse;
 import com.zimbra.soap.admin.type.MailboxWithMailboxId;
@@ -65,7 +66,7 @@ public class PurgeMessages extends AdminDocumentHandler {
         Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(account, false);
         if (mbox == null)
           continue;
-        mbox.purgeMessages(null);
+        new MailboxRetention(mbox).purgeMessages(null);
         mboxResp =
             new MailboxWithMailboxId(mbox.getId(), account.getId(), mbox.getSize());
       } else { // remote

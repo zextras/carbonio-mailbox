@@ -14,6 +14,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.SearchFolder;
 import com.zimbra.cs.service.util.ItemId;
@@ -41,8 +42,8 @@ public class ModifySearchFolder extends MailDocumentHandler  {
         String types = t.getAttribute(MailConstants.A_SEARCH_TYPES, null);
         String sort = t.getAttribute(MailConstants.A_SORTBY, null);
         
-        mbox.modifySearchFolder(octxt, iid.getId(), query, types, sort);
-        SearchFolder search = mbox.getSearchFolderById(octxt, iid.getId());
+        new MailboxFolders(mbox).modifySearchFolder(octxt, iid.getId(), query, types, sort);
+        SearchFolder search = new MailboxFolders(mbox).getSearchFolderById(octxt, iid.getId());
         
         Element response = zsc.createElement(MailConstants.MODIFY_SEARCH_FOLDER_RESPONSE);
     	ToXML.encodeSearchFolder(response, ifmt, search);

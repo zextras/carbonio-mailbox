@@ -10,6 +10,7 @@ import java.util.Map;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxImap;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.soap.ZimbraSoapContext;
 import com.zimbra.soap.mail.message.GetModifiedItemsIDsRequest;
@@ -24,7 +25,7 @@ public class GetModifiedItemsIDs extends MailDocumentHandler {
         OperationContext octxt = getOperationContext(zsc, context);
         GetModifiedItemsIDsRequest req = zsc.elementToJaxb(request);
         
-        List<Integer> itemIds = mbox.getIdsOfModifiedItemsInFolder(octxt, req.getModSeq(), req.getFolderId());
+        List<Integer> itemIds = new MailboxImap(mbox).getIdsOfModifiedItemsInFolder(octxt, req.getModSeq(), req.getFolderId());
         GetModifiedItemsIDsResponse resp = new GetModifiedItemsIDsResponse();
         resp.setIds(itemIds);
         return zsc.jaxbToElement(resp);

@@ -17,6 +17,7 @@ import java.util.Map;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mime.ParsedContact;
@@ -133,7 +134,7 @@ public class ModifyContact extends RedoableOp {
         try {
             in = getAdditionalDataStream();
             ParsedContact pc = new ParsedContact(mFields, in);
-            mailbox.modifyContact(getOperationContext(), mId, pc);
+            new MailboxContact(mailbox).modifyContact(getOperationContext(), mId, pc);
         } catch (IOException e) {
             throw ServiceException.FAILURE("Redo error", e);
         } finally {

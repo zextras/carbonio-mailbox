@@ -10,6 +10,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailItem;
+import com.zimbra.cs.mailbox.MailboxContact;
 
 /**
  * @since Nov 8, 2004
@@ -32,7 +33,7 @@ public final class ContactHit extends ZimbraHit {
 
     public Contact getContact() throws ServiceException {
         if (contact == null) {
-            contact = getMailbox().getContactById(null, getItemId());
+            contact = new MailboxContact(getMailbox()).getContactById(null, getItemId());
         }
         return contact;
     }

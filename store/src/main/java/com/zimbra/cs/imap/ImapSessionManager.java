@@ -23,6 +23,7 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.googlecode.concurrentlinkedhashmap.ConcurrentLinkedHashMap;
 import com.zimbra.client.ZMailbox;
 import com.zimbra.client.ZMailbox.LastChange;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZSharedFolder;
 import com.zimbra.common.localconfig.DebugConfig;
 import com.zimbra.common.localconfig.LC;
@@ -276,7 +277,7 @@ final class ImapSessionManager {
         try {
             // need mInitialRecent to be set *before* loading the folder so we can determine what's \Recent
             if (!(folder instanceof ZSharedFolder)) {
-                folder = mbox.getFolderById(octxt, folderIdAsString);
+                folder = imapStore.getFolderStore().getFolderById(octxt, folderIdAsString);
                 if(folder == null) {
                     throw MailServiceException.NO_SUCH_FOLDER(path.asImapPath());
                 }
@@ -320,7 +321,7 @@ final class ImapSessionManager {
 
             // don't rely on the <code>Folder</code> object being updated in place
             if (!(folder instanceof ZSharedFolder)) {
-                folder = mbox.getFolderById(octxt, folderIdAsString);
+                folder = imapStore.getFolderStore().getFolderById(octxt, folderIdAsString);
             }
             // can't set these until *after* loading the folder because UID renumbering affects them
             InitialFolderValues initial = new InitialFolderValues(folder);
@@ -419,14 +420,14 @@ final class ImapSessionManager {
         }
 
         MailboxStore mbox = search.getMailboxStore();
-        ZimbraSearchParams params = mbox.createSearchParams(search.getQuery());
+        ZimbraSearchParams params = ImapMailboxStore.get(mbox).getImapStore().createSearchParams(search.getQuery());
         params.setIncludeTagDeleted(true);
         params.setMailItemTypes(types);
         params.setZimbraSortBy(ZimbraSortBy.dateAsc);
         params.setLimit(1000);
         params.setZimbraFetchMode(ZimbraFetchMode.IMAP);
         try {
-          try (ZimbraQueryHitResults zqr = mbox.searchImap(octxt, params)) {
+          try (ZimbraQueryHitResults zqr = ImapMailboxStore.get(mbox).getImapStore().searchImap(octxt, params)) {
             for (ZimbraQueryHit hit = zqr.getNext(); hit != null; hit = zqr.getNext()) {
               i4list.add(new ImapMessage(hit));
             }
@@ -607,7 +608,7 @@ final class ImapSessionManager {
             unnumbered.add(i4msg);  renumber.add(i4msg.msgId);
         }
         if (!renumber.isEmpty()) {
-            List<Integer> newIds = mbox.resetImapUid(octxt, renumber);
+            List<Integer> newIds = ImapMailboxStore.get(mbox).getImapStore().resetImapUid(octxt, renumber);
             for (int i = 0; i < newIds.size(); i++) {
                 unnumbered.get(i).imapUid = newIds.get(i);
             }
@@ -721,12 +722,12 @@ final class ImapSessionManager {
             }
         }
         if (session instanceof ImapSession) {
-            fstore = mbox.getFolderById(null, session.getFolderItemIdentifier().toString());
+            fstore = ImapMailboxStore.get(mbox).getFolderStore().getFolderById(null, session.getFolderItemIdentifier().toString());
         } else {
             if (session.getAuthenticatedAccountId() == session.getTargetAccountId()) {
-                fstore = mbox.getFolderById(null, session.getFolderItemIdentifier().toString());
+                fstore = ImapMailboxStore.get(mbox).getFolderStore().getFolderById(null, session.getFolderItemIdentifier().toString());
             } else {
-                fstore = ((ZMailbox)mbox).getSharedFolderById(session.getFolderItemIdentifier().toString());
+                fstore = new ZMailboxFolders(((ZMailbox)mbox)).getSharedFolderById(session.getFolderItemIdentifier().toString());
             }
         }
         String cachekey = cacheKey(fstore, active);

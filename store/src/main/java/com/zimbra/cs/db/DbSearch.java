@@ -21,6 +21,7 @@ import com.zimbra.cs.mailbox.Flag.FlagInfo;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.Tag;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -624,7 +625,7 @@ public final class DbSearch {
             // let's make an estimate of # of unread items for this mailbox.
             // It doesn't matter which folder(s) the user is trying to search because
             // the performance solely depends on the # of unread items
-            count = countUnread(mailbox.getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT));
+            count = countUnread(new MailboxFolders(mailbox).getFolderById(null, Mailbox.ID_FOLDER_USER_ROOT));
           } else if (tag.getId() > 0) {
             count = tag.getSize(); // user tag
           }

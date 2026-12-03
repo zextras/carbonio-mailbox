@@ -19,6 +19,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.cs.service.util.ItemIdFormatter;
@@ -64,14 +66,14 @@ public class CreateFolder extends MailDocumentHandler {
             fopt.setColor(rgb != null ? new Color(rgb) : new Color(color)).setUrl(url);
             fopt.setDefaultView(MailItem.Type.of(view)).setFlags(Flag.toBitmask(flags));
             if (iidParent != null) {
-                folder = mbox.createFolder(octxt, name, iidParent.getId(), fopt);
+                folder = new MailboxFolders(mbox).createFolder(octxt, name, iidParent.getId(), fopt);
             } else {
-                folder = mbox.createFolder(octxt, name, fopt);
+                folder = new MailboxFolders(mbox).createFolder(octxt, name, fopt);
             }
 
             if (!folder.getUrl().equals("") && syncToUrl) {
                 try {
-                    mbox.synchronizeFolder(octxt, folder.getId());
+                    new MailboxFolders(mbox).synchronizeFolder(octxt, folder.getId());
                 } catch (ServiceException e) {
                     // if the synchronization fails, roll back the folder create
                     rollbackFolder(folder);
@@ -85,9 +87,9 @@ public class CreateFolder extends MailDocumentHandler {
         } catch (ServiceException se) {
             if (se.getCode() == MailServiceException.ALREADY_EXISTS && fetchIfExists) {
                 if (iidParent != null) {
-                    folder = mbox.getFolderByName(octxt, iidParent.getId(), name);
+                    folder = new MailboxFolders(mbox).getFolderByName(octxt, iidParent.getId(), name);
                 } else {
-                    folder = mbox.getFolderByPath(octxt, name);
+                    folder = new MailboxFolders(mbox).getFolderByPath(octxt, name);
                 }
                 alreadyExisted = true;
             } else {
@@ -98,11 +100,11 @@ public class CreateFolder extends MailDocumentHandler {
         // set the folder ACL as a separate operation, when appropriate
         if (acl != null && !alreadyExisted) {
             try {
-                mbox.setPermissions(octxt, folder.getId(), acl);
+                new MailboxFolders(mbox).setPermissions(octxt, folder.getId(), acl);
             } catch (ServiceException e) {
                 try {
                     // roll back folder creation
-                    mbox.delete(null, folder.getId(), MailItem.Type.FOLDER);
+                    new MailboxItems(mbox).delete(null, folder.getId(), MailItem.Type.FOLDER);
                 } catch (ServiceException nse) {
                     ZimbraLog.soap.warn("error ignored while rolling back folder create", nse);
                 }
@@ -118,7 +120,7 @@ public class CreateFolder extends MailDocumentHandler {
 
     private void rollbackFolder(Folder folder) {
         try {
-            folder.getMailbox().delete(null, folder.getId(), MailItem.Type.FOLDER);
+            new MailboxItems(folder.getMailbox()).delete(null, folder.getId(), MailItem.Type.FOLDER);
         } catch (ServiceException nse) {
             ZimbraLog.mailbox.warn("error ignored while rolling back folder create", nse);
         }

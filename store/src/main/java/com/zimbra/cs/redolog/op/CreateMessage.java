@@ -29,6 +29,7 @@ import com.zimbra.cs.mailbox.DeliveryOptions;
 import com.zimbra.cs.mailbox.MailItem.CustomMetadata;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -492,7 +493,7 @@ implements CreateCalendarItemPlayer, CreateCalendarItemRecorder {
                     .setSize(mMsgSize)
                     .setDigest(mDigest);
                 pm = new ParsedMessage(opt);
-                mbox.addMessage(octxt, pm, getDeliveryOptions(), dctxt);
+                new MailboxMail(mbox).addMessage(octxt, pm, getDeliveryOptions(), dctxt);
             } catch (MailServiceException e) {
                 if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                     mLog.info("Message " + mMsgId + " is already in mailbox " + mboxId);
@@ -512,7 +513,7 @@ implements CreateCalendarItemPlayer, CreateCalendarItemRecorder {
                 if (mData.getLength() != mMsgSize) {
                     in = new GZIPInputStream(in);
                 }
-                mbox.addMessage(octxt, in, mMsgSize, mReceivedDate, getDeliveryOptions(), dctxt);
+                new MailboxMail(mbox).addMessage(octxt, in, mMsgSize, mReceivedDate, getDeliveryOptions(), dctxt);
             } catch (MailServiceException e) {
                 if (e.getCode() == MailServiceException.ALREADY_EXISTS) {
                     mLog.info("Message " + mMsgId + " is already in mailbox " + mboxId);

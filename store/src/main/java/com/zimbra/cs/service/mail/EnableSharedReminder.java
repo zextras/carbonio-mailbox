@@ -11,6 +11,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.soap.ZimbraSoapContext;
@@ -44,7 +45,7 @@ public class EnableSharedReminder extends MailDocumentHandler {
         Element t = request.getElement(MailConstants.E_MOUNT);
         ItemId iidMountpoint = new ItemId(t.getAttribute(MailConstants.A_ID), zsc);
         boolean showReminders = t.getAttributeBool(MailConstants.A_REMINDER, false);
-        mbox.enableSharedReminder(octxt, iidMountpoint.getId(), showReminders);
+        new MailboxCalendar(mbox).enableSharedReminder(octxt, iidMountpoint.getId(), showReminders);
         return zsc.createElement(MailConstants.ENABLE_SHARED_REMINDER_RESPONSE);
     }
 }

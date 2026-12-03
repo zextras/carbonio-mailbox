@@ -20,6 +20,9 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.Invite;
@@ -131,15 +134,15 @@ public class GetMsg extends MailDocumentHandler {
 
     public static Appointment getCalendarItem(OperationContext octxt, Mailbox mbox, ItemId iid) throws ServiceException {
         assert(iid.hasSubpart());
-        return mbox.getCalendarItemById(octxt, iid.getId());
+        return new MailboxCalendar(mbox).getCalendarItemById(octxt, iid.getId());
     }
 
     public static Message getMsg(OperationContext octxt, Mailbox mbox, ItemId iid, boolean read) throws ServiceException {
         assert(!iid.hasSubpart());
-        Message msg = mbox.getMessageById(octxt, iid.getId());
+        Message msg = new MailboxMail(mbox).getMessageById(octxt, iid.getId());
         if (read && msg.isUnread() && !RedoLogProvider.getInstance().isSlave()) {
             try {
-                mbox.alterTag(octxt, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);
+                new MailboxTags(mbox).alterTag(octxt, msg.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);
             } catch (ServiceException e) {
                 if (e.getCode().equals(ServiceException.PERM_DENIED)) {
                     ZimbraLog.mailbox.info("no permissions to mark message as read (ignored): %d", msg.getId());
@@ -162,7 +165,7 @@ public class GetMsg extends MailDocumentHandler {
         for (MailItem item : mbox.getItemById(octxt, msgIdArray, MailItem.Type.MESSAGE)) {
             toRet.add((Message) item);
             if (read && item.isUnread() && !RedoLogProvider.getInstance().isSlave()) {
-                mbox.alterTag(octxt, item.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);
+                new MailboxTags(mbox).alterTag(octxt, item.getId(), MailItem.Type.MESSAGE, Flag.FlagInfo.UNREAD, false, null);
             }
         }
         return toRet;

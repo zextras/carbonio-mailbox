@@ -18,6 +18,7 @@ import com.zimbra.common.calendar.ICalTimeZone;
 import com.zimbra.common.calendar.TimeZoneMap;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.mailbox.Metadata;
@@ -44,8 +45,8 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
     private int mFlags;
     private String[] mTags;
     private long mTagBitmask;
-    private Mailbox.SetCalendarItemData mDefaultInvite;
-    private Mailbox.SetCalendarItemData[] mExceptions;
+    private MailboxCalendar.SetCalendarItemData mDefaultInvite;
+    private MailboxCalendar.SetCalendarItemData[] mExceptions;
     private List<ReplyInfo> mReplies;
     private long mNextAlarm;
 
@@ -53,7 +54,7 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
         super(MailboxOperation.SetCalendarItem);
     }
 
-    private void serializeSetCalendarItemData(RedoLogOutput out, Mailbox.SetCalendarItemData data)
+    private void serializeSetCalendarItemData(RedoLogOutput out, MailboxCalendar.SetCalendarItemData data)
     throws IOException {
         out.writeBoolean(true);  // keep this for backward compatibility with when SetCalendarItemData
                                  // used to have mForce field
@@ -75,9 +76,9 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
         }
     }
 
-    private Mailbox.SetCalendarItemData deserializeSetCalendarItemData(RedoLogInput in, boolean attachmentIndexingEnabled)
+    private MailboxCalendar.SetCalendarItemData deserializeSetCalendarItemData(RedoLogInput in, boolean attachmentIndexingEnabled)
     throws IOException, MessagingException {
-        Mailbox.SetCalendarItemData toRet = new Mailbox.SetCalendarItemData();
+        MailboxCalendar.SetCalendarItemData toRet = new MailboxCalendar.SetCalendarItemData();
 
         int mboxId = getMailboxId();
         try {
@@ -147,7 +148,7 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
             out.writeInt(0);
         } else {
             out.writeInt(mExceptions.length);
-          for (Mailbox.SetCalendarItemData mException : mExceptions) {
+          for (MailboxCalendar.SetCalendarItemData mException : mExceptions) {
             serializeSetCalendarItemData(out, mException);
           }
         }
@@ -207,7 +208,7 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
             }
             int numExceptions = in.readInt();
             if (numExceptions > 0) {
-                mExceptions = new Mailbox.SetCalendarItemData[numExceptions];
+                mExceptions = new MailboxCalendar.SetCalendarItemData[numExceptions];
                 for (int i = 0; i < numExceptions; i++){
                     mExceptions[i] = deserializeSetCalendarItemData(in, mAttachmentIndexingEnabled);
                     if (tzmapInv == null) {
@@ -266,8 +267,8 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
         mTags = tags;
     }
 
-    public void setData(Mailbox.SetCalendarItemData defaultInvite,
-                        Mailbox.SetCalendarItemData[] exceptions,
+    public void setData(MailboxCalendar.SetCalendarItemData defaultInvite,
+                        MailboxCalendar.SetCalendarItemData[] exceptions,
                         List<ReplyInfo> replies, long nextAlarm) {
         mDefaultInvite = defaultInvite;
         mExceptions = exceptions;
@@ -275,7 +276,7 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
         mNextAlarm = nextAlarm;
     }
 
-    public Mailbox.SetCalendarItemData getDefaultData() {
+    public MailboxCalendar.SetCalendarItemData getDefaultData() {
         return mDefaultInvite;
     }
 
@@ -286,7 +287,7 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
         return mExceptions.length;
     }
 
-    public Mailbox.SetCalendarItemData getExceptionData(int exceptionNum) {
+    public MailboxCalendar.SetCalendarItemData getExceptionData(int exceptionNum) {
         return mExceptions[exceptionNum];
     }
 
@@ -355,6 +356,6 @@ public class SetCalendarItem extends RedoableOp implements CreateCalendarItemRec
             mTags = TagUtil.tagBitmaskToNames(mbox, octxt, mTagBitmask);
         }
 
-        mbox.setCalendarItem(octxt, mFolderId, mFlags, mTags,mDefaultInvite, mExceptions, mReplies, mNextAlarm);
+        new MailboxCalendar(mbox).setCalendarItem(octxt, mFolderId, mFlags, mTags,mDefaultInvite, mExceptions, mReplies, mNextAlarm);
     }
 }

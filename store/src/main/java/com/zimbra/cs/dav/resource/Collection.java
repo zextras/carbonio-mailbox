@@ -28,6 +28,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 
 /**
  * RFC 2518bis section 5.
@@ -126,8 +128,8 @@ public class Collection extends MailItemResource {
         List<MailItem> ret = new ArrayList<>();
 
         // XXX aggregate into single call
-        ret.addAll(mbox.getItemList(ctxt.getOperationContext(), MailItem.Type.FOLDER, mId));
-        ret.addAll(mbox.getItemList(ctxt.getOperationContext(), MailItem.Type.CONTACT, mId));
+        ret.addAll(new MailboxItems(mbox).getItemList(ctxt.getOperationContext(), MailItem.Type.FOLDER, mId));
+        ret.addAll(new MailboxItems(mbox).getItemList(ctxt.getOperationContext(), MailItem.Type.CONTACT, mId));
         return ret;
     }
 
@@ -139,7 +141,7 @@ public class Collection extends MailItemResource {
         try {
             Mailbox mbox = getMailbox(ctxt);
             Folder.FolderOptions fopt = new Folder.FolderOptions().setDefaultView(view);
-            Folder f = mbox.createFolder(ctxt.getOperationContext(), name, mId, fopt);
+            Folder f = new MailboxFolders(mbox).createFolder(ctxt.getOperationContext(), name, mId, fopt);
             return (Collection)UrlNamespace.getResourceFromMailItem(ctxt, f);
         } catch (ServiceException e) {
             if (e.getCode().equals(MailServiceException.ALREADY_EXISTS))
@@ -188,7 +190,7 @@ public class Collection extends MailItemResource {
             throw new DavException("invalid uri", HttpServletResponse.SC_NOT_FOUND, null);
         try {
             Mailbox mbox = getMailbox(ctxt);
-            mbox.delete(ctxt.getOperationContext(), mId, type);
+            new MailboxItems(mbox).delete(ctxt.getOperationContext(), mId, type);
         } catch (ServiceException e) {
             throw new DavException("cannot get item", HttpServletResponse.SC_NOT_FOUND, e);
         }

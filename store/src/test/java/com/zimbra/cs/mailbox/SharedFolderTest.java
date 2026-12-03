@@ -36,14 +36,14 @@ public class SharedFolderTest extends MailboxTestSuite {
 
 		Folder.FolderOptions fopt = new Folder.FolderOptions();
 		fopt.setDefaultView(MailItem.Type.MESSAGE);
-		Folder f1 = mbox.createFolder(null, "/Inbox/f1", fopt);
+		Folder f1 = new MailboxFolders(mbox).createFolder(null, "/Inbox/f1", fopt);
 
 		String exception;
 
 		// allow granting admin right to internal user
 		try {
 			exception = null;
-			mbox.grantAccess(null, f1.getId(), grantee.getId(), ACL.GRANTEE_USER,
+			new MailboxFolders(mbox).grantAccess(null, f1.getId(), grantee.getId(), ACL.GRANTEE_USER,
 					ACL.stringToRights("rwidxa"), null);
 		} catch (ServiceException e) {
 			exception = e.getCode();
@@ -53,7 +53,7 @@ public class SharedFolderTest extends MailboxTestSuite {
 		// don't allow granting admin right to virtual account
 		try {
 			exception = null;
-			mbox.grantAccess(null, f1.getId(), virtualGrantee.getId(), ACL.GRANTEE_USER,
+			new MailboxFolders(mbox).grantAccess(null, f1.getId(), virtualGrantee.getId(), ACL.GRANTEE_USER,
 					ACL.stringToRights("rwidxa"), null);
 		} catch (ServiceException e) {
 			exception = e.getCode();
@@ -63,7 +63,7 @@ public class SharedFolderTest extends MailboxTestSuite {
 		// don't allow granting admin right to public
 		try {
 			exception = null;
-			mbox.grantAccess(null, f1.getId(), null, ACL.GRANTEE_PUBLIC, ACL.stringToRights("rwidxa"),
+			new MailboxFolders(mbox).grantAccess(null, f1.getId(), null, ACL.GRANTEE_PUBLIC, ACL.stringToRights("rwidxa"),
 					null);
 		} catch (ServiceException e) {
 			exception = e.getCode();
@@ -73,7 +73,7 @@ public class SharedFolderTest extends MailboxTestSuite {
 		// allow granting non-admin rights to virtual account
 		try {
 			exception = null;
-			mbox.grantAccess(null, f1.getId(), virtualGrantee.getId(), ACL.GRANTEE_USER,
+			new MailboxFolders(mbox).grantAccess(null, f1.getId(), virtualGrantee.getId(), ACL.GRANTEE_USER,
 					ACL.stringToRights("rwidx"), null);
 		} catch (ServiceException e) {
 			exception = e.getCode();
@@ -83,7 +83,7 @@ public class SharedFolderTest extends MailboxTestSuite {
 		// allow granting non-admin rights to public
 		try {
 			exception = null;
-			mbox.grantAccess(null, f1.getId(), null, ACL.GRANTEE_PUBLIC, ACL.stringToRights("rwidx"),
+			new MailboxFolders(mbox).grantAccess(null, f1.getId(), null, ACL.GRANTEE_PUBLIC, ACL.stringToRights("rwidx"),
 					null);
 		} catch (ServiceException e) {
 			exception = e.getCode();

@@ -25,6 +25,8 @@ import com.zimbra.cs.account.Server;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -237,7 +239,7 @@ public class GetMiniCal extends CalendarRequest {
     private static void doLocalFolder(OperationContext octxt, ICalTimeZone tz, Mailbox mbox, int folderId,
             long rangeStart, long rangeEnd, Set<String> busyDates) throws ServiceException {
         Calendar cal = new GregorianCalendar(tz);
-        CalendarDataResult result = mbox.getCalendarSummaryForRange(
+        CalendarDataResult result = new MailboxCalendar(mbox).getCalendarSummaryForRange(
                 octxt, folderId, rangeStart, rangeEnd);
         if (result != null) {
             addBusyDates(cal, result.data, rangeStart, rangeEnd, busyDates);
@@ -344,7 +346,7 @@ public class GetMiniCal extends CalendarRequest {
                     int hopCount = 0;
                     // resolve local mountpoint to a real folder; deal with possible mountpoint chain
                     while (isMountpoint && hopCount < ZimbraSoapContext.MAX_HOP_COUNT) {
-                        Folder folder = mbox.getFolderById(octxt, folderId);
+                        Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
                         isMountpoint = folder instanceof Mountpoint;
                         if (isMountpoint) {
                             Mountpoint mp = (Mountpoint) folder;

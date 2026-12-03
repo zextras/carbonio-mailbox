@@ -20,6 +20,9 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -78,7 +81,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -117,7 +120,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("blue", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -155,7 +158,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -252,7 +255,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -273,7 +276,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("5", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -294,7 +297,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -315,7 +318,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("TEST", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -336,7 +339,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("wORLD", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -357,7 +360,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("Example", ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -378,7 +381,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("safe+body%26evil%3Devilbody", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -524,7 +527,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("Jumbled letters", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -562,7 +565,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -600,7 +603,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -638,7 +641,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("Jumbled letters", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -682,7 +685,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("Hello \u304a\u3057\u3089\u305b!!", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -720,7 +723,7 @@ public class SetVariableTest extends MailboxTestSuite {
                 Mailbox.ID_FOLDER_INBOX,
                 true);
 
-        Message msg = mbox.getMessageById(null, ids.get(0).getId());
+        Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       } catch (MailServiceException e) {
         String t = e.getArgumentValue("name");
         assertEquals(e.getCode(), "mail.INVALID_NAME");
@@ -817,7 +820,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 
       String[] tags = msg.getTags();
       assertEquals(3, tags.length);
@@ -860,7 +863,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("ACME.Example", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -899,7 +902,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("E", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -940,7 +943,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals(
           "[new]0: test C-91 replaceheader, 1: e",
           ArrayUtil.getFirstElement(msg.getMimeMessage().getHeader("X-New-Header")));
@@ -985,7 +988,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String[] tags = msg.getTags();
       assertEquals(2, tags.length);
       assertEquals("KeyListTag", tags[0]);
@@ -1028,7 +1031,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String[] tags = msg.getTags();
       assertEquals(1, tags.length);
       assertEquals("KeyListTag", tags[0]);
@@ -1078,7 +1081,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("zimbra", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -1115,7 +1118,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String[] tags = msg.getTags();
       assertEquals(1, tags.length);
       assertEquals("SourceTag", tags[0]);
@@ -1160,9 +1163,9 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       int index = 0;
-      Message mdnMsg = mbox1.getMessageById(null, itemId);
+      Message mdnMsg = new MailboxMail(mbox1).getMessageById(null, itemId);
       for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
         Header temp = e.nextElement();
         index++;
@@ -1214,8 +1217,8 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
-      Message message = mbox1.getMessageById(null, itemId);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+      Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
       boolean matchFound = false;
       for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
           enumeration.hasMoreElements(); ) {
@@ -1269,8 +1272,8 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox1.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
-      Message message = mbox1.getMessageById(null, itemId);
+          new MailboxItems(mbox1).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+      Message message = new MailboxMail(mbox1).getMessageById(null, itemId);
       String newSubject = "";
       for (Enumeration<Header> enumeration = message.getMimeMessage().getAllHeaders();
           enumeration.hasMoreElements(); ) {
@@ -1321,7 +1324,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello world!", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -1363,8 +1366,8 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("test", folder.getName());
 
       RuleManager.clearCachedRules(account);
@@ -1399,8 +1402,8 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      msg = mbox.getMessageById(null, ids.get(0).getId());
-      folder = mbox.getFolderById(null, msg.getFolderId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+      folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("test", folder.getName());
 
       RuleManager.clearCachedRules(account);
@@ -1437,8 +1440,8 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      msg = mbox.getMessageById(null, ids.get(0).getId());
-      folder = mbox.getFolderById(null, msg.getFolderId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+      folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("var test 5", folder.getName());
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -1486,8 +1489,8 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("coyote@ACME.Example.COM", ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       fail("No exception should be thrown");
@@ -1648,7 +1651,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("ACME.Example", ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -1742,8 +1745,8 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
-      Message mdnMsg = mbox.getMessageById(null, itemId);
+          new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+      Message mdnMsg = new MailboxMail(mbox).getMessageById(null, itemId);
       for (Enumeration<Header> e = mdnMsg.getMimeMessage().getAllHeaders(); e.hasMoreElements(); ) {
         Header temp = e.nextElement();
         check("X-New-Header1", temp, expectedHeaderValue1);
@@ -1850,10 +1853,10 @@ public class SetVariableTest extends MailboxTestSuite {
           Mailbox.ID_FOLDER_INBOX,
           true);
       Integer itemId =
-          mbox.getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
+          new MailboxItems(mbox).getItemIds(null, Mailbox.ID_FOLDER_INBOX).getIds(MailItem.Type.MESSAGE).get(0);
       String value = "";
       int totalNewHeader = 0;
-      Message msg = mbox.getMessageById(null, itemId);
+      Message msg = new MailboxMail(mbox).getMessageById(null, itemId);
       assertEquals("[Replace Subject]", msg.getSubject());
       String[] tags = msg.getTags();
       assertEquals(2, tags.length);
@@ -1903,7 +1906,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals(2, msg.getTags().length);
       assertEquals("=abc=", msg.getTags()[0]);
       assertEquals("=xyz test text 123=", msg.getTags()[1]);
@@ -2025,7 +2028,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals(13, msg.getTags().length);
       assertEquals("header-matches", msg.getTags()[0]);
       assertEquals("header-is", msg.getTags()[1]);
@@ -2214,7 +2217,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String value[] = null;
       value = msg.getMimeMessage().getHeader("X-New-Header-9");
       assertEquals("{sample}", value[0]);
@@ -2318,7 +2321,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("hello", msg.getTags()[0]);
       assertEquals("hellovar_2", msg.getTags()[1]);
       assertEquals("hello_var2", msg.getTags()[2]);
@@ -2362,7 +2365,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String tag = msg.getTags()[0];
       // 1 is not a valid identifier. So, no tag will be set because of a Sieve syntax Exception
       // while setting the variable and we will get an ArrayIndexOutOfBoundsException while fetching
@@ -2408,7 +2411,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String tag = msg.getTags()[0];
       // a.b is not a valid identifier. So, no tag will be set because of a Sieve syntax Exception
       // while setting the variable and we will get an ArrayIndexOutOfBoundsException while fetching
@@ -2452,7 +2455,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("test", msg.getTags()[0]);
 
     } catch (Exception e) {
@@ -2490,7 +2493,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String tag = msg.getTags()[0];
       // ${-1} is not valid variable index. So, no tag will be set because of a Sieve syntax
       // Exception
@@ -2533,7 +2536,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String tag = msg.getTags()[0];
       // ${10} is not valid variable index. So, no tag will be set because of a Sieve syntax
       // Exception
@@ -2576,7 +2579,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String tag = msg.getTags()[0];
       // ${0010} is not valid variable index. So, no tag will be set because of a Sieve syntax
       // Exception
@@ -2619,7 +2622,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("abc test 123 test ABC", msg.getTags()[0]);
 
     } catch (Exception e) {
@@ -2657,7 +2660,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("acme-users", msg.getTags()[0]);
 
     } catch (Exception e) {
@@ -2695,7 +2698,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("[fwd] version 1.0 is out", msg.getTags()[0]);
 
     } catch (Exception e) {
@@ -2733,7 +2736,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertEquals("message abc sample foo", msg.getTags()[0]);
 
     } catch (Exception e) {
@@ -2775,7 +2778,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
     } catch (Exception e) {
@@ -2808,7 +2811,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String[] value = msg.getMimeMessage().getHeader("X-New-Header");
       assertEquals("", value[0]);
 
@@ -2843,7 +2846,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       String[] value = msg.getMimeMessage().getHeader("X-New-Header");
       assertEquals("", value[0]);
 
@@ -2882,7 +2885,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -2904,7 +2907,7 @@ public class SetVariableTest extends MailboxTestSuite {
               new DeliveryContext(),
               Mailbox.ID_FOLDER_INBOX,
               true);
-      msg = mbox.getMessageById(null, ids.get(0).getId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
       RuleManager.clearCachedRules(account);
@@ -2927,8 +2930,8 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      msg = mbox.getMessageById(null, ids.get(0).getId());
-      Folder folder = mbox.getFolderById(null, msg.getFolderId());
+      msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
+      Folder folder = new MailboxFolders(mbox).getFolderById(null, msg.getFolderId());
       assertEquals("${1}", folder.getName());
     } catch (Exception e) {
       fail("No exception should be thrown: " + e);
@@ -2970,7 +2973,7 @@ public class SetVariableTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Message msg = mbox.getMessageById(null, ids.get(0).getId());
+      Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
       assertNull(ArrayUtil.getFirstElement(msg.getTags()));
     } catch (Exception e) {
       e.printStackTrace();

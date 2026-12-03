@@ -8,6 +8,7 @@ package com.zimbra.cs.service;
 import com.google.common.collect.Lists;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.client.ZMountpoint;
 import com.zimbra.common.account.ForgetPasswordEnums.CodeConstants;
 import com.zimbra.common.account.ProvisioningConstants;
@@ -40,7 +41,9 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.acl.AclPushSerializer;
 import com.zimbra.cs.service.util.JWEUtil;
@@ -171,7 +174,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
           ZMountpoint zMtpt = null;
           try {
             zMtpt =
-                zMailbox.createMountpoint(
+                new ZMailboxFolders(zMailbox).createMountpoint(
                     String.valueOf(getMptParentFolderId(sharedFolderView, prov)),
                     mountpointName,
                     ZFolder.View.fromString(sharedFolderView.toString()),
@@ -506,7 +509,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
           String mountpointName = getMountpointName(account, grantee, sharedFolderPath);
           MailItem.Type viewType = shareData.getFolderDefaultViewCode();
           Mountpoint mtpt =
-              granteeMbox.createMountpoint(
+              new MailboxFolders(granteeMbox).createMountpoint(
                   null,
                   getMptParentFolderId(viewType, prov),
                   mountpointName,
@@ -519,7 +522,7 @@ public class ExternalUserProvServlet extends ZimbraServlet {
                   false);
           if (viewType == MailItem.Type.APPOINTMENT) {
             // make sure that the mountpoint is checked in the UI by default
-            granteeMbox.alterTag(
+            new MailboxTags(granteeMbox).alterTag(
                 null, mtpt.getId(), mtpt.getType(), Flag.FlagInfo.CHECKED, true, null);
           }
           viewTypes.add(viewType);

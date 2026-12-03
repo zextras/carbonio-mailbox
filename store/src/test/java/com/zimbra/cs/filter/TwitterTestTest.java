@@ -13,6 +13,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.filter.jsieve.TwitterTest;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -50,7 +51,7 @@ public final class TwitterTestTest extends MailboxTestSuite {
 						false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		Message msg = mbox.getMessageById(null, ids.get(0).getId());
+		Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
 		// mention email : the old way the filter worked
@@ -60,7 +61,7 @@ public final class TwitterTestTest extends MailboxTestSuite {
 						false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 
 		ids = RuleManager.applyRulesToIncomingMessage(new OperationContext(mbox), mbox,
@@ -68,7 +69,7 @@ public final class TwitterTestTest extends MailboxTestSuite {
 						"From: sharuki2 (via Twitter) <notify@twitter.com>\n".getBytes(), false),
 				0, account.getName(), new DeliveryContext(), Mailbox.ID_FOLDER_INBOX, true);
 		assertEquals(1, ids.size());
-		msg = mbox.getMessageById(null, ids.get(0).getId());
+		msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 		assertEquals("twitter", ArrayUtil.getFirstElement(msg.getTags()));
 	}
 

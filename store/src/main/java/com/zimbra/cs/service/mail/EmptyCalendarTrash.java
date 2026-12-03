@@ -6,9 +6,12 @@ import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.index.SortBy;
+import com.zimbra.cs.mailbox.CalendarFolders;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.FolderActionEmptyOpTypes;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.soap.ZimbraSoapContext;
@@ -31,7 +34,7 @@ public class EmptyCalendarTrash extends ItemAction {
         Mailbox mbox = getRequestedMailbox(zsc);
         OperationContext octxt = getOperationContext(zsc, context);
 
-        List<Folder> calendarsInTrash = mbox.getCalendarsInTrash(octxt);
+        List<Folder> calendarsInTrash = new CalendarFolders(mbox).getCalendarsInTrash(octxt);
 
         emptyTrash(mbox, octxt, zsc);
 
@@ -46,11 +49,11 @@ public class EmptyCalendarTrash extends ItemAction {
 
     private void emptyTrash(Mailbox mbox, OperationContext octxt, ZimbraSoapContext zsc) throws ServiceException {
         var trashItemId = new ItemId(String.valueOf(FolderConstants.ID_FOLDER_TRASH), zsc);
-        mbox.emptyFolder(octxt, trashItemId.getId(), true, FolderActionEmptyOpTypes.APPOINTMENTS);
+        new MailboxFolders(mbox).emptyFolder(octxt, trashItemId.getId(), true, FolderActionEmptyOpTypes.APPOINTMENTS);
     }
 
     private void removeCalendarsFromGroups(Mailbox mbox, OperationContext octxt, List<String> calendarIds) throws ServiceException {
-        groupsByDeletedCalendars(mbox.getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
+        groupsByDeletedCalendars(new CalendarFolders(mbox).getCalendarGroups(octxt, SortBy.NAME_ASC), calendarIds)
                 .forEach((group, calendarList) ->
                         tryUpdateCalendarList(mbox, octxt, group, calendarList)
                         .onFailure(e -> ZimbraLog.mailbox.error("Failed to update group with id: " + group.getId(), e))
@@ -62,7 +65,7 @@ public class EmptyCalendarTrash extends ItemAction {
     }
 
     private void updateCalendarList(Mailbox mbox, OperationContext octxt, Folder group, List<String> calendarList) throws ServiceException {
-        mbox.setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
+        new MailboxItems(mbox).setCustomData(octxt, group.getId(), group.getType(), encodeCalendarIds(new HashSet<>(calendarList)));
     }
 
 

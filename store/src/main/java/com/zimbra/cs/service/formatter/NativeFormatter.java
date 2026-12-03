@@ -27,6 +27,8 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mime.MPartInfo;
 import com.zimbra.cs.mime.Mime;
@@ -403,7 +405,7 @@ public final class NativeFormatter extends Formatter {
             try {
                 ParsedMessage pm = new ParsedMessage(context.getPostBody(), mbox.attachmentsIndexingEnabled());
                 DeliveryOptions dopt = new DeliveryOptions().setFolderId(folder).setNoICal(true);
-                mbox.addMessage(context.opContext, pm, dopt, null);
+                new MailboxMail(mbox).addMessage(context.opContext, pm, dopt, null);
                 return;
             } catch (ServiceException e) {
                 throw new UserServletException(HttpServletResponse.SC_BAD_REQUEST, "error parsing message");
@@ -434,7 +436,7 @@ public final class NativeFormatter extends Formatter {
             pd = new ParsedDocument(blob, filename, contentType, System.currentTimeMillis(), creator,
                     context.req.getHeader("X-Zimbra-Description"), true);
 
-            item = mbox.getItemByPath(context.opContext, filename, folder.getId());
+            item = new MailboxItems(mbox).getItemByPath(context.opContext, filename, folder.getId());
             // XXX: should we just overwrite here instead?
             // scan upload for viruses
             StringBuffer info = new StringBuffer();

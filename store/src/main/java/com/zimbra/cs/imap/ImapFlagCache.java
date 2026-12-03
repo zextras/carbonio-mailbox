@@ -13,12 +13,14 @@ import java.util.Map;
 
 import com.google.common.collect.Maps;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxTags;
 import com.zimbra.client.ZTag;
 import com.zimbra.common.mailbox.ZimbraTag;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.Flag.FlagInfo;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import org.apache.commons.lang3.ArrayUtils;
@@ -135,7 +137,7 @@ public class ImapFlagCache implements Iterable<ImapFlagCache.ImapFlag>, java.io.
 
     ImapFlagCache(ZMailbox mbox) throws ServiceException {
         this();
-        for (ZTag ztag: mbox.getAllTags()) {
+        for (ZTag ztag: new ZMailboxTags(mbox).getAllTags()) {
             cache(new ImapFlag(ztag));
         }
     }
@@ -143,7 +145,7 @@ public class ImapFlagCache implements Iterable<ImapFlagCache.ImapFlag>, java.io.
     ImapFlagCache(Mailbox mbox, OperationContext octxt) throws ServiceException {
         this();
         try {
-            for (Tag ltag : mbox.getTagList(octxt)) {
+            for (Tag ltag : new MailboxTags(mbox).getTagList(octxt)) {
                 if (!(ltag instanceof Flag)) {
                     cache(new ImapFlag(ltag));
                 }

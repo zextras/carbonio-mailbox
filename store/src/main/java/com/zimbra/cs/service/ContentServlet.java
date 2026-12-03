@@ -123,11 +123,9 @@ public class ContentServlet extends ZimbraServlet {
       ZimbraLog.addMboxToContext(mbox.getId());
 
       MailItem item =
-          mbox.getItemById(
-              new OperationContext(token),
-              itemId.getId(),
-              MailItem.Type.UNKNOWN,
-              isFromDumpster(dumpsterParam));
+          isFromDumpster(dumpsterParam)
+              ? mbox.getDumpsterItemById(new OperationContext(token), itemId.getId(), MailItem.Type.UNKNOWN)
+              : mbox.getItemById(new OperationContext(token), itemId.getId(), MailItem.Type.UNKNOWN);
       if (item == null) {
         resp.sendError(
             HttpServletResponse.SC_BAD_REQUEST,

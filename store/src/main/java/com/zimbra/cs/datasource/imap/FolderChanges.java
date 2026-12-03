@@ -15,6 +15,7 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxSync;
 
 class FolderChanges {
     private final DataSource ds;
@@ -42,8 +43,8 @@ class FolderChanges {
             if (lastChangeId <= lastSync) {
                 return this; // No changes
             }
-            tombstones = mbox.getTombstones(lastSync).getIds(MailItem.Type.FOLDER);
-            modifiedFolders = mbox.getModifiedFolders(lastSync);
+            tombstones = new MailboxSync(mbox).getTombstones(lastSync).getIds(MailItem.Type.FOLDER);
+            modifiedFolders = new MailboxSync(mbox).getModifiedFolders(lastSync);
         } finally {
             mbox.lock.release();
         }

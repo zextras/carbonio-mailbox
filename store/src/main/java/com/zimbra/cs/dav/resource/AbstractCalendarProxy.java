@@ -26,6 +26,7 @@ import com.zimbra.cs.dav.DavException;
 import com.zimbra.cs.dav.property.Acl;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.soap.mail.message.SendShareNotificationRequest;
 import com.zimbra.soap.mail.type.EmailAddrInfo;
@@ -113,7 +114,7 @@ public abstract class AbstractCalendarProxy extends Principal {
 
             List<EmailAddrInfo> emailAddresses = Lists.newArrayList();
             for (Account target : invitees) {
-                mbox.grantAccess(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR,
+                new MailboxFolders(mbox).grantAccess(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR,
                         target.getId(), ACL.GRANTEE_USER, role, null);
                 emailAddresses.add(new EmailAddrInfo(target.getName()));
             }
@@ -126,7 +127,7 @@ public abstract class AbstractCalendarProxy extends Principal {
 
             emailAddresses = Lists.newArrayList();
             for (Account target : revokees) {
-                mbox.revokeAccess(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR, target.getId());
+                new MailboxFolders(mbox).revokeAccess(ctxt.getOperationContext(), Mailbox.ID_FOLDER_CALENDAR, target.getId());
                 emailAddresses.add(new EmailAddrInfo(target.getName()));
             }
             if (!emailAddresses.isEmpty()) {

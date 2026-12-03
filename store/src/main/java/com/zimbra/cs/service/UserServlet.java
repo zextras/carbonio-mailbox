@@ -8,6 +8,7 @@ package com.zimbra.cs.service;
 import com.zextras.mailbox.audit.SizeTrackingHttpServletResponse;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.httpclient.HttpClientUtil;
@@ -38,6 +39,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -446,7 +448,7 @@ public class UserServlet extends ZimbraServlet {
         return null;
       }
       // Get the folder from the mailbox
-      Folder folder = mailbox.getFolderById(octxt, mpt.getRemoteId());
+      Folder folder = new MailboxFolders(mailbox).getFolderById(octxt, mpt.getRemoteId());
       if (folder == null) {
         return null;
       }
@@ -466,7 +468,7 @@ public class UserServlet extends ZimbraServlet {
       }
 
       // Get an instance of their folder so we can build the path correctly
-      ZFolder folder = zmbx.getFolderById(mpt.getTarget().toString(authToken.getAccount().getId()));
+      ZFolder folder = new ZMailboxFolders(zmbx).getFolderById(mpt.getTarget().toString(authToken.getAccount().getId()));
       // if for some reason we can't find the folder, return null
       if (folder == null) {
         return null;
@@ -646,7 +648,7 @@ public class UserServlet extends ZimbraServlet {
         folder =
             (context.target instanceof Folder
                 ? (Folder) context.target
-                : mbox.getFolderById(context.opContext, context.target.getFolderId()));
+                : new MailboxFolders(mbox).getFolderById(context.opContext, context.target.getFolderId()));
 
         if (context.target != folder) {
           if (filename == null) filename = context.target.getName();

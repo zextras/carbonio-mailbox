@@ -13,6 +13,7 @@ import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.TargetConstraint;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxItems;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -105,7 +106,7 @@ public class DeleteItem extends RedoableOp {
             }
 
             try {
-                mbox.delete(getOperationContext(), mIds, type, tcon);
+                new MailboxItems(mbox).delete(getOperationContext(), mIds, type, tcon);
             } catch (MailServiceException.NoSuchItemException e) {
                 if (mLog.isInfoEnabled()) {
                     mLog.info("Some of the items being deleted were already deleted from mailbox " + mboxId);

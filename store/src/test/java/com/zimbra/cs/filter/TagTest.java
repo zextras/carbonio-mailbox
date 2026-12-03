@@ -12,6 +12,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.Tag;
 import com.zimbra.cs.mime.ParsedMessage;
@@ -40,7 +41,7 @@ public class TagTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Tag tag = mbox.getTagByName(null, "Hello World");
+      Tag tag = new MailboxTags(mbox).getTagByName(null, "Hello World");
       assertTrue(tag.isListed());
 
       // Send one more message to verify that no exception occurs
@@ -81,7 +82,7 @@ public class TagTest extends MailboxTestSuite {
               Mailbox.ID_FOLDER_INBOX,
               true);
       assertEquals(1, ids.size());
-      Tag tag = mbox.getTagByName(null, "Hello World");
+      Tag tag = new MailboxTags(mbox).getTagByName(null, "Hello World");
       assertTrue(tag.isListed());
     } catch (Exception e) {
       e.printStackTrace();

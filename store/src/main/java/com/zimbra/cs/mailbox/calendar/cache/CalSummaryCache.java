@@ -21,6 +21,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxManager.FetchMode;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -317,7 +319,7 @@ public class CalSummaryCache {
 
     Set<Integer> staleItemIds = new HashSet<>();
     prevCalData.copyStaleItemIdsTo(staleItemIds);
-    Folder folder = mbox.getFolderById(octxt, folderId);
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
     CalendarData calData = new CalendarData(folderId, folder.getImapMODSEQ(), rangeStart, rangeEnd);
     for (Iterator<CalendarItemData> iter = prevCalData.calendarItemIterator(); iter.hasNext(); ) {
       CalendarItemData existing = iter.next();
@@ -366,7 +368,7 @@ public class CalSummaryCache {
       throws ServiceException {
     Appointment calItem = null;
     try {
-      calItem = mbox.getCalendarItemById(octxt, calItemId);
+      calItem = new MailboxCalendar(mbox).getCalendarItemById(octxt, calItemId);
     } catch (MailServiceException e) {
       if (!e.getCode().equals(MailServiceException.NO_SUCH_ITEM)
           && !e.getCode().equals(MailServiceException.NO_SUCH_APPT)
@@ -406,10 +408,10 @@ public class CalSummaryCache {
         && (rangeStart < prevCalData.getRangeStart() || rangeEnd > prevCalData.getRangeEnd()))
       prevCalData = null;
 
-    Folder folder = mbox.getFolderById(octxt, folderId);
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
     CalendarData calData = new CalendarData(folderId, folder.getImapMODSEQ(), rangeStart, rangeEnd);
     Collection<Appointment> calItems =
-        mbox.getCalendarItemsForRange(octxt, rangeStart, rangeEnd, folderId, null);
+        new MailboxCalendar(mbox).getCalendarItemsForRange(octxt, rangeStart, rangeEnd, folderId, null);
     for (Appointment calItem : calItems) {
       if (prevCalData != null) {
         // Reuse the appointment if it didn't change.
@@ -448,7 +450,7 @@ public class CalSummaryCache {
       ZimbraPerf.COUNTER_CALENDAR_CACHE_MEM_HIT.increment(0);
       if (!targetAcctOnLocalServer) return null;
       Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(targetAcct);
-      Folder folder = mbox.getFolderById(octxt, folderId);
+      Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId);
       Account authAcct = octxt != null ? octxt.getAuthenticatedUser() : null;
       boolean asAdmin = octxt != null && octxt.isUsingAdminPrivileges();
       result.allowPrivateAccess = Appointment.allowPrivateAccess(folder, authAcct, asAdmin);
@@ -513,7 +515,7 @@ public class CalSummaryCache {
     boolean incrementalUpdate = S_MAX_STALE_ITEMS > 0;
 
     Mailbox mbox = MailboxManager.getInstance().getMailboxByAccountId(targetAcctId);
-    Folder folder = mbox.getFolderById(octxt, folderId); // ACL check occurs here.
+    Folder folder = new MailboxFolders(mbox).getFolderById(octxt, folderId); // ACL check occurs here.
     // All subsequent mailbox access is done as owner to avoid permission errors.
     OperationContext ownerOctxt = new OperationContext(targetAcct);
     int currentModSeq = folder.getImapMODSEQ();

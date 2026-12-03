@@ -17,8 +17,9 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.ldap.LdapUtil;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 import com.zimbra.cs.mailbox.OperationContext;
-import com.zimbra.cs.mailbox.Mailbox.AddInviteData;
+import com.zimbra.cs.mailbox.MailboxCalendar.AddInviteData;
 import com.zimbra.cs.mailbox.calendar.Invite;
 import com.zimbra.cs.service.FileUploadServlet;
 import com.zimbra.cs.service.FileUploadServlet.Upload;
@@ -146,7 +147,7 @@ public class ImportAppointments extends MailDocumentHandler  {
                 }
                 // and add the invite to the calendar!
                 try {
-                    AddInviteData aid = mbox.addInvite(octxt, inv, iidFolder.getId(), false, addRevision);
+                    AddInviteData aid = new MailboxCalendar(mbox).addInvite(octxt, inv, iidFolder.getId(), false, addRevision);
                     if (aid != null) {
                         if (ids.length() > 0) ids.append(",");
                         ids.append(aid.calItemId).append("-").append(aid.invId);

@@ -29,6 +29,7 @@ import com.google.common.collect.Sets;
 import com.sun.mail.smtp.SMTPMessage;
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mime.MimeConstants;
@@ -59,6 +60,8 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mountpoint;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -153,7 +156,7 @@ public final class FilterUtil {
                                     String folderPath, boolean noICal, int flags, String[] tags, int convId, OperationContext octxt)
     throws ServiceException {
         // Do initial lookup.
-        Pair<Folder, String> folderAndPath = mbox.getFolderByPathLongestMatch(
+        Pair<Folder, String> folderAndPath = new MailboxFolders(mbox).getFolderByPathLongestMatch(
             octxt, Mailbox.ID_FOLDER_USER_ROOT, folderPath);
         Folder folder = folderAndPath.getFirst();
         String remainingPath = folderAndPath.getSecond();
@@ -166,7 +169,7 @@ public final class FilterUtil {
             // Look up remote folder.
             String remoteAccountId = mountpoint.getOwnerId();
             ItemId id = mountpoint.getTarget();
-            ZFolder remoteFolder = remoteMbox.getFolderById(id.toString());
+            ZFolder remoteFolder = new ZMailboxFolders(remoteMbox).getFolderById(id.toString());
             if (remoteFolder != null) {
                 if (remainingPath != null) {
                     remoteFolder = remoteFolder.getSubFolderByPath(remainingPath);
@@ -199,12 +202,12 @@ public final class FilterUtil {
                 // Only part of the folder path matched.  Auto-create the remaining path.
                 ZimbraLog.filter.info("Could not find folder %s.  Automatically creating it.",
                     folderPath);
-                folder = mbox.createFolder(octxt, folderPath, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
+                folder = new MailboxFolders(mbox).createFolder(octxt, folderPath, new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
             }
             try {
                 DeliveryOptions dopt = new DeliveryOptions().setFolderId(folder).setNoICal(noICal);
                 dopt.setFlags(flags).setTags(tags).setConversationId(convId).setRecipientEmail(recipient);
-                Message msg = mbox.addMessage(octxt, pm, dopt, context);
+                Message msg = new MailboxMail(mbox).addMessage(octxt, pm, dopt, context);
                 if (msg == null) {
                     return null;
                 } else {

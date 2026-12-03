@@ -43,7 +43,9 @@ import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
@@ -213,7 +215,7 @@ public interface CalendarObject {
         try {
           Mailbox mbox = getMailbox(ctxt);
           OperationContext octxt = ctxt.getOperationContext();
-          Folder folder = mbox.getFolderById(octxt, mFolderId);
+          Folder folder = new MailboxFolders(mbox).getFolderById(octxt, mFolderId);
           allowPrivateAccess =
               Appointment.allowPrivateAccess(
                   folder, ctxt.getAuthAccount(), octxt.isUsingAdminPrivileges());
@@ -251,7 +253,7 @@ public interface CalendarObject {
         if (Provisioning.getInstance().getAccountByMailbox(mbox).isPrefDeleteInviteOnReply()) {
           super.delete(ctxt);
         } else {
-          mbox.alterTag(
+          new MailboxTags(mbox).alterTag(
               ctxt.getOperationContext(),
               mId,
               MailItem.Type.MESSAGE,
@@ -483,7 +485,7 @@ public interface CalendarObject {
       try {
         Mailbox mbox = getMailbox(ctxt);
         OperationContext octxt = ctxt.getOperationContext();
-        Folder folder = mbox.getFolderById(octxt, mFolderId);
+        Folder folder = new MailboxFolders(mbox).getFolderById(octxt, mFolderId);
         allowPrivateAccess =
             Appointment.allowPrivateAccess(
                 folder, ctxt.getAuthAccount(), octxt.isUsingAdminPrivileges());

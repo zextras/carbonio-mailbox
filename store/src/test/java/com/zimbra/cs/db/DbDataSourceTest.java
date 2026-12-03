@@ -11,6 +11,7 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class DbDataSourceTest extends MailboxTestSuite {
   }
 
   private static MailItem createItem(Mailbox mbox) throws Exception {
-    return mbox.createFolder(
+    return new MailboxFolders(mbox).createFolder(
         null, "/purge-test", new Folder.FolderOptions().setDefaultView(MailItem.Type.MESSAGE));
   }
 

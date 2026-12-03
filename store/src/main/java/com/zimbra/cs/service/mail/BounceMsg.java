@@ -31,6 +31,7 @@ import com.zimbra.common.zmime.ZMimeMessage;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.Mime;
@@ -60,10 +61,10 @@ public final class BounceMsg extends MailDocumentHandler {
         try {
             InputStream is;
             if (iid.belongsTo(mbox)) {
-                is = mbox.getMessageById(octxt, iid.getId()).getContentStream();
+                is = new MailboxMail(mbox).getMessageById(octxt, iid.getId()).getContentStream();
             } else if (iid.isLocal()) {
                 Mailbox mboxSrc = MailboxManager.getInstance().getMailboxByAccountId(iid.getAccountId());
-                is = mboxSrc.getMessageById(octxt, iid.getId()).getContentStream();
+                is = new MailboxMail(mboxSrc).getMessageById(octxt, iid.getId()).getContentStream();
             } else {
                 upload = UserServlet.getRemoteResourceAsUpload(zsc.getAuthToken(), iid, Maps.<String, String>newHashMap());
                 is = upload.getInputStream();

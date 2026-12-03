@@ -7,6 +7,7 @@ package com.zimbra.cs.dav.resource;
 
 import com.zimbra.client.ZFolder;
 import com.zimbra.client.ZMailbox;
+import com.zimbra.client.ZMailboxFolders;
 import com.zimbra.common.account.Key;
 import com.zimbra.common.auth.ZAuthToken;
 import com.zimbra.common.service.ServiceException;
@@ -53,7 +54,7 @@ public class RemoteCollection extends Collection {
     super(path, user.getName());
     ZAuthToken zat = AuthProvider.getAuthToken(ctxt.getAuthAccount()).toZAuthToken();
     ZMailbox mbox = getRemoteMailbox(zat, user.getId());
-    ZFolder folder = mbox.getFolderByPath(path);
+    ZFolder folder = new ZMailboxFolders(mbox).getFolderByPath(path);
     if (folder == null) throw MailServiceException.NO_SUCH_FOLDER(path);
     mOwnerId = user.getId();
     mId = new ItemId(folder.getId(), mOwnerId).getId();
@@ -90,7 +91,7 @@ public class RemoteCollection extends Collection {
     ZAuthToken zat = AuthProvider.getAuthToken(ctxt.getAuthAccount()).toZAuthToken();
     ZMailbox zmbx = getRemoteMailbox(zat, mRemoteOwnerId);
     if (zmbx == null) return;
-    ZFolder folder = zmbx.getFolder(new ItemId(mRemoteOwnerId, mRemoteId).toString(mOwnerId));
+    ZFolder folder = new ZMailboxFolders(zmbx).getFolder(new ItemId(mRemoteOwnerId, mRemoteId).toString(mOwnerId));
     if (folder == null) return;
     mCtag = CtagInfo.makeCtag(folder);
     setProperty(DavElements.E_GETCTAG, mCtag);

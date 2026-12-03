@@ -31,13 +31,13 @@ public class ACLTest extends MailboxTestSuite {
 	void testRegrant() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
 
-		Folder folder = mbox.createFolder(null, "shared1",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "shared1",
 				new Folder.FolderOptions().setDefaultView(Type.FOLDER));
 		OperationContext octxt = new OperationContext(owner);
-		mbox.grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
+		new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
 				ACL.stringToRights("r"), null);
 		try {
-			mbox.grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
+			new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
 					ACL.stringToRights("r"), null);
 			fail("regrant has succeeded");
 		} catch (ServiceException se) {
@@ -51,13 +51,13 @@ public class ACLTest extends MailboxTestSuite {
 	void testRegrantDifferentPermission() throws Exception {
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
 
-		Folder folder = mbox.createFolder(null, "shared",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "shared",
 				new Folder.FolderOptions().setDefaultView(Type.FOLDER));
 		OperationContext octxt = new OperationContext(owner);
-		mbox.grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
+		new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
 				ACL.stringToRights("r"), null);
 		try {
-			mbox.grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
+			new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), grantee.getId(), ACL.GRANTEE_USER,
 					ACL.stringToRights("rw"), null);
 		} catch (ServiceException se) {
 			if (!se.getCode().equals(MailServiceException.GRANT_EXISTS)) {
@@ -74,10 +74,10 @@ public class ACLTest extends MailboxTestSuite {
 
 		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(owner);
 
-		Folder folder = mbox.createFolder(null, "sharedCalender",
+		Folder folder = new MailboxFolders(mbox).createFolder(null, "sharedCalender",
 				new Folder.FolderOptions().setDefaultView(MailItem.Type.APPOINTMENT));
 		OperationContext octxt = new OperationContext(owner);
-		mbox.grantAccess(octxt, folder.getId(), guestUser.getId(), ACL.GRANTEE_PUBLIC,
+		new MailboxFolders(mbox).grantAccess(octxt, folder.getId(), guestUser.getId(), ACL.GRANTEE_PUBLIC,
 				ACL.stringToRights("r"), null);
 
 		UnderlyingData underlyingData = new UnderlyingData();

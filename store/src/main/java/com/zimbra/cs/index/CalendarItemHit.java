@@ -10,6 +10,7 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.Appointment;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 
 /**
  * @since Feb 15, 2005
@@ -32,7 +33,7 @@ public class CalendarItemHit extends ZimbraHit {
 
     public Appointment getCalendarItem() throws ServiceException {
         if (item == null) {
-            item = getMailbox().getCalendarItemById(null, id);
+            item = new MailboxCalendar(getMailbox()).getCalendarItemById(null, id);
         }
         return item;
     }

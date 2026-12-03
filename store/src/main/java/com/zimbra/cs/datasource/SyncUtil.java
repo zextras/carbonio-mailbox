@@ -8,6 +8,7 @@ package com.zimbra.cs.datasource;
 import com.zimbra.cs.mailclient.imap.Flags;
 import com.zimbra.cs.mailclient.imap.CAtom;
 import com.zimbra.cs.mailbox.Flag;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailItem;
@@ -100,7 +101,7 @@ public final class SyncUtil {
     }
 
     public static void setSyncEnabled(Mailbox mbox, int folderId, boolean enabled) throws ServiceException {
-        mbox.alterTag(new OperationContext(mbox), folderId, MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, enabled, null);
+        new MailboxTags(mbox).alterTag(new OperationContext(mbox), folderId, MailItem.Type.FOLDER, Flag.FlagInfo.SYNC, enabled, null);
     }
 
     public static Log getTraceLogger(Log parent, String id) {

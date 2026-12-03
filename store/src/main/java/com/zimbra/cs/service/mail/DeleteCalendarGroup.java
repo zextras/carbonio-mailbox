@@ -6,6 +6,7 @@ import com.zimbra.common.soap.MailConstants;
 import com.zimbra.soap.mail.message.DeleteCalendarGroupRequest;
 
 import java.util.Map;
+import com.zimbra.cs.mailbox.MailboxFolders;
 
 public class DeleteCalendarGroup extends MailDocumentHandler {
 
@@ -22,7 +23,7 @@ public class DeleteCalendarGroup extends MailDocumentHandler {
 
     DeleteCalendarGroupRequest req = zsc.elementToJaxb(request);
 
-    mbox.deleteFolder(octxt, req.getId());
+    new MailboxFolders(mbox).deleteFolder(octxt, req.getId());
 
     return zsc.createElement(MailConstants.DELETE_CALENDAR_GROUP_RESPONSE);
   }

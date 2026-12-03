@@ -28,6 +28,8 @@ import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailclient.smtp.SmtpConfig;
@@ -83,8 +85,8 @@ class SendMsgIT extends MailboxTestSuite {
     // Grant shared@ root folder access to delegated@
     final short rwidx = ACL.stringToRights("rwidx");
     final Mailbox sharedAcctMailbox = MailboxManager.getInstance().getMailboxByAccount(sharedAcct);
-    final Folder rootSharedAcctFolder = sharedAcctMailbox.getFolderByPath(null, "/");
-    sharedAcctMailbox.grantAccess(
+    final Folder rootSharedAcctFolder = new MailboxFolders(sharedAcctMailbox).getFolderByPath(null, "/");
+    new MailboxFolders(sharedAcctMailbox).grantAccess(
         null,
         rootSharedAcctFolder.getFolderId(),
         delegatedAcct.getId(),
@@ -128,7 +130,7 @@ class SendMsgIT extends MailboxTestSuite {
     final Mailbox delegatedMbox = MailboxManager.getInstance().getMailboxByAccount(delegatedAcct);
     final MailServiceException receivedException =
         assertThrows(
-            MailServiceException.class, () -> delegatedMbox.getMessageById(null, draftOnDelegatedAccount.getId()));
+            MailServiceException.class, () -> new MailboxMail(delegatedMbox).getMessageById(null, draftOnDelegatedAccount.getId()));
     // check draft is deleted after successful send
     assertEquals(MailServiceException.NO_SUCH_MSG, receivedException.getCode());
     assertEquals("no such message: " + draftOnDelegatedAccount.getId(), receivedException.getMessage());
@@ -149,7 +151,7 @@ class SendMsgIT extends MailboxTestSuite {
 		new SendMsg().handle(jsonElement, context);
 
     final Mailbox sharedMbox = MailboxManager.getInstance().getMailboxByAccount(sharedAcct);
-    final Message draftStillThere = sharedMbox.getMessageById(null, draftOnSharedAccount.getId());
+    final Message draftStillThere = new MailboxMail(sharedMbox).getMessageById(null, draftOnSharedAccount.getId());
     assertEquals(draftOnSharedAccount, draftStillThere);
   }
 

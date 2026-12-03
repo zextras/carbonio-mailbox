@@ -13,6 +13,7 @@ import java.io.IOException;
 import com.zimbra.common.mailbox.Color;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
 import com.zimbra.cs.redolog.RedoLogInput;
@@ -108,7 +109,7 @@ public class CreateSavedSearch extends RedoableOp {
         Mailbox mailbox = MailboxManager.getInstance().getMailboxById(mboxId);
 
         try {
-            mailbox.createSearchFolder(getOperationContext(), mFolderId, mName,
+            new MailboxFolders(mailbox).createSearchFolder(getOperationContext(), mFolderId, mName,
                 mQuery, mTypes, mSort, mFlags, Color.fromMetadata(mColor));
         } catch (MailServiceException e) {
             String code = e.getCode();

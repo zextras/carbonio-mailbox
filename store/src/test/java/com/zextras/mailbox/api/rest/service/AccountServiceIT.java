@@ -18,6 +18,7 @@ import com.zimbra.cs.account.soap.SoapProvisioning;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mailbox.acl.AclPushTask;
@@ -129,7 +130,7 @@ class AccountServiceIT {
 
 	private static void shareRootFolder(Account owner, Account grantee) throws ServiceException {
 		Mailbox mailbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-		mailbox.grantAccess(
+		new MailboxFolders(mailbox).grantAccess(
 				new OperationContext(owner), Mailbox.ID_FOLDER_USER_ROOT,
 				grantee.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
 		// grantAccess queues the share push, which production runs on a background thread.
@@ -140,10 +141,10 @@ class AccountServiceIT {
 	private static void shareSubFolder(Account owner, Account grantee, String folderName)
 			throws ServiceException {
 		Mailbox mailbox = MailboxManager.getInstance().getMailboxByAccount(owner);
-		Folder folder = mailbox.createFolder(
+		Folder folder = new MailboxFolders(mailbox).createFolder(
 				new OperationContext(owner), folderName, Mailbox.ID_FOLDER_USER_ROOT,
 				new Folder.FolderOptions());
-		mailbox.grantAccess(
+		new MailboxFolders(mailbox).grantAccess(
 				new OperationContext(owner), folder.getId(),
 				grantee.getId(), ACL.GRANTEE_USER, ACL.RIGHT_READ, null);
 		AclPushTask.doWork();

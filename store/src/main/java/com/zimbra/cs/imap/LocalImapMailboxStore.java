@@ -5,7 +5,12 @@
 
 package com.zimbra.cs.imap;
 
+import com.zimbra.common.mailbox.MailboxFolderStore;
+import com.zimbra.common.mailbox.MailboxImapStore;
+import com.zimbra.common.mailbox.MailboxItemStore;
+import com.zimbra.common.mailbox.MailboxTagStore;
 import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.mailbox.MailboxItems;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,6 +33,9 @@ import com.zimbra.cs.imap.ImapFlagCache.ImapFlag;
 import com.zimbra.cs.mailbox.Folder;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.MetadataList;
 import com.zimbra.cs.mailbox.OperationContext;
@@ -45,6 +53,26 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     }
 
     @Override
+    public MailboxFolderStore getFolderStore() {
+        return new MailboxFolders(mailbox);
+    }
+
+    @Override
+    public MailboxTagStore getTagStore() {
+        return new MailboxTags(mailbox);
+    }
+
+    @Override
+    public MailboxImapStore getImapStore() {
+        return new MailboxImap(mailbox);
+    }
+
+    @Override
+    public MailboxItemStore getItemStore() {
+        return new MailboxItems(mailbox);
+    }
+
+    @Override
     public ImapListener createListener(ImapFolder i4folder, ImapHandler handler) throws ServiceException {
         return new ImapSession(this, i4folder, handler);
     }
@@ -56,12 +84,12 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public ImapFlag getTagByName(String tag) throws ServiceException {
-        return new ImapFlag(mailbox.getTagByName(null, tag));
+        return new ImapFlag(new MailboxTags(mailbox).getTagByName(null, tag));
     }
 
     @Override
     public void resetImapUid(List<Integer> renumber) throws ServiceException {
-        mailbox.resetImapUid(null, renumber);
+        new MailboxImap(mailbox).resetImapUid(null, renumber);
     }
 
     @Override
@@ -85,7 +113,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public void beginTrackingImap() throws ServiceException {
-        mailbox.beginTrackingImap();
+        new MailboxImap(mailbox).beginTrackingImap();
     }
 
     @Override
@@ -110,7 +138,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     public void deleteMessages(OperationContext octxt, List<Integer> ids) {
         for (int id : ids) {
             try {
-                mailbox.delete(octxt, id, MailItem.Type.MESSAGE);
+                new MailboxItems(mailbox).delete(octxt, id, MailItem.Type.MESSAGE);
             } catch (ServiceException e) {
                 ZimbraLog.imap.warn("failed to delete message: %s", id);
             }
@@ -124,7 +152,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     @Override
     public List<Integer> imapCopy(OperationContext octxt, int[] itemIds, MailItemType type, int folderId)
             throws IOException, ServiceException {
-        List<MailItem> mis = mailbox.imapCopy(octxt, itemIds, MailItem.Type.fromCommon(type), folderId);
+        List<MailItem> mis = new MailboxImap(mailbox).imapCopy(octxt, itemIds, MailItem.Type.fromCommon(type), folderId);
         if (null == mis) {
             return Collections.emptyList();
         }
@@ -138,7 +166,7 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
     @Override
     public InputStreamWithSize getByImapId(OperationContext octxt, int imapId, String folderId, String resolvedPath)
     throws ServiceException {
-        MailItem mitem = mailbox.getItemByImapId(octxt, imapId, Integer.parseInt(folderId));
+        MailItem mitem = new MailboxImap(mailbox).getItemByImapId(octxt, imapId, Integer.parseInt(folderId));
         if ((null == mitem) || (!ImapMessage.SUPPORTED_TYPES.contains(mitem.getType()))) {
             return null;
         }
@@ -167,16 +195,16 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
             ZimbraLog.imap.debug("Unexpected call 'getCurrentMODSEQ(%s)' when local mailbox is %s", folderId, mailbox);
         }
         assert((folderId.accountId == null) || folderId.accountId.equals(mailbox.getAccountId()));
-        return mailbox.getFolderById(null, folderId.id).getImapMODSEQ();
+        return new MailboxFolders(mailbox).getFolderById(null, folderId.id).getImapMODSEQ();
     }
 
     @Override
     public Collection<FolderStore> getVisibleFolders(OperationContext octxt, ImapCredentials credentials,
             String owner, ImapPath relativeTo)
     throws ServiceException {
-        Collection<Folder> folders = mailbox.getVisibleFolders(octxt);
+        Collection<Folder> folders = new MailboxFolders(mailbox).getVisibleFolders(octxt);
         if (folders == null) {
-            folders = mailbox.getFolderById(octxt, relativeTo == null ?
+            folders = new MailboxFolders(mailbox).getFolderById(octxt, relativeTo == null ?
                     Mailbox.ID_FOLDER_USER_ROOT : relativeTo.asItemId().getId()).getSubfolderHierarchy();
         }
         String root = relativeTo == null ? "" : "/" + relativeTo.asResolvedPath();
@@ -226,12 +254,12 @@ public class LocalImapMailboxStore extends ImapMailboxStore {
 
     @Override
     public int getImapRECENT(OperationContext ctxt, FolderStore folder) throws ServiceException {
-        return mailbox.getImapRecent(ctxt, folder.getFolderIdInOwnerMailbox());
+        return new MailboxImap(mailbox).getImapRecent(ctxt, folder.getFolderIdInOwnerMailbox());
     }
 
     @Override
     public List<ImapMessage> openImapFolder(OperationContext octxt, ItemIdentifier folderId) throws ServiceException {
-        return mailbox.openImapFolder(octxt, folderId.id);
+        return new MailboxImap(mailbox).openImapFolder(octxt, folderId.id);
     }
 
     @Override

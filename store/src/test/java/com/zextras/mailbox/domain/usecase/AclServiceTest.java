@@ -18,6 +18,7 @@ import com.zimbra.cs.account.accesscontrol.ZimbraACE;
 import com.zimbra.cs.account.accesscontrol.generated.UserRights;
 import com.zimbra.cs.mailbox.ACL;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxFolders;
 import com.zimbra.cs.mailbox.MailboxManager;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,7 +39,7 @@ class AclServiceTest extends MailboxTestSuite {
   private static void setRights(Account target) throws ServiceException {
     final var grantee = createAccount().create();
     final var granterMailbox = mailboxManager.getMailboxByAccount(target);
-    final var inboxId = granterMailbox.getFolderById(null, Mailbox.ID_FOLDER_INBOX);
+    final var inboxId = new MailboxFolders(granterMailbox).getFolderById(null, Mailbox.ID_FOLDER_INBOX);
 
     // User grant
     ACLUtil.grantRight(
@@ -52,7 +53,7 @@ class AclServiceTest extends MailboxTestSuite {
                 RightModifier.RM_CAN_DELEGATE,
                 "")));
     // Grant on mailbox item (folder)
-    granterMailbox.grantAccess(
+    new MailboxFolders(granterMailbox).grantAccess(
         null, inboxId.getId(), grantee.getName(), ACL.GRANTEE_USER, ACL.stringToRights("r"), null);
   }
 

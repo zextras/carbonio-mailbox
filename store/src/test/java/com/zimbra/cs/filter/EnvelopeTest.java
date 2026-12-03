@@ -17,6 +17,7 @@ import com.zimbra.cs.lmtpserver.LmtpAddress;
 import com.zimbra.cs.lmtpserver.LmtpEnvelope;
 import com.zimbra.cs.mailbox.DeliveryContext;
 import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
@@ -111,7 +112,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("To", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -168,7 +169,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -205,7 +206,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -240,7 +241,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -274,7 +275,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -309,7 +310,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -343,7 +344,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -377,7 +378,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -412,7 +413,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("From", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -510,7 +511,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			String[] tags = msg.getTags();
 			assertTrue(tags != null);
 			assertEquals(expectedTagName.length, tags.length);
@@ -556,7 +557,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("NullMailFrom", ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -587,7 +588,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					5, /* sent folder */
 					true, 0, null, Mailbox.ID_AUTO_INCREMENT);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -623,7 +624,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 
 			String[] tags = msg.getTags();
 			assertTrue(tags != null);
@@ -677,7 +678,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 
 			String[] tags = msg.getTags();
 			assertTrue(tags != null);
@@ -725,7 +726,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals("0", ArrayUtil.getFirstElement(msg.getTags()));
 			assertEquals("empty", msg.getTags()[1]);
 			assertEquals("1", msg.getTags()[2]);
@@ -763,7 +764,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -797,7 +798,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -831,7 +832,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -865,7 +866,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(0, msg.getTags().length);
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -899,7 +900,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(Mailbox.ID_FOLDER_INBOX, msg.getFolderId());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -932,7 +933,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertEquals(Mailbox.ID_FOLDER_INBOX, msg.getFolderId());
 		} catch (Exception e) {
 			fail("No exception should be thrown");
@@ -974,7 +975,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 
 			String[] tags = msg.getTags();
 			assertNotNull(tags);
@@ -1022,7 +1023,7 @@ public class EnvelopeTest extends MailboxTestSuite {
 					new DeliveryContext(),
 					Mailbox.ID_FOLDER_INBOX, true);
 			assertEquals(1, ids.size());
-			Message msg = mbox.getMessageById(null, ids.get(0).getId());
+			Message msg = new MailboxMail(mbox).getMessageById(null, ids.get(0).getId());
 			assertNull(ArrayUtil.getFirstElement(msg.getTags()));
 		} catch (Exception e) {
 			fail("No exception should be thrown" + e);

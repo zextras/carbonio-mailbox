@@ -12,6 +12,7 @@ import java.io.IOException;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxOperation;
+import com.zimbra.cs.mailbox.MailboxSync;
 import com.zimbra.cs.redolog.RedoLogInput;
 import com.zimbra.cs.redolog.RedoLogOutput;
 
@@ -47,7 +48,7 @@ public class SetActiveSyncDisabled extends RedoableOp {
     @Override
     public void redo() throws Exception {
         Mailbox mbox = MailboxManager.getInstance().getMailboxById(getMailboxId());
-        mbox.setActiveSyncDisabled(getOperationContext(), folderId, disableActiveSync);
+        new MailboxSync(mbox).setActiveSyncDisabled(getOperationContext(), folderId, disableActiveSync);
     }
 
     @Override public void serializeData(RedoLogOutput out) throws IOException {
