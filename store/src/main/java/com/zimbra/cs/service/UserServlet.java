@@ -1027,11 +1027,12 @@ public class UserServlet extends ZimbraServlet {
     try {
       ClassicHttpResponse response = HttpClientUtil.executeMethod(client, method);
       int statusCode = response.getCode();
-      if (statusCode == HttpStatus.SC_NOT_FOUND || statusCode == HttpStatus.SC_FORBIDDEN)
-        throw MailServiceException.NO_SUCH_ITEM(-1);
-      else if (statusCode != HttpStatus.SC_OK
+      if (statusCode != HttpStatus.SC_OK
           && statusCode != HttpStatus.SC_CREATED
-          && statusCode != HttpStatus.SC_NO_CONTENT)
+          && statusCode != HttpStatus.SC_NO_CONTENT) {
+        EntityUtils.consumeQuietly(response.getEntity());
+        if (statusCode == HttpStatus.SC_NOT_FOUND || statusCode == HttpStatus.SC_FORBIDDEN)
+          throw MailServiceException.NO_SUCH_ITEM(-1);
         throw ServiceException.RESOURCE_UNREACHABLE(
             response.getReasonPhrase(),
             null,
@@ -1039,6 +1040,7 @@ public class UserServlet extends ZimbraServlet {
                 HTTP_URL, url, ServiceException.Argument.Type.STR),
             new ServiceException.InternalArgument(
                 HTTP_STATUS_CODE, statusCode, ServiceException.Argument.Type.NUM));
+      }
 
       List<Header> headers = new ArrayList<>(Arrays.asList(response.getHeaders()));
       headers.add(new BasicHeader("X-Zimbra-Http-Status", "" + statusCode));
