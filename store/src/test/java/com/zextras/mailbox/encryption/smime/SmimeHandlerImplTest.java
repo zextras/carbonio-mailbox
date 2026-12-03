@@ -1,60 +1,43 @@
+// SPDX-FileCopyrightText: 2026 Zextras <https://www.zextras.com>
+//
+// SPDX-License-Identifier: GPL-2.0-only
+
 package com.zextras.mailbox.encryption.smime;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.soap.Element;
-import com.zimbra.cs.account.Provisioning;
-import com.zimbra.cs.account.Server;
-import com.zimbra.cs.mailbox.OperationContext;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.math.BigInteger;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
-import java.security.SecureRandom;
 import java.security.Security;
-import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 import javax.activation.DataHandler;
-import javax.activation.FileDataSource;
-import javax.mail.Address;
-import javax.mail.Authenticator;
-import javax.mail.Message;
-import javax.mail.PasswordAuthentication;
+import javax.mail.Message.RecipientType;
 import javax.mail.Session;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeBodyPart;
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLSocketFactory;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
+import javax.mail.util.ByteArrayDataSource;
 import javax.security.auth.x500.X500Principal;
-import org.bouncycastle.asn1.ASN1EncodableVector;
-import org.bouncycastle.asn1.cms.AttributeTable;
-import org.bouncycastle.asn1.cms.IssuerAndSerialNumber;
-import org.bouncycastle.asn1.smime.SMIMECapabilitiesAttribute;
-import org.bouncycastle.asn1.smime.SMIMECapability;
-import org.bouncycastle.asn1.smime.SMIMECapabilityVector;
-import org.bouncycastle.asn1.smime.SMIMEEncryptionKeyPreferenceAttribute;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
-import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaCertStore;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -63,382 +46,237 @@ import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoGeneratorBuilder;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.mail.smime.SMIMESigned;
 import org.bouncycastle.mail.smime.SMIMESignedGenerator;
-import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
-import org.bouncycastle.util.Store;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.Mockito;
 
 class SmimeHandlerImplTest {
 
-    private static final String ISSUER_DN = "CN=MyCA, O=MyOrganization, C=US";
-    private static final String ORIGINAL_TRUSTSTORE = LC.mailboxd_truststore.value();
-    private static MimeMessage message;
-    private static KeyPair keyPair;
-    private static ContentSigner signerIssuer;
-    private static X509Certificate certificate;
-    private static X509Certificate issuerCert;
-    private Server server;
-    private volatile boolean smimeVerificationEnabled;
+    private static final String SENDER = "user@demo.zextras.io";
+    private static final AtomicLong SERIAL = new AtomicLong(System.currentTimeMillis());
+
+    private static KeyPair issuerKeyPair;
+    private static KeyPair signerKeyPair;
+    private static X509Certificate issuerCertificate;
+    private static X509Certificate otherIssuerCertificate;
+    private static X509Certificate validSignerCertificate;
+    private static X509Certificate expiredSignerCertificate;
 
     @BeforeAll
     static void setUpAll() throws Exception {
-        Security.addProvider(new BouncyCastleProvider());
-
-        // Generate key pair
-        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA", "BC");
-        keyPairGenerator.initialize(2048, new SecureRandom());
-        keyPair = keyPairGenerator.generateKeyPair();
-
-        KeyPairGenerator keyPairIssuerGenerator = KeyPairGenerator.getInstance("RSA", "BC");
-        keyPairIssuerGenerator.initialize(2048, new SecureRandom());
-        KeyPair issuerKeyPair = keyPairIssuerGenerator.generateKeyPair();
-        // Create self-signed issuer certificate
-        X500Name issuerName = new X500Name(ISSUER_DN);
-        BigInteger issuerSerial = BigInteger.valueOf(System.currentTimeMillis());
-        Date notBefore = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);
-        Date notAfter = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 765);
-        X509v3CertificateBuilder issuerCertBuilder = new JcaX509v3CertificateBuilder(
-                issuerName, issuerSerial, notBefore, notAfter, issuerName, issuerKeyPair.getPublic());
-        issuerCertBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(true));
-        ContentSigner issuerSigner = new JcaContentSignerBuilder("SHA256WithRSAEncryption").build(issuerKeyPair.getPrivate());
-        X509CertificateHolder issuerCertHolder = issuerCertBuilder.build(issuerSigner);
-        issuerCert = new JcaX509CertificateConverter().setProvider("BC").getCertificate(issuerCertHolder);
-        signerIssuer = new JcaContentSignerBuilder("SHA256WithRSAEncryption").build(issuerKeyPair.getPrivate());
-
-    }
-
-    @BeforeEach
-    void setUp() throws Exception {
-        SmimeHandlerImpl.invalidateTrustStoreCache();
-        LC.mailboxd_truststore.setDefault(ORIGINAL_TRUSTSTORE);
-        smimeVerificationEnabled = false;
-        server = Mockito.mock(Server.class);
-        Mockito.when(server.isCarbonioSMIMESignatureVerificationEnabled())
-                .thenAnswer(invocation -> smimeVerificationEnabled);
-        Mockito.when(server.getMailboxThrottleReapInterval()).thenReturn(60_000L);
-        Provisioning provisioning = Mockito.mock();
-        Mockito.when(provisioning.getLocalServer()).thenReturn(server);
-        Provisioning.setInstance(provisioning);
-        Date notBefore = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);
-        Date notAfter = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 365);
-        setX509Certificate(notBefore, notAfter);
-        createSignedMimeMessage(false);
-    }
-
-    @AfterEach
-    void tearDown() throws Exception {
-        setUp();
-        Provisioning.setInstance(null);
-    }
-
-    private static void setX509Certificate(Date notBefore, Date notAfter) throws Exception {
-        X509v3CertificateBuilder certBuilder = new JcaX509v3CertificateBuilder(
-                new X500Name(ISSUER_DN), BigInteger.valueOf(System.currentTimeMillis()),
-                notBefore, notAfter, new X500Name("CN=user@demo.zextras.io"), keyPair.getPublic());
-        GeneralName email = new GeneralName(GeneralName.rfc822Name, "user@demo.zextras.io");
-        GeneralNames subjectAltNames = new GeneralNames(email);
-        certBuilder.addExtension(Extension.subjectAlternativeName, false, subjectAltNames);
-
-        certificate =  new JcaX509CertificateConverter().setProvider("BC")
-                .getCertificate(certBuilder.build(signerIssuer));
-    }
-
-    private static void createSignedMimeMessage(boolean multipart) throws Exception {
-        Properties props = new Properties();
-
-        Session session = Session.getInstance(props, new Authenticator() {
-            protected PasswordAuthentication getPasswordAuthentication() {
-                return new PasswordAuthentication("user@demo.zextras.io", "password");
-            }
-        });
-
-        TrustManager[] trustAllCerts = new TrustManager[]{
-                new X509TrustManager() {
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return null;
-                    }
-
-                    public void checkClientTrusted(X509Certificate[] certs, String authType) {
-                    }
-
-                    public void checkServerTrusted(X509Certificate[] certs, String authType) {
-                    }
-                }
-        };
-        SSLContext sc = SSLContext.getInstance("TLS");
-        sc.init(null, trustAllCerts, new SecureRandom());
-        SSLSocketFactory sslSocketFactory = sc.getSocketFactory();
-
-        props.put("mail.smtp.ssl.socketFactory", sslSocketFactory);
-        // Step 2: Load private key and certificate (from a .p12 file)
-
-        List<Certificate> certList = new ArrayList<>();
-        certList.add(certificate);
-        certList.add(issuerCert);
-        JcaCertStore certs = new JcaCertStore(certList);
-
-        ASN1EncodableVector signedAttrs = new ASN1EncodableVector();
-        SMIMECapabilityVector caps = new SMIMECapabilityVector();
-
-        caps.addCapability(SMIMECapability.dES_EDE3_CBC);
-        caps.addCapability(SMIMECapability.rC2_CBC, 128);
-        caps.addCapability(SMIMECapability.dES_CBC);
-
-        signedAttrs.add(new SMIMECapabilitiesAttribute(caps));
-
-        IssuerAndSerialNumber issAndSer = new IssuerAndSerialNumber(
-                new X500Name(certificate.getIssuerX500Principal().getName()), certificate.getSerialNumber());
-        signedAttrs.add(new SMIMEEncryptionKeyPreferenceAttribute(issAndSer));
-        SMIMESignedGenerator gen = new SMIMESignedGenerator();
-        gen.addSignerInfoGenerator(new JcaSimpleSignerInfoGeneratorBuilder()
-                .setProvider("BC")
-                .setSignedAttributeGenerator(new AttributeTable(signedAttrs))
-                .build("SHA1withRSA", keyPair.getPrivate(), certificate));
-        gen.addCertificates(certs);
-        MimeBodyPart msg = new MimeBodyPart();
-        if (multipart) {
-            msg.setText("Hello world!");
-        } else {
-            MimeBodyPart    msg1 = new MimeBodyPart();
-
-            msg1.setText("Hello part 1!");
-
-            MimeBodyPart    msg2 = new MimeBodyPart();
-            msg2.setDataHandler(new DataHandler(new FileDataSource(new File("pom.xml"))));
-            msg2.setHeader("Content-Type", "application/octet-stream");
-            msg2.setHeader("Content-Transfer-Encoding", "base64");
-
-            MimeMultipart mp = new MimeMultipart();
-
-            mp.addBodyPart(msg1);
-            mp.addBodyPart(msg2);
-            msg.setContent(mp);
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            Security.addProvider(new BouncyCastleProvider());
         }
-        MimeMultipart mm = gen.generate(msg);
-        message = new MimeMessage(session);
-        Address fromUser = new InternetAddress("user@demo.zextras.io");
-        Address toUser = new InternetAddress("user@demo.zextras.io");
-        message.setFrom(fromUser);
-        message.setRecipient(Message.RecipientType.TO, toUser);
-        message.setSubject("example signed message");
-        message.setContent(mm, mm.getContentType());
-        message.saveChanges();
+        issuerKeyPair = newKeyPair();
+        signerKeyPair = newKeyPair();
+        issuerCertificate = selfSignedCa("CN=MyCA, O=MyOrganization, C=US", issuerKeyPair);
+        otherIssuerCertificate = selfSignedCa("CN=OtherCA, O=OtherOrganization, C=US", newKeyPair());
+        validSignerCertificate = signerCertificate(daysFromNow(-30), daysFromNow(365));
+        expiredSignerCertificate = signerCertificate(daysFromNow(-30), daysFromNow(-2));
     }
 
     @ParameterizedTest
-    @MethodSource("provideDataExtractCN")
-    void test_extractCN(String name, String output) {
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        X500Principal principal = Mockito.mock();
-        Mockito.when(principal.getName()).thenReturn(name);
-        String result = smimeHandler.extractCN(principal);
-        assertEquals(output, result);
-
+    @MethodSource("namesAndCommonNames")
+    void extractCN_returnsFirstCommonName(String name, String expected) {
+        assertEquals(expected, handler(trustStoreWith(issuerCertificate)).extractCN(name));
     }
 
-    static Stream<Arguments> provideDataExtractCN() {
+    static Stream<Arguments> namesAndCommonNames() {
         return Stream.of(
-                org.junit.jupiter.params.provider.Arguments.of("1", ""),
-                org.junit.jupiter.params.provider.Arguments.of("CN", ""),
-                org.junit.jupiter.params.provider.Arguments.of("CN=", ""),
-                org.junit.jupiter.params.provider.Arguments.of("cn=", ""),
-                org.junit.jupiter.params.provider.Arguments.of("Cn=test", "test"),
-                org.junit.jupiter.params.provider.Arguments.of("CN=test2", "test2"),
-                org.junit.jupiter.params.provider.Arguments.of("cn=test3", "test3"),
-                org.junit.jupiter.params.provider.Arguments.of("cn=test3,cn=test4", "test3"),
-                org.junit.jupiter.params.provider.Arguments.of("abc=xyz,cn=test3,cn=test4", "test3")
-        );
-
-
+                Arguments.of("1", ""),
+                Arguments.of("CN", ""),
+                Arguments.of("CN=", ""),
+                Arguments.of("cn=", ""),
+                Arguments.of("Cn=test", "test"),
+                Arguments.of("CN=test2", "test2"),
+                Arguments.of("cn=test3", "test3"),
+                Arguments.of("cn=test3,cn=test4", "test3"),
+                Arguments.of("abc=xyz,cn=test3,cn=test4", "test3"));
     }
 
     @Test
-    void test_getKeyStore_when_store_is_not_valid_then_throws_FileNotFoundException() {
-        Assertions.assertThrowsExactly(FileNotFoundException.class, SmimeHandlerImpl::getKeyStore);
+    void getX509Certificates_whenMessageHasNoCertificates_returnsEmptyList() throws Exception {
+        MimeMessage message = signedMessage(validSignerCertificate, List.of(), textBody());
+
+        assertTrue(SmimeHandlerImpl.getX509Certificates(smimeSigned(message)).isEmpty());
     }
 
     @Test
-    void test_getKeyStore_when_store_is_valid_then_returns_keyStore() throws Exception {
-        String javaHome = System.getProperty("java.home");
-        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
-        Assertions.assertNotNull(SmimeHandlerImpl.getKeyStore());
+    void getX509Certificates_returnsSignerAndIssuerCertificates() throws Exception {
+        MimeMessage message = signedMessage(validSignerCertificate,
+                List.of(validSignerCertificate, issuerCertificate), textBody());
+
+        assertEquals(List.of(validSignerCertificate, issuerCertificate),
+                SmimeHandlerImpl.getX509Certificates(smimeSigned(message)));
     }
 
     @Test
-    void test_getKeyStore_when_store_is_valid_and_cache_is_not_invalidated_then_returns_keyStore() throws Exception {
-        String javaHome = System.getProperty("java.home");
-        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
-        Assertions.assertEquals(SmimeHandlerImpl.getKeyStore(), SmimeHandlerImpl.getKeyStore());
+    void verifyMessageSignature_whenVerificationIsDisabled_returnsFalse() throws Exception {
+        SmimeHandlerImpl handler = new SmimeHandlerImpl(() -> false, trustStoreWith(issuerCertificate));
+        Element element = new Element.JSONElement("test");
+
+        assertFalse(handler.verifyMessageSignature(null, element, validSignedMessage(textBody()), null));
+        assertTrue(element.listElements("signature").isEmpty());
     }
 
     @Test
-    void test_getKeyStore_when_store_is_valid_and_cache_is_invalidated_then_returns_keyStore() throws Exception {
-        String javaHome = System.getProperty("java.home");
-        LC.mailboxd_truststore.setDefault(javaHome + "/lib/security/cacerts");
-        KeyStore keyStore = SmimeHandlerImpl.getKeyStore();
-        SmimeHandlerImpl.invalidateTrustStoreCache();
-        Assertions.assertNotEquals(keyStore, SmimeHandlerImpl.getKeyStore());
+    void verifyMessageSignature_whenTrustStoreCannotBeLoaded_returnsError() throws Exception {
+        SmimeHandlerImpl handler = handler(() -> {
+            throw new FileNotFoundException("cacerts_not_found");
+        });
+        Element element = new Element.JSONElement("test");
+
+        assertFalse(handler.verifyMessageSignature(null, element, validSignedMessage(textBody()), null));
+        assertEquals("ERROR", messageCode(element));
     }
 
     @Test
-    void test_getX509TrustManager_when_holders_is_empty_then_returns_empty_list() throws Exception {
-        SMIMESigned signed = Mockito.mock();
-        Store<X509CertificateHolder> holders = Mockito.mock();
-        Mockito.when(signed.getCertificates()).thenReturn(holders);
-        Mockito.when(holders.getMatches(null)).thenReturn(List.of());
-        Assertions.assertTrue(SmimeHandlerImpl.getX509Certificates(signed).isEmpty());
+    void verifyMessageSignature_whenIssuerIsNotTrusted_returnsUntrusted() throws Exception {
+        Element element = new Element.JSONElement("test");
+
+        boolean valid = handler(trustStoreWith(otherIssuerCertificate))
+                .verifyMessageSignature(null, element, validSignedMessage(textBody()), null);
+
+        assertFalse(valid);
+        assertEquals("UNTRUSTED", messageCode(element));
     }
 
     @Test
-    void test_getX509TrustManager_when_holders_is_not_empty_then_returns_list() throws Exception {
-        SMIMESigned signed = Mockito.mock();
-        Store<X509CertificateHolder> holders = Mockito.mock();
-        Mockito.when(signed.getCertificates()).thenReturn(holders);
-        X509CertificateHolder x509CertificateHolder = Mockito.mock();
-        Mockito.when(x509CertificateHolder.getEncoded()).thenReturn(certificate.getEncoded());
-        Mockito.when(holders.getMatches(null)).thenReturn(List.of(x509CertificateHolder));
-        Assertions.assertEquals(1, SmimeHandlerImpl.getX509Certificates(signed).size());
+    void verifyMessageSignature_whenIssuerIsTrusted_returnsValid() throws Exception {
+        Element element = new Element.JSONElement("test");
+
+        boolean valid = handler(trustStoreWith(issuerCertificate))
+                .verifyMessageSignature(null, element, validSignedMessage(textBody()), null);
+
+        assertTrue(valid);
+        assertEquals("VALID", messageCode(element));
     }
 
     @Test
-    void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_false_then_return_false() {
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        smimeVerificationEnabled = false;
-        Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
-                new Element.JSONElement("test"),
-                message, Mockito.mock(OperationContext.class)));
+    void verifyMessageSignature_whenIssuerIsTrustedAndBodyIsMultipart_returnsValid() throws Exception {
+        Element element = new Element.JSONElement("test");
+
+        boolean valid = handler(trustStoreWith(issuerCertificate))
+                .verifyMessageSignature(null, element, validSignedMessage(multipartBody()), null);
+
+        assertTrue(valid);
+        assertEquals("VALID", messageCode(element));
     }
 
     @Test
-    void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_does_exist_then_return_false()
-            throws Exception {
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        LC.mailboxd_truststore.setDefault("cacerts_not_found");
-        smimeVerificationEnabled = true;
-        Element.JSONElement element = new Element.JSONElement("test");
-        Assertions.assertFalse(smimeHandler.verifyMessageSignature(Mockito.mock(),
-                element,
-                message, Mockito.mock(OperationContext.class)));
+    void verifyMessageSignature_whenSignerCertificateIsExpired_returnsExpired() throws Exception {
+        Element element = new Element.JSONElement("test");
+        MimeMessage message = signedMessage(expiredSignerCertificate,
+                List.of(expiredSignerCertificate, issuerCertificate), textBody());
+
+        boolean valid = handler(trustStoreWith(issuerCertificate))
+                .verifyMessageSignature(null, element, message, null);
+
+        assertFalse(valid);
+        assertEquals("SIGNER_CERT_EXPIRED", messageCode(element));
     }
 
-    @Test
-    void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_exist_but_issuer_is_untrusted_then_return_false()
-            throws Exception {
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        LC.mailboxd_truststore.setDefault("cacerts");
-        smimeVerificationEnabled = true;
-        Element.JSONElement element = new Element.JSONElement("test");
-        com.zimbra.cs.mailbox.Message msg = Mockito.mock();
-        Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
-        Assertions.assertFalse(smimeHandler.verifyMessageSignature(msg,
-                element,
-                SmimeHandlerImplTest.message, Mockito.mock(OperationContext.class)));
-        Assertions.assertEquals("UNTRUSTED", element.getElement("signature").getAttribute("messageCode"));
+    private static SmimeHandlerImpl handler(TrustStore trustStore) {
+        return new SmimeHandlerImpl(() -> true, trustStore);
     }
 
-    @Test
-    void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_exist_but_issuer_is_trusted_then_return_true()
-            throws Exception {
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        smimeVerificationEnabled = true;
-        Element.JSONElement element = new Element.JSONElement("test");
-        com.zimbra.cs.mailbox.Message msg = Mockito.mock();
-        Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
-        KeyStore keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        keystore.setCertificateEntry("my-ca", issuerCert);
-        // Save the updated keystore
-        try (FileOutputStream fos = new FileOutputStream("cacerts_trusted")) {
-            keystore.store(fos, "changeit".toCharArray());
-        }
-        keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        boolean condition = smimeHandler.verifyMessageSignature(msg,
-                element,
-                SmimeHandlerImplTest.message, Mockito.mock(OperationContext.class));
-        Assertions.assertTrue(condition);
-        Assertions.assertEquals("VALID", element.getElement("signature").getAttribute("messageCode"));
+    private static TrustStore trustStoreWith(X509Certificate trustedCertificate) {
+        return () -> {
+            KeyStore keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
+            keyStore.load(null, null);
+            keyStore.setCertificateEntry("trusted-ca", trustedCertificate);
+            return keyStore;
+        };
     }
 
-    @Test
-    void test_verifyMessageSignature_when_isCarbonioSMIMESignatureVerificationEnabled_is_true_and_cacert_exist_and_multipart_but_issuer_is_trusted_then_return_true()
-            throws Exception {
-        createSignedMimeMessage(true);
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        smimeVerificationEnabled = true;
-        Element.JSONElement element = new Element.JSONElement("test");
-        com.zimbra.cs.mailbox.Message msg = Mockito.mock();
-        Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
-        KeyStore keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        keystore.setCertificateEntry("my-ca", issuerCert);
-        // Save the updated keystore
-        try (FileOutputStream fos = new FileOutputStream("cacerts_trusted")) {
-            keystore.store(fos, "changeit".toCharArray());
-        }
-        keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        boolean condition = smimeHandler.verifyMessageSignature(msg,
-                element,
-                SmimeHandlerImplTest.message, Mockito.mock(OperationContext.class));
-        Assertions.assertTrue(condition);
-        Assertions.assertEquals("VALID", element.getElement("signature").getAttribute("messageCode"));
+    private static String messageCode(Element element) throws Exception {
+        return element.getElement("signature").getAttribute("messageCode");
     }
 
-    @Test
-    void test_verifyMessageSignature_when_certificate_is_expired_then_expired()
-            throws Exception {
-
-        Date notBefore = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);
-        Date notAfter = new Date(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 2);
-        setX509Certificate(notBefore, notAfter);
-        createSignedMimeMessage(false);
-        SmimeHandlerImpl smimeHandler = new SmimeHandlerImpl();
-        Files.copy(Path.of(System.getProperty("java.home") + "/lib/security/cacerts"), Path.of("cacerts_trusted"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        LC.mailboxd_truststore.setDefault("cacerts_trusted");
-        smimeVerificationEnabled = true;
-        Element.JSONElement element = new Element.JSONElement("test");
-        com.zimbra.cs.mailbox.Message msg = Mockito.mock();
-        Mockito.when(msg.getSender()).thenReturn("user@demo.zextras.io");
-        KeyStore keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        keystore.setCertificateEntry("my-ca", issuerCert);
-        // Save the updated keystore
-        try (FileOutputStream fos = new FileOutputStream("cacerts_trusted")) {
-            keystore.store(fos, "changeit".toCharArray());
-        }
-        keystore = KeyStore.getInstance(KeyStore.getDefaultType());
-        try (FileInputStream fis = new FileInputStream("cacerts_trusted")) {
-            keystore.load(fis, "changeit".toCharArray());
-        }
-        boolean condition = smimeHandler.verifyMessageSignature(msg,
-                element,
-                SmimeHandlerImplTest.message, Mockito.mock(OperationContext.class));
-        Assertions.assertFalse(condition);
-        Assertions.assertEquals("SIGNER_CERT_EXPIRED", element.getElement("signature").getAttribute("messageCode"));
+    private static SMIMESigned smimeSigned(MimeMessage message) throws Exception {
+        return new SMIMESigned((MimeMultipart) message.getContent());
     }
 
+    private static MimeMessage validSignedMessage(MimeBodyPart body) throws Exception {
+        return signedMessage(validSignerCertificate, List.of(validSignerCertificate, issuerCertificate), body);
+    }
+
+    private static MimeMessage signedMessage(X509Certificate signerCertificate,
+            List<X509Certificate> attachedCertificates, MimeBodyPart body) throws Exception {
+        SMIMESignedGenerator generator = new SMIMESignedGenerator();
+        generator.addSignerInfoGenerator(new JcaSimpleSignerInfoGeneratorBuilder()
+                .setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                .build("SHA256withRSA", signerKeyPair.getPrivate(), signerCertificate));
+        generator.addCertificates(new JcaCertStore(attachedCertificates));
+        MimeMultipart signed = generator.generate(body);
+
+        MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
+        message.setFrom(new InternetAddress(SENDER));
+        message.setRecipient(RecipientType.TO, new InternetAddress(SENDER));
+        message.setSubject("example signed message");
+        message.setContent(signed, signed.getContentType());
+        message.saveChanges();
+        return message;
+    }
+
+    private static MimeBodyPart textBody() throws Exception {
+        MimeBodyPart body = new MimeBodyPart();
+        body.setText("Hello world!");
+        return body;
+    }
+
+    private static MimeBodyPart multipartBody() throws Exception {
+        MimeBodyPart text = new MimeBodyPart();
+        text.setText("Hello part 1!");
+        MimeBodyPart attachment = new MimeBodyPart();
+        attachment.setDataHandler(new DataHandler(new ByteArrayDataSource(
+                "attachment content".getBytes(StandardCharsets.UTF_8), "application/octet-stream")));
+        attachment.setHeader("Content-Transfer-Encoding", "base64");
+        MimeMultipart multipart = new MimeMultipart();
+        multipart.addBodyPart(text);
+        multipart.addBodyPart(attachment);
+        MimeBodyPart body = new MimeBodyPart();
+        body.setContent(multipart);
+        return body;
+    }
+
+    private static KeyPair newKeyPair() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA", BouncyCastleProvider.PROVIDER_NAME);
+        generator.initialize(2048);
+        return generator.generateKeyPair();
+    }
+
+    private static X509Certificate selfSignedCa(String distinguishedName, KeyPair keyPair) throws Exception {
+        X500Name name = new X500Name(distinguishedName);
+        X509v3CertificateBuilder builder = new JcaX509v3CertificateBuilder(name, nextSerial(),
+                daysFromNow(-30), daysFromNow(765), name, keyPair.getPublic());
+        builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(true));
+        return sign(builder, keyPair);
+    }
+
+    private static X509Certificate signerCertificate(Date notBefore, Date notAfter) throws Exception {
+        X509v3CertificateBuilder builder = new JcaX509v3CertificateBuilder(
+                issuerCertificate.getSubjectX500Principal(), nextSerial(),
+                notBefore, notAfter, new X500Principal("CN=" + SENDER), signerKeyPair.getPublic());
+        builder.addExtension(Extension.subjectAlternativeName, false,
+                new GeneralNames(new GeneralName(GeneralName.rfc822Name, SENDER)));
+        return sign(builder, issuerKeyPair);
+    }
+
+    private static X509Certificate sign(X509v3CertificateBuilder builder, KeyPair signingKeyPair) throws Exception {
+        return new JcaX509CertificateConverter().setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                .getCertificate(builder.build(
+                        new JcaContentSignerBuilder("SHA256WithRSAEncryption").build(signingKeyPair.getPrivate())));
+    }
+
+    private static BigInteger nextSerial() {
+        return BigInteger.valueOf(SERIAL.incrementAndGet());
+    }
+
+    private static Date daysFromNow(int days) {
+        return Date.from(Instant.now().plus(Duration.ofDays(days)));
+    }
 }

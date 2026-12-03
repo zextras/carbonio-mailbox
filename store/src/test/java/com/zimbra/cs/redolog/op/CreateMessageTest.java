@@ -7,14 +7,15 @@ package com.zimbra.cs.redolog.op;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.zextras.mailbox.MailboxTestSuite;
+import com.zimbra.common.mime.MimeConstants;
+import com.zimbra.common.util.ByteUtil;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxMail;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.MailboxTestUtil;
 import com.zimbra.cs.mailbox.Message;
-import com.zimbra.cs.mime.ParsedMessage;
-import com.zimbra.cs.mime.ParsedMessageDataSource;
+import javax.mail.util.ByteArrayDataSource;
 import org.junit.jupiter.api.Test;
 
 public class CreateMessageTest extends MailboxTestSuite {
@@ -25,14 +26,14 @@ public class CreateMessageTest extends MailboxTestSuite {
 	}
 
 	private CreateMessage createTestMessageRedoableOp(Mailbox mailbox) throws Exception {
-		ParsedMessage pm = MailboxTestUtil.generateMessage("test");
-		final long msgSize = pm.getRawInputStream().available();
+		final byte[] rawMessage = ByteUtil.getContent(MailboxTestUtil.generateMessage("test").getRawInputStream(), 0);
+		final long msgSize = rawMessage.length;
 		final CreateMessage op = new CreateMessage(mailbox.getId() /* mailboxId */, "rcpt@example.com",
 				false /* shared */, "message digest",
 				msgSize /* msgSize */, 6 /* folderId */,
 				true /* noICal */, 0 /* flags */,
 				new String[]{"tag"});
-		op.setMessageBodyInfo(new ParsedMessageDataSource(pm), msgSize);
+		op.setMessageBodyInfo(new ByteArrayDataSource(rawMessage, MimeConstants.CT_MESSAGE_RFC822), msgSize);
 		op.setMessageId(-1);
 		op.setConvId(-1);
 		return op;
