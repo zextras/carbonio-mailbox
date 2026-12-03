@@ -329,8 +329,6 @@ public final class DbMailbox {
   static {
     sTables.add(DbMailItem.TABLE_MAIL_ITEM);
     sTables.add(DbMailItem.TABLE_MAIL_ITEM_DUMPSTER);
-    sTables.add(DbMailItem.TABLE_REVISION);
-    sTables.add(DbMailItem.TABLE_REVISION_DUMPSTER);
     sTables.add(DbTag.TABLE_TAG);
     sTables.add(DbTag.TABLE_TAGGED_ITEM);
     sTables.add(DbMailItem.TABLE_OPEN_CONVERSATION);
