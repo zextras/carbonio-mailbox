@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -70,7 +71,7 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
         }
     }
 
-    public static final Set<MailItem.Type> SUPPORTED_TYPES = EnumSet.of(MailItem.Type.MESSAGE);
+    public static final Set<MailItem.Type> SUPPORTED_TYPES = Collections.unmodifiableSet(EnumSet.of(MailItem.Type.MESSAGE));
 
     static final int IMAP_FLAGS = Flag.BITMASK_UNREAD | Flag.BITMASK_FLAGGED | Flag.BITMASK_DELETED |
                                   Flag.BITMASK_DRAFT  | Flag.BITMASK_REPLIED | Flag.BITMASK_FORWARDED |

@@ -15,17 +15,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class ImapPathTest extends MailboxTestSuite {
+class ImapPathTest extends MailboxTestSuite {
 
 	private Account acct;
 
 	@BeforeEach
-	public void setUp() throws Exception {
+	void setUp() throws Exception {
 		acct = createAccount().create();
 	}
 
 	@AfterEach
-	public void tearDown() throws Exception {
+	void tearDown() throws Exception {
 		setLocalServerAttr("zimbraImapDisplayMailFoldersOnly", "");
 	}
 
@@ -37,6 +37,15 @@ public class ImapPathTest extends MailboxTestSuite {
 		assertFalse(new ImapPath("Contacts", credentials).isVisible());
 		assertFalse(new ImapPath("Calendar", credentials).isVisible());
 		assertTrue(new ImapPath("INBOX", credentials).isVisible());
+	}
+
+	@Test
+	void sentItemsIsHiddenForWindowsMobile5() throws Exception {
+		ImapCredentials credentials = new ImapCredentials(acct, ImapCredentials.EnabledHack.WM5);
+
+		assertFalse(new ImapPath(null, "Sent Items", credentials).isValidImapPath());
+		assertFalse(new ImapPath(null, "Sent Items/Archive", credentials).isValidImapPath());
+		assertTrue(new ImapPath(null, "INBOX", credentials).isValidImapPath());
 	}
 
 	private static void setLocalServerAttr(String name, String value) throws Exception {

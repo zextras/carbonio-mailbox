@@ -12,6 +12,7 @@ import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.MailboxFolders;
@@ -26,6 +27,7 @@ import com.zimbra.cs.server.ServerThrottle;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -263,6 +265,47 @@ class ImapHandlerTest extends MailboxTestSuite {
 		handler.setSelectedFolder(new MockImapPath(null, searchFolder, creds), (byte) 0);
 
 		assertEquals(1, handler.getSelectedFolder().getSize());
+	}
+
+	@Test
+	void listHidesChatsFolder() throws Exception {
+		Account acct = createTestAccount();
+		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
+		createSubscribedFolder(mbox, "Chats");
+		createSubscribedFolder(mbox, "Work");
+		ImapHandler handler = authenticatedHandler(acct);
+
+		assertTrue(handler.doLIST("tag", "", Set.of("*"), (byte) 0, (byte) 0, (byte) 0));
+
+		String output = handler.output.toString();
+		assertTrue(output.contains("\"Work\""), output);
+		assertFalse(output.contains("Chats"), output);
+	}
+
+	@Test
+	void lsubHidesChatsFolder() throws Exception {
+		Account acct = createTestAccount();
+		Mailbox mbox = MailboxManager.getInstance().getMailboxByAccount(acct);
+		createSubscribedFolder(mbox, "Chats");
+		createSubscribedFolder(mbox, "Work");
+		ImapHandler handler = authenticatedHandler(acct);
+
+		assertTrue(handler.doLSUB("tag", "", "*"));
+
+		String output = handler.output.toString();
+		assertTrue(output.contains("LSUB () \"/\" \"Work\""), output);
+		assertFalse(output.contains("Chats"), output);
+	}
+
+	private static ImapHandler authenticatedHandler(Account acct) throws ServiceException {
+		ImapHandler handler = new MockImapHandler();
+		handler.setCredentials(new ImapCredentials(acct, ImapCredentials.EnabledHack.NONE));
+		return handler;
+	}
+
+	private static void createSubscribedFolder(Mailbox mbox, String name) throws ServiceException {
+		new MailboxFolders(mbox).createFolder(null, name, Mailbox.ID_FOLDER_USER_ROOT, MailItem.Type.MESSAGE,
+				Flag.BITMASK_SUBSCRIBED, (byte) 0, null);
 	}
 
 	private static void createContact(Mailbox mbox, String email) throws ServiceException {
