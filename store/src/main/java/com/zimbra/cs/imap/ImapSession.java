@@ -10,7 +10,6 @@ import java.util.TreeMap;
 import com.zimbra.common.mailbox.BaseItemInfo;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ZimbraLog;
-import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailServiceException;
 import com.zimbra.cs.mailbox.Mailbox;
@@ -116,10 +115,9 @@ public class ImapSession extends ImapListener {
     }
 
     private void handleCreate(int changeId, BaseItemInfo item, AddedItems added) throws ServiceException {
-        if (item != null && item.getIdInMailbox() > 0) {
-            if (item.getFolderIdInMailbox() == folderId.id && (item instanceof Message || item instanceof Contact)) {
-                mFolder.handleItemCreate(changeId, item, added);
-            }
+        if (item != null && item.getIdInMailbox() > 0 && item.getFolderIdInMailbox() == folderId.id
+                && item instanceof Message) {
+            mFolder.handleItemCreate(changeId, item, added);
         }
     }
 

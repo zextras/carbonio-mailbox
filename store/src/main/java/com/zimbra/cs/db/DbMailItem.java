@@ -3025,12 +3025,7 @@ public class DbMailItem {
   private static final String IMAP_FIELDS =
       "mi.id, mi.type, mi.imap_id, mi.unread, mi.flags, mi.tag_names";
 
-  static final String IMAP_TYPES =
-      "("
-          + MailItem.Type.MESSAGE.toByte()
-          + ','
-          + MailItem.Type.CONTACT.toByte()
-          + ")";
+  static final String IMAP_TYPES = "(" + MailItem.Type.MESSAGE.toByte() + ")";
 
   public static List<ImapMessage> loadImapFolder(Folder folder) throws ServiceException {
     return loadImapFolder(folder, null, null).getFirst();
@@ -3103,7 +3098,6 @@ public class DbMailItem {
     result.add(
         new ImapMessage(
             rs.getInt(1),
-            MailItem.Type.of(rs.getByte(2)),
             rs.getInt(3),
             flags,
             DbTag.deserializeTags(rs.getString(6))));

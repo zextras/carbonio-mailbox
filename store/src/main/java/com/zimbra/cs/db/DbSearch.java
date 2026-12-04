@@ -1328,7 +1328,6 @@ public final class DbSearch {
       i4msg =
           new ImapMessage(
               getId(),
-              getType(),
               rs.getInt(offset + 1),
               flags,
               DbTag.deserializeTags(rs.getString(offset + 4)));
