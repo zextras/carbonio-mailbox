@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ZimbraLog;
@@ -48,25 +47,9 @@ public class DbBlobConsistency {
                 " WHERE " + DbMailItem.IN_THIS_MAILBOX_AND +
                 " id BETWEEN " + minId + " AND " + maxId +
                 " AND blob_digest IS NOT NULL " +
-                "AND locator = " + volumeId +
-                " UNION " +
-                "SELECT item_id, mod_content, version, size " +
-                "FROM " + DbMailItem.getRevisionTableName(mbox, false) +
-                " WHERE " + DbMailItem.IN_THIS_MAILBOX_AND +
-                " item_id BETWEEN " + minId + " AND " + maxId +
-                " AND blob_digest IS NOT NULL " +
-                "AND locator = " + volumeId +
-                " UNION " +
-                "SELECT item_id, mod_content, version, size " +
-                "FROM " + DbMailItem.getRevisionTableName(mbox, true) +
-                " WHERE " + DbMailItem.IN_THIS_MAILBOX_AND +
-                " item_id BETWEEN " + minId + " AND " + maxId +
-                " AND blob_digest IS NOT NULL " +
                 "AND locator = " + volumeId);
             stmt.setInt(1, mbox.getId());
             stmt.setInt(2, mbox.getId());
-            stmt.setInt(3, mbox.getId());
-            stmt.setInt(4, mbox.getId());
             DbUtil.enableStreaming(stmt);
             rs = stmt.executeQuery();
             while (rs.next()) {
@@ -88,16 +71,6 @@ public class DbBlobConsistency {
 
         return blobs;
     }
-
-
-
-
-
-
-
-
-
-
 
     public static int getMaxId(DbConnection conn, Mailbox mbox)
     throws ServiceException {
@@ -128,59 +101,21 @@ public class DbBlobConsistency {
     public static int getNumRows(DbConnection conn, Mailbox mbox, String tableName,
                                  String idColName, Multimap<Integer, Integer> idRevs)
     throws ServiceException {
-        Set<Integer> mail_itemIds = new HashSet<>();
-        Multimap<Integer, Integer> rev_itemIds = HashMultimap.create();
-        for (Integer itemId : idRevs.keySet()) {
-            Collection<Integer> revs = idRevs.get(itemId);
-            for (int rev : revs) {
-                if (rev == 0) {
-                    mail_itemIds.add(itemId);
-                } else {
-                    rev_itemIds.put(itemId, rev);
-                }
-            }
-        }
+        Set<Integer> mail_itemIds = currentItemIds(idRevs);
         PreparedStatement stmt = null;
         ResultSet rs = null;
         try {
             StringBuffer sql = new StringBuffer();
-            boolean revisionTable = tableName.startsWith(DbMailItem.TABLE_REVISION);
             sql.append("SELECT COUNT(*) FROM ").append(
                     DbMailbox.qualifyTableName(mbox, tableName)).append(" WHERE ").
                     append(DbMailItem.IN_THIS_MAILBOX_AND);
-
-            if (!revisionTable || mail_itemIds.size() > 0) {
-                if (mail_itemIds.size() == 0) {
-                    sql.append(idColName).append(" in ('')");
-                } else {
-                    sql.append(DbUtil.whereIn(idColName, mail_itemIds.size()));
-                }
-            }
-            if (revisionTable) {
-                if (mail_itemIds.size() > 0 && rev_itemIds.size() > 0) {
-                    sql.append(" OR ");
-                }
-
-                if (rev_itemIds.size() > 0) {
-                    sql.append(DbUtil.whereIn("CONCAT(" + idColName + ", '-', version)", rev_itemIds.size()));
-                }
-            }
+            appendIdFilter(sql, idColName, mail_itemIds);
 
             stmt = conn.prepareStatement(sql.toString());
             int pos = 1;
             pos = DbMailItem.setMailboxId(stmt, mbox, pos);
-
             for (int itemId : mail_itemIds) {
                 stmt.setInt(pos++, itemId);
-            }
-
-            if (revisionTable) {
-                for (Integer itemId : rev_itemIds.keySet()) {
-                    Collection<Integer> revs = rev_itemIds.get(itemId);
-                    for (int rev : revs) {
-                        stmt.setString(pos++, itemId + "-" + rev);
-                    }
-                }
             }
             rs = stmt.executeQuery();
             rs.next();
@@ -196,59 +131,23 @@ public class DbBlobConsistency {
     public static void export(DbConnection conn, Mailbox mbox, String tableName,
                               String idColName, Multimap<Integer, Integer> idRevs, String path)
     throws ServiceException {
-        Set<Integer> mail_itemIds = new HashSet<>();
-        Multimap<Integer, Integer> rev_itemIds = HashMultimap.create();
-        for (Integer itemId : idRevs.keySet()) {
-            Collection<Integer> revs = idRevs.get(itemId);
-            for (int rev : revs) {
-                if (rev == 0) {
-                    mail_itemIds.add(itemId);
-                } else {
-                    rev_itemIds.put(itemId, rev);
-                }
-            }
-        }
+        Set<Integer> mail_itemIds = currentItemIds(idRevs);
         PreparedStatement stmt = null;
 
         ZimbraLog.sqltrace.info("Exporting %d items in table %s to %s.", idRevs.size(), tableName, path);
 
         try {
             StringBuffer sql = new StringBuffer();
-            boolean revisionTable = tableName.startsWith(DbMailItem.TABLE_REVISION);
             sql.append("SELECT * FROM ").append(
                     DbMailbox.qualifyTableName(mbox, tableName)).append(" WHERE ").append(
                             DbMailItem.IN_THIS_MAILBOX_AND);
-
-            if (!revisionTable || mail_itemIds.size() > 0) {
-                if (mail_itemIds.size() == 0) {
-                    sql.append(idColName).append(" in ('')");
-                } else {
-                    sql.append(DbUtil.whereIn(idColName, mail_itemIds.size()));
-                }
-            }
-            if (revisionTable) {
-                if (mail_itemIds.size() > 0 && rev_itemIds.size() > 0) {
-                    sql.append(" OR ");
-                }
-                if (rev_itemIds.size() > 0) {
-                    sql.append(DbUtil.whereIn("CONCAT(" + idColName + ", '-', version)", rev_itemIds.size()));
-                }
-            }
+            appendIdFilter(sql, idColName, mail_itemIds);
             sql.append(" INTO OUTFILE ?");
             stmt = conn.prepareStatement(sql.toString());
             int pos = 1;
             pos = DbMailItem.setMailboxId(stmt, mbox, pos);
             for (int itemId : mail_itemIds) {
                 stmt.setInt(pos++, itemId);
-            }
-
-            if (revisionTable) {
-                for (Integer itemId : rev_itemIds.keySet()) {
-                    Collection<Integer> revs = rev_itemIds.get(itemId);
-                    for (int rev : revs) {
-                        stmt.setString(pos++, itemId + "-" + rev);
-                    }
-                }
             }
             stmt.setString(pos++, path);
             stmt.execute();
@@ -261,67 +160,47 @@ public class DbBlobConsistency {
 
     public static void delete(DbConnection conn, Mailbox mbox, Multimap<Integer, Integer> idRevs)
     throws ServiceException {
-        Set<Integer> mail_itemIds = new HashSet<>();
-        Multimap<Integer, Integer> rev_itemIds = HashMultimap.create();
+        Set<Integer> mail_itemIds = currentItemIds(idRevs);
+        if (mail_itemIds.isEmpty()) {
+            return;
+        }
+        PreparedStatement miDumpstmt = null;
+        try {
+            StringBuffer sql = new StringBuffer();
+            sql.append("DELETE FROM ").append(
+                    DbMailItem.getMailItemTableName(mbox, true)).append(" WHERE ").append(
+                            DbMailItem.IN_THIS_MAILBOX_AND).append(DbUtil.whereIn("id", mail_itemIds.size()));
+
+            miDumpstmt = conn.prepareStatement(sql.toString());
+            int pos = 1;
+            pos = DbMailItem.setMailboxId(miDumpstmt, mbox, pos);
+            for (int itemId : mail_itemIds) {
+                miDumpstmt.setInt(pos++, itemId);
+            }
+            miDumpstmt.execute();
+        } catch (SQLException e) {
+            throw ServiceException.FAILURE("deleting " + idRevs.size() + " item(s): " + DbMailItem.
+                    getIdListForLogging(idRevs.keys()) + " from " + DbMailItem.TABLE_MAIL_ITEM_DUMPSTER + " table", e);
+        } finally {
+            DbPool.quietCloseStatement(miDumpstmt);
+        }
+    }
+
+    private static Set<Integer> currentItemIds(Multimap<Integer, Integer> idRevs) {
+        Set<Integer> ids = new HashSet<>();
         for (Integer itemId : idRevs.keySet()) {
-            Collection<Integer> revs = idRevs.get(itemId);
-            for (int rev : revs) {
-                if (rev == 0) {
-                    mail_itemIds.add(itemId);
-                } else {
-                    rev_itemIds.put(itemId, rev);
-                }
+            if (idRevs.get(itemId).contains(0)) {
+                ids.add(itemId);
             }
         }
+        return ids;
+    }
 
-        if (mail_itemIds.size() > 0) {
-            PreparedStatement miDumpstmt = null;
-            try {
-                StringBuffer sql = new StringBuffer();
-                sql.append("DELETE FROM ").append(
-                        DbMailItem.getMailItemTableName(mbox, true)).append(" WHERE ").append(
-                                DbMailItem.IN_THIS_MAILBOX_AND).append(DbUtil.whereIn("id", mail_itemIds.size()));
-
-                miDumpstmt = conn.prepareStatement(sql.toString());
-                int pos = 1;
-                pos = DbMailItem.setMailboxId(miDumpstmt, mbox, pos);
-                for (int itemId : mail_itemIds) {
-                    miDumpstmt.setInt(pos++, itemId);
-                }
-                miDumpstmt.execute();
-            } catch (SQLException e) {
-                throw ServiceException.FAILURE("deleting " + idRevs.size() + " item(s): " + DbMailItem.
-                        getIdListForLogging(idRevs.keys()) + " from " + DbMailItem.TABLE_MAIL_ITEM_DUMPSTER + " table", e);
-            } finally {
-                DbPool.quietCloseStatement(miDumpstmt);
-            }
-        }
-
-        if (rev_itemIds.size() > 0) {
-            PreparedStatement revDumpstmt = null;
-            try {
-                StringBuffer sql = new StringBuffer();
-                sql.append("DELETE FROM ").append(
-                        DbMailItem.getRevisionTableName(mbox, true)).append(" WHERE ").append(
-                                DbMailItem.IN_THIS_MAILBOX_AND).append(DbUtil.whereIn(
-                    "CONCAT(item_id, '-', version)", rev_itemIds.size()));
-
-                revDumpstmt = conn.prepareStatement(sql.toString());
-                int pos = 1;
-                pos = DbMailItem.setMailboxId(revDumpstmt, mbox, pos);
-                for (Integer itemId : rev_itemIds.keySet()) {
-                    Collection<Integer> revs = rev_itemIds.get(itemId);
-                    for (int rev : revs) {
-                        revDumpstmt.setString(pos++, itemId + "-" + rev);
-                    }
-                }
-                revDumpstmt.execute();
-            } catch (SQLException e) {
-                throw ServiceException.FAILURE("deleting " + idRevs.size() + " item(s): " + DbMailItem.
-                        getIdListForLogging(idRevs.keys()) + " from " + DbMailItem.TABLE_REVISION_DUMPSTER + " table", e);
-            } finally {
-                DbPool.quietCloseStatement(revDumpstmt);
-            }
+    private static void appendIdFilter(StringBuffer sql, String idColName, Set<Integer> ids) {
+        if (ids.isEmpty()) {
+            sql.append(idColName).append(" in ('')");
+        } else {
+            sql.append(DbUtil.whereIn(idColName, ids.size()));
         }
     }
 }

@@ -346,7 +346,7 @@ public class MailboxCalendar {
         throw MailServiceException.NO_SUCH_CALITEM(calItemId);
       }
       mbox.markItemModified(calItem, Change.INVITE);
-      calItem.snapshotRevision();
+      calItem.incrementVersion();
       calItem.updateNextAlarm(dismissedAt + 1, true);
       success = true;
     } finally {
@@ -366,7 +366,7 @@ public class MailboxCalendar {
         throw MailServiceException.NO_SUCH_CALITEM(calItemId);
       }
       mbox.markItemModified(calItem, Change.INVITE);
-      calItem.snapshotRevision();
+      calItem.incrementVersion();
       calItem.updateNextAlarm(snoozeUntil, false);
       success = true;
     } finally {
@@ -748,7 +748,7 @@ public class MailboxCalendar {
             return null; // for now, just ignore this Invitation
           }
         } else {
-          calItem.snapshotRevision();
+          calItem.incrementVersion();
 
           // Preserve alarm time before any modification is made to the item.
           if (calItem.getAlarmData() != null) {
@@ -932,7 +932,7 @@ public class MailboxCalendar {
           }
         }
         if (addRevision) {
-          calItem.snapshotRevision();
+          calItem.incrementVersion();
         }
         processed =
             calItem.processNewInvite(
@@ -985,7 +985,7 @@ public class MailboxCalendar {
         ZimbraLog.calendar.warn("Unknown calendar item UID %s", uid);
         return;
       }
-      calItem.snapshotRevision();
+      calItem.incrementVersion();
       calItem.processNewInviteReply(
           inv, sender, false /* don't update prev folders */, mbox.new NextItemIdGetter());
       success = true;

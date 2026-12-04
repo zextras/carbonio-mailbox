@@ -63,8 +63,6 @@ public class DbMailItem {
   private static final ConversationRepository CONVERSATION_REPOSITORY = new DbConversation();
   public static final String TABLE_MAIL_ITEM = "mail_item";
   public static final String TABLE_MAIL_ITEM_DUMPSTER = "mail_item_dumpster";
-  public static final String TABLE_REVISION = "revision";
-  public static final String TABLE_REVISION_DUMPSTER = "revision_dumpster";
   public static final String TABLE_APPOINTMENT = "appointment";
   public static final String TABLE_APPOINTMENT_DUMPSTER = "appointment_dumpster";
   public static final String TABLE_OPEN_CONVERSATION = "open_conversation";
@@ -272,63 +270,6 @@ public class DbMailItem {
     return prevFolders;
   }
 
-  public static void copyRevision(
-      MailItem revision, int newId, String locator, boolean fromDumpster) throws ServiceException {
-    Mailbox mbox = revision.getMailbox();
-    if (newId <= 0) {
-      throw ServiceException.FAILURE("invalid data for DB item copy", null);
-    }
-
-    DbConnection conn = mbox.getOperationConnection();
-    PreparedStatement stmt = null;
-    try {
-      stmt =
-          conn.prepareStatement(
-              "INSERT INTO "
-                  + getRevisionTableName(mbox)
-                  + "("
-                  + MAILBOX_ID
-                  + " item_id, version, date, size, locator, blob_digest, name, metadata,"
-                  + " mod_metadata, change_date, mod_content) "
-                  + "SELECT "
-                  + MAILBOX_ID_VALUE
-                  + " ?, version, date, size, ?, blob_digest, name, metadata,"
-                  + " mod_metadata, change_date, mod_content"
-                  + " FROM "
-                  + getRevisionTableName(mbox, fromDumpster)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "item_id = ? AND version = ?");
-      int pos = 1;
-      pos = setMailboxId(stmt, mbox, pos);
-      stmt.setInt(pos++, newId);
-      stmt.setString(pos++, locator);
-      pos = setMailboxId(stmt, mbox, pos);
-      stmt.setInt(pos++, revision.getId());
-      stmt.setInt(pos++, revision.getVersion());
-      int num = stmt.executeUpdate();
-      if (num != 1) {
-        throw ServiceException.FAILURE("failed to create object", null);
-      }
-    } catch (SQLException e) {
-      // catch item_id uniqueness constraint violation and return failure
-      if (conn.getDb().matchesError(e, DbError.DUPLICATE_ROW)) {
-        throw MailServiceException.ALREADY_EXISTS(newId, e);
-      } else {
-        throw ServiceException.FAILURE(
-            "copying revision "
-                + revision.getVersion()
-                + " for "
-                + revision.getType()
-                + ": "
-                + revision.getId(),
-            e);
-      }
-    } finally {
-      DbPool.closeStatement(stmt);
-    }
-  }
-
   public static void icopy(MailItem source, UnderlyingData data, boolean shared)
       throws ServiceException {
     Mailbox mbox = source.getMailbox();
@@ -428,82 +369,6 @@ public class DbMailItem {
       } else {
         throw ServiceException.FAILURE("i-copying " + source.getType() + ": " + source.getId(), e);
       }
-    } finally {
-      DbPool.closeStatement(stmt);
-    }
-  }
-
-  public static void snapshotRevision(MailItem item, int version) throws ServiceException {
-    Mailbox mbox = item.getMailbox();
-
-    assert (version >= 1);
-
-    DbConnection conn = mbox.getOperationConnection();
-    PreparedStatement stmt = null;
-    try {
-      String command = "REPLACE";
-      stmt =
-          conn.prepareStatement(
-              command
-                  + " INTO "
-                  + getRevisionTableName(mbox)
-                  + "("
-                  + MAILBOX_ID
-                  + "item_id, version, date, size, locator, blob_digest,"
-                  + " name, metadata, mod_metadata, change_date, mod_content) "
-                  + "SELECT "
-                  + MAILBOX_ID
-                  + "id, ?, date, size, locator, blob_digest,"
-                  + " name, metadata, mod_metadata, change_date, mod_content"
-                  + " FROM "
-                  + getMailItemTableName(mbox)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "id = ?");
-      int pos = 1;
-      stmt.setInt(pos++, version);
-      pos = setMailboxId(stmt, mbox, pos);
-      stmt.setInt(pos++, item.getId());
-      stmt.executeUpdate();
-    } catch (SQLException e) {
-      // catch item_id uniqueness constraint violation and return failure
-      if (conn.getDb().matchesError(e, DbError.DUPLICATE_ROW)) {
-        throw MailServiceException.ALREADY_EXISTS(item.getId(), e);
-      } else {
-        throw ServiceException.FAILURE(
-            "saving revision info for " + item.getType() + ": " + item.getId(), e);
-      }
-    } finally {
-      DbPool.closeStatement(stmt);
-    }
-  }
-
-  public static void purgeRevisions(MailItem item, int revision, boolean includeOlderRevisions)
-      throws ServiceException {
-    if (revision <= 0) {
-      return;
-    }
-
-    Mailbox mbox = item.getMailbox();
-    DbConnection conn = mbox.getOperationConnection();
-    PreparedStatement stmt = null;
-    try {
-      stmt =
-          conn.prepareStatement(
-              "DELETE FROM "
-                  + getRevisionTableName(mbox)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "item_id = ? AND version "
-                  + (includeOlderRevisions ? "<= ?" : "= ?"));
-      int pos = 1;
-      pos = setMailboxId(stmt, mbox, pos);
-      stmt.setInt(pos++, item.getId());
-      stmt.setInt(pos++, revision);
-      stmt.executeUpdate();
-    } catch (SQLException e) {
-      throw ServiceException.FAILURE(
-          "purging revisions for " + item.getType() + ": " + item.getId(), e);
     } finally {
       DbPool.closeStatement(stmt);
     }
@@ -1519,7 +1384,7 @@ public class DbMailItem {
           + " mod_metadata, change_date, mod_content, uuid, flags";
 
   /**
-   * Copy rows from mail_item, appointment and revision table to the corresponding dumpster tables.
+   * Copy rows from mail_item and appointment table to the corresponding dumpster tables.
    *
    * @param conn
    * @param mbox
@@ -1542,11 +1407,9 @@ public class DbMailItem {
     String dumpsterMiTableName = getMailItemTableName(mbox, true);
     String ciTableName = getCalendarItemTableName(mbox, false);
     String dumpsterCiTableName = getCalendarItemTableName(mbox, true);
-    String revTableName = getRevisionTableName(mbox, false);
-    String dumpsterRevTableName = getRevisionTableName(mbox, true);
 
     // Copy the mail_item rows being deleted to dumpster_mail_item.  Copy the corresponding rows
-    // from appointment and revision tables to their dumpster counterparts.  They are copied here,
+    // from the appointment table to its dumpster counterpart.  They are copied here,
     // just before cascaded deletes following mail_item deletion.
     String command = "REPLACE";
     String miWhere =
@@ -1614,35 +1477,6 @@ public class DbMailItem {
       ciCopyStmt.executeUpdate();
     } finally {
       DbPool.closeStatement(ciCopyStmt);
-    }
-
-    PreparedStatement revCopyStmt = null;
-    try {
-      revCopyStmt =
-          conn.prepareStatement(
-              command
-                  + " INTO "
-                  + dumpsterRevTableName
-                  + " SELECT * FROM "
-                  + revTableName
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "item_id IN"
-                  + " (SELECT id FROM "
-                  + miTableName
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + miWhere
-                  + ")");
-      int pos = 1;
-      pos = setMailboxId(revCopyStmt, mbox, pos);
-      pos = setMailboxId(revCopyStmt, mbox, pos);
-      for (int i = offset; i < offset + count; ++i) {
-        revCopyStmt.setInt(pos++, ids.get(i));
-      }
-      revCopyStmt.executeUpdate();
-    } finally {
-      DbPool.closeStatement(revCopyStmt);
     }
   }
 
@@ -1848,39 +1682,6 @@ public class DbMailItem {
 
       // recalculate the counts for all tags...
       DbTag.recalculateTagCounts(mbox, lookup);
-
-      rs.close();
-      stmt.close();
-
-      stmt =
-          conn.prepareStatement(
-              "SELECT mi.folder_id, SUM(rev.size)"
-                  + " FROM "
-                  + table
-                  + ", "
-                  + getRevisionTableName(mbox, "rev")
-                  + " WHERE mi.id = rev.item_id"
-                  + " AND rev.mailbox_id = ? AND mi.mailbox_id = rev.mailbox_id"
-                  + " GROUP BY folder_id");
-      setMailboxId(stmt, mbox, 1);
-      rs = stmt.executeQuery();
-
-      while (rs.next()) {
-        int folderId = rs.getInt(1);
-        long size = rs.getLong(2);
-
-        mbd.size += size;
-
-        UnderlyingData data = lookup.get(folderId);
-        if (data != null) {
-          folderData.get(data).totalSize += size;
-        } else {
-          ZimbraLog.mailbox.warn(
-              "inconsistent DB state: revisions with no corresponding folder (folder ID "
-                  + folderId
-                  + ")");
-        }
-      }
 
       return mbd;
     } catch (SQLException e) {
@@ -2705,13 +2506,7 @@ public class DbMailItem {
       PendingDelete info = new PendingDelete();
       info.size = 0;
 
-      List<Integer> versionedIds = accumulateLeafNodes(info, mbox, rs);
-      rs.close();
-      rs = null;
-      stmt.close();
-      stmt = null;
-
-      accumulateLeafRevisions(info, mbox, versionedIds);
+      accumulateLeafNodes(info, mbox, rs);
       return info;
     } catch (SQLException e) {
       throw ServiceException.FAILURE("accumulating deletion info", e);
@@ -2765,16 +2560,11 @@ public class DbMailItem {
 
   /**
    * Accumulates <tt>PendingDelete</tt> info for the given <tt>ResultSet</tt>.
-   *
-   * @return a <tt>List</tt> of all versioned items, to be used in a subsequent call to {@link
-   *     DbMailItem#accumulateLeafRevisions}, or an empty list.
    */
-  static List<Integer> accumulateLeafNodes(PendingDelete info, Mailbox mbox, ResultSet rs)
+  static void accumulateLeafNodes(PendingDelete info, Mailbox mbox, ResultSet rs)
       throws SQLException, ServiceException {
     boolean dumpsterEnabled = mbox.dumpsterEnabled();
 		StoreManager sm = StoreManager.getInstance();
-    List<Integer> versioned = new ArrayList<>();
-
     while (rs.next()) {
       // first check to make sure we don't have a modify conflict
       int revision = rs.getInt(LEAF_CI_MOD_CONTENT);
@@ -2819,10 +2609,6 @@ public class DbMailItem {
       }
 
       int flags = rs.getInt(LEAF_CI_FLAGS);
-      if ((flags & Flag.BITMASK_VERSIONED) != 0) {
-        versioned.add(id);
-      }
-
       boolean isDeleted = (flags & Flag.BITMASK_DELETED) != 0;
       LocationCount fcount = info.folderCounts.get(folderId);
       if (fcount == null) {
@@ -2875,75 +2661,6 @@ public class DbMailItem {
           }
         }
       }
-    }
-
-    return versioned;
-  }
-
-  static void accumulateLeafRevisions(PendingDelete info, Mailbox mbox, List<Integer> versioned)
-      throws ServiceException {
-    if (versioned == null || versioned.size() == 0) {
-      return;
-    }
-    boolean dumpsterEnabled = mbox.dumpsterEnabled();
-		DbConnection conn = mbox.getOperationConnection();
-    StoreManager sm = StoreManager.getInstance();
-
-    PreparedStatement stmt = null;
-    ResultSet rs = null;
-    try {
-      stmt =
-          conn.prepareStatement(
-              "SELECT mi.id, mi.folder_id, rev.size, rev.mod_content, rev.locator, rev.blob_digest "
-                  + " FROM "
-                  + getMailItemTableName(mbox, "mi")
-                  + ", "
-                  + getRevisionTableName(mbox, "rev")
-                  + " WHERE mi.id = rev.item_id AND "
-                  + DbUtil.whereIn("mi.id", versioned.size())
-                  + " AND mi.mailbox_id = ? AND mi.mailbox_id = rev.mailbox_id");
-      int pos = 1;
-      for (int vid : versioned) {
-        stmt.setInt(pos++, vid);
-      }
-      pos = setMailboxId(stmt, mbox, pos);
-      rs = stmt.executeQuery();
-
-      while (rs.next()) {
-        Integer folderId = rs.getInt(2);
-        LocationCount count = info.folderCounts.get(folderId);
-        if (count == null) {
-          info.folderCounts.put(folderId, new LocationCount(0, 0, rs.getLong(3)));
-        } else {
-          count.increment(0, 0, rs.getLong(3));
-        }
-
-        int fid = folderId;
-        if (!dumpsterEnabled || fid == Mailbox.ID_FOLDER_DRAFTS) {
-          String blobDigest = rs.getString(6);
-          if (blobDigest != null) {
-            info.blobDigests.add(blobDigest);
-            try {
-              MailboxBlob mblob =
-                  sm.getMailboxBlob(mbox, rs.getInt(1), rs.getInt(4), rs.getString(5), false);
-              if (mblob == null) {
-                ZimbraLog.mailbox.error(
-                    "missing blob for id: %d, change: %s", rs.getInt(1), rs.getInt(4));
-              } else {
-                info.blobs.add(mblob);
-              }
-            } catch (Exception e1) {
-            }
-          }
-        }
-        long revisionSize = rs.getLong(3);
-        info.size += revisionSize;
-      }
-    } catch (SQLException e) {
-      throw ServiceException.FAILURE("getting version deletion info for items: " + versioned, e);
-    } finally {
-      DbPool.closeResults(rs);
-      DbPool.closeStatement(stmt);
     }
   }
 
@@ -3192,44 +2909,6 @@ public class DbMailItem {
     }
   }
 
-  public static List<UnderlyingData> getRevisionInfo(MailItem item, boolean fromDumpster)
-      throws ServiceException {
-    Mailbox mbox = item.getMailbox();
-    List<UnderlyingData> dlist = new ArrayList<>();
-    if (!item.isTagged(Flag.FlagInfo.VERSIONED)) {
-      return dlist;
-    }
-    DbConnection conn = mbox.getOperationConnection();
-    PreparedStatement stmt = null;
-    ResultSet rs = null;
-    try {
-      stmt =
-          conn.prepareStatement(
-              "SELECT "
-                  + REVISION_FIELDS
-                  + " FROM "
-                  + getRevisionTableName(mbox, fromDumpster)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "item_id = ?"
-                  + " ORDER BY version");
-      int pos = 1;
-      pos = setMailboxId(stmt, mbox, pos);
-      stmt.setInt(pos++, item.getId());
-      rs = stmt.executeQuery();
-
-      while (rs.next()) {
-        dlist.add(constructRevision(rs, item, fromDumpster));
-      }
-      return dlist;
-    } catch (SQLException e) {
-      throw ServiceException.FAILURE("getting old revisions for item: " + item.getId(), e);
-    } finally {
-      DbPool.closeResults(rs);
-      DbPool.closeStatement(stmt);
-    }
-  }
-
   public static List<Integer> listByFolder(Folder folder, MailItem.Type type, boolean descending)
       throws ServiceException {
     Mailbox mbox = folder.getMailbox();
@@ -3331,20 +3010,6 @@ public class DbMailItem {
                 + (volumeId > -1 ? " AND locator = ?" : "");
         stmt = conn.prepareStatement(query);
         getAllBlobs(stmt, volumeId, lastSyncDate, currentSyncDate, blobs);
-
-        query =
-            "SELECT "
-                + "mailbox_id"
-                + ", item_id, mod_content,"
-                + " locator, blob_digest FROM "
-                + getRevisionTableName(groupId, fromDumpster)
-                + " WHERE blob_digest IS NOT NULL "
-                + (currentSyncDate > 0
-                    ? " AND ((date >= ? AND date < ?) OR (change_date >= ? AND change_date < ?))"
-                    : "")
-                + (volumeId > -1 ? " AND locator = ?" : "");
-        stmt = conn.prepareStatement(query);
-        getAllBlobs(stmt, volumeId, lastSyncDate, currentSyncDate, blobs);
       }
       ZimbraLog.mailbox.info(
           "got blob list for group %d volume %d (%d blobs)", groupId, volumeId, blobs.size());
@@ -3392,28 +3057,6 @@ public class DbMailItem {
           conn.prepareStatement(
               "SELECT id, mod_content, locator, blob_digest FROM "
                   + getMailItemTableName(mbox, true)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "blob_digest IS NOT NULL AND locator IS NOT NULL");
-      getAllBlobs(stmt, mbox.getAccountId(), mbox.getId(), blobs);
-      stmt.close();
-      stmt = null;
-
-      stmt =
-          conn.prepareStatement(
-              "SELECT item_id, mod_content, locator, blob_digest FROM "
-                  + getRevisionTableName(mbox)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "blob_digest IS NOT NULL AND locator IS NOT NULL");
-      getAllBlobs(stmt, mbox.getAccountId(), mbox.getId(), blobs);
-      stmt.close();
-      stmt = null;
-
-      stmt =
-          conn.prepareStatement(
-              "SELECT item_id, mod_content, locator, blob_digest FROM "
-                  + getRevisionTableName(mbox, true)
                   + " WHERE "
                   + IN_THIS_MAILBOX_AND
                   + "blob_digest IS NOT NULL AND locator IS NOT NULL");
@@ -3504,24 +3147,6 @@ public class DbMailItem {
           conn.prepareStatement(
               "SELECT blob_digest FROM "
                   + getMailItemTableName(mbox, true)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "blob_digest IS NOT NULL");
-      visitAllBlobDigests(stmt, mbox, callback);
-
-      stmt =
-          conn.prepareStatement(
-              "SELECT blob_digest FROM "
-                  + getRevisionTableName(mbox)
-                  + " WHERE "
-                  + IN_THIS_MAILBOX_AND
-                  + "blob_digest IS NOT NULL");
-      visitAllBlobDigests(stmt, mbox, callback);
-
-      stmt =
-          conn.prepareStatement(
-              "SELECT blob_digest FROM "
-                  + getRevisionTableName(mbox, true)
                   + " WHERE "
                   + IN_THIS_MAILBOX_AND
                   + "blob_digest IS NOT NULL");
@@ -3630,48 +3255,6 @@ public class DbMailItem {
       data.dateChanged = -1;
     }
     data.uuid = rs.getString(CI_UUID + offset);
-    return data;
-  }
-
-  private static final String REVISION_FIELDS =
-      "date, size, locator, blob_digest, name, "
-          + "metadata, mod_metadata, change_date, mod_content";
-
-  private static UnderlyingData constructRevision(ResultSet rs, MailItem item, boolean fromDumpster)
-      throws SQLException, ServiceException {
-    UnderlyingData data = new UnderlyingData();
-    data.id = item.getId();
-    data.type = item.getType().toByte();
-    data.parentId = item.getParentId();
-    data.folderId = item.getFolderId();
-    data.indexId = MailItem.IndexStatus.NO.id();
-    data.imapId = -1;
-    data.date = rs.getInt(1);
-    data.size = rs.getLong(2);
-    data.locator = rs.getString(3);
-    data.setBlobDigest(rs.getString(4));
-    data.unreadCount = item.getUnreadCount();
-    if (!fromDumpster) {
-      data.setFlags(item.getInternalFlagBitmask() | Flag.BITMASK_UNCACHED);
-    } else {
-      data.setFlags(
-          item.getInternalFlagBitmask() | Flag.BITMASK_UNCACHED | Flag.BITMASK_IN_DUMPSTER);
-    }
-    data.setTags(new Tag.NormalizedTags(item.getTags()));
-    data.setSubject(item.getSubject());
-    data.name = rs.getString(5);
-    data.metadata = decodeMetadata(rs.getString(6));
-    data.modMetadata = rs.getInt(7);
-    data.dateChanged = rs.getInt(8);
-    data.modContent = rs.getInt(9);
-    // make sure to handle NULL column values
-    if (data.parentId <= 0) {
-      data.parentId = -1;
-    }
-    if (data.dateChanged == 0) {
-      data.dateChanged = -1;
-    }
-    data.uuid = item.getUuid();
     return data;
   }
 
@@ -4228,40 +3811,6 @@ public class DbMailItem {
 
   public static String getMailItemTableName(Mailbox mbox, String alias, boolean dumpster) {
     return getMailItemTableName(mbox, dumpster) + " AS " + alias;
-  }
-
-  /**
-   * Returns the name of the table that stores data on old revisions of {@link MailItem}s. The table
-   * name is qualified by the name of the database (e.g. <tt>mailbox1.revision</tt>).
-   */
-  public static String getRevisionTableName(int groupId, boolean dumpster) {
-    return DbMailbox.qualifyTableName(
-        groupId, !dumpster ? TABLE_REVISION : TABLE_REVISION_DUMPSTER);
-  }
-
-  public static String getRevisionTableName(MailItem item) {
-    return getRevisionTableName(item, false);
-  }
-
-  public static String getRevisionTableName(MailItem item, boolean dumpster) {
-    return DbMailbox.qualifyTableName(
-        item.getMailbox(), !dumpster ? TABLE_REVISION : TABLE_REVISION_DUMPSTER);
-  }
-
-  public static String getRevisionTableName(Mailbox mbox) {
-    return getRevisionTableName(mbox, false);
-  }
-
-  public static String getRevisionTableName(Mailbox mbox, boolean dumpster) {
-    return DbMailbox.qualifyTableName(mbox, !dumpster ? TABLE_REVISION : TABLE_REVISION_DUMPSTER);
-  }
-
-  public static String getRevisionTableName(Mailbox mbox, String alias) {
-    return getRevisionTableName(mbox, alias, false);
-  }
-
-  public static String getRevisionTableName(Mailbox mbox, String alias, boolean dumpster) {
-    return getRevisionTableName(mbox, dumpster) + " AS " + alias;
   }
 
   /**
