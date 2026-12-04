@@ -72,16 +72,6 @@ public class DbBlobConsistency {
         return blobs;
     }
 
-
-
-
-
-
-
-
-
-
-
     public static int getMaxId(DbConnection conn, Mailbox mbox)
     throws ServiceException {
         int maxId = 0;
