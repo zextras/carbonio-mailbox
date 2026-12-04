@@ -908,7 +908,7 @@ public final class MailboxIndex {
 
   /** Adds index documents. The caller must hold the mailbox lock. */
   synchronized void add(List<IndexItemEntry> entries) throws ServiceException {
-    assert (mailbox.lock.isWriteLockedByCurrentThread());
+    assert (mailbox.lock.isWriteLockedByCurrentThread() || mailbox.currentChange().lockFree);
     if (entries.isEmpty()) {
       return;
     }

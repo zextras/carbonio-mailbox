@@ -470,7 +470,8 @@ public final class DbMailbox {
           conn.prepareStatement(
               "UPDATE "
                   + TABLE_MAILBOX
-                  + " SET item_id_checkpoint = ?, contact_count = ?, change_checkpoint = ?,"
+                  + " SET item_id_checkpoint = GREATEST(item_id_checkpoint, ?), contact_count = ?,"
+                  + " change_checkpoint = GREATEST(change_checkpoint, ?),"
                   + "  size_checkpoint = ?, new_messages = ? WHERE id = ?");
       int pos = 1;
       stmt.setInt(pos++, mbox.getLastItemId());
@@ -484,6 +485,138 @@ public final class DbMailbox {
       throw ServiceException.FAILURE("updating mailbox statistics for mailbox " + mbox.getId(), e);
     } finally {
       DbPool.closeStatement(stmt);
+    }
+  }
+
+  public static int nextItemId(Mailbox mbox, int floor) throws ServiceException {
+    return nextCounter(mbox, "item_id_checkpoint", floor);
+  }
+
+  public static void raiseItemId(Mailbox mbox, int itemId) throws ServiceException {
+    raiseCounter(mbox, "item_id_checkpoint", itemId);
+  }
+
+  public static int nextChangeId(Mailbox mbox, int floor) throws ServiceException {
+    return nextCounter(mbox, "change_checkpoint", floor);
+  }
+
+  public static void raiseChangeId(Mailbox mbox, int changeId) throws ServiceException {
+    raiseCounter(mbox, "change_checkpoint", changeId);
+  }
+
+  private static int nextCounter(Mailbox mbox, String column, int floor) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement update =
+            conn.prepareStatement(
+                "UPDATE "
+                    + TABLE_MAILBOX
+                    + " SET "
+                    + column
+                    + " = GREATEST("
+                    + column
+                    + ", ?) + 1 WHERE id = ?");
+        PreparedStatement select =
+            conn.prepareStatement(
+                "SELECT " + column + " FROM " + TABLE_MAILBOX + " WHERE id = ?")) {
+      update.setInt(1, floor);
+      update.setInt(2, mbox.getId());
+      update.executeUpdate();
+      select.setInt(1, mbox.getId());
+      try (ResultSet rs = select.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+        return rs.getInt(1);
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("allocating " + column + " for mailbox " + mbox.getId(), e);
+    }
+  }
+
+  public static void lockMailboxRow(Mailbox mbox) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement("SELECT id FROM " + TABLE_MAILBOX + " WHERE id = ? FOR UPDATE")) {
+      stmt.setInt(1, mbox.getId());
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("locking row of mailbox " + mbox.getId(), e);
+    }
+  }
+
+  private static void raiseCounter(Mailbox mbox, String column, int value)
+      throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "UPDATE "
+                + TABLE_MAILBOX
+                + " SET "
+                + column
+                + " = GREATEST("
+                + column
+                + ", ?) WHERE id = ?")) {
+      stmt.setInt(1, value);
+      stmt.setInt(2, mbox.getId());
+      stmt.executeUpdate();
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("raising " + column + " for mailbox " + mbox.getId(), e);
+    }
+  }
+
+  public record Counters(long size, int contacts, int recent, long version) {}
+
+  public static void addMailboxStats(
+      Mailbox mbox, long sizeDelta, int contactsDelta, int recentDelta, boolean recentReset)
+      throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "UPDATE "
+                + TABLE_MAILBOX
+                + " SET item_id_checkpoint = GREATEST(item_id_checkpoint, ?),"
+                + " change_checkpoint = GREATEST(change_checkpoint, ?),"
+                + " size_checkpoint = GREATEST(CAST(size_checkpoint AS SIGNED) + ?, 0),"
+                + " contact_count = GREATEST(CAST(contact_count AS SIGNED) + ?, 0),"
+                + " new_messages = IF(?, 0, new_messages) + ? WHERE id = ?")) {
+      int pos = 1;
+      stmt.setInt(pos++, mbox.getLastItemId());
+      stmt.setInt(pos++, mbox.getLastChangeID());
+      stmt.setLong(pos++, sizeDelta);
+      stmt.setInt(pos++, contactsDelta);
+      stmt.setBoolean(pos++, recentReset);
+      stmt.setInt(pos++, recentDelta);
+      stmt.setInt(pos++, mbox.getId());
+      stmt.executeUpdate();
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("updating mailbox statistics for mailbox " + mbox.getId(), e);
+    }
+  }
+
+  public static Counters readCounters(Mailbox mbox) throws ServiceException {
+    DbConnection conn = mbox.getOperationConnection();
+    try (PreparedStatement stmt =
+        conn.prepareStatement(
+            "SELECT size_checkpoint, contact_count, new_messages, change_checkpoint FROM "
+                + TABLE_MAILBOX
+                + " WHERE id = ?")) {
+      stmt.setInt(1, mbox.getId());
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          throw ServiceException.FAILURE("no mailbox row for mailbox " + mbox.getId(), null);
+        }
+        int contacts = rs.getInt(2);
+        if (rs.wasNull()) {
+          contacts = -1;
+        }
+        return new Counters(rs.getLong(1), contacts, rs.getInt(3), rs.getLong(4));
+      }
+    } catch (SQLException e) {
+      throw ServiceException.FAILURE("reading counters of mailbox " + mbox.getId(), e);
     }
   }
 
@@ -1076,6 +1209,8 @@ public final class DbMailbox {
    * @throws ServiceException if the database operation failed
    */
   public static void deleteMailbox(DbConnection conn, Mailbox mbox) throws ServiceException {
+    DbTagTotals.deleteAll(conn, mbox.getAccountId());
+    DbFolderTotals.deleteAll(conn, mbox.getAccountId());
     addToDeletedAccount(conn, mbox);
 
     PreparedStatement stmt = null;
