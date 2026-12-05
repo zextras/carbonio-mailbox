@@ -260,6 +260,7 @@ pipeline {
 
 
         stage('Bump version and tag') {
+            when { expression { !customBranch() } }
             steps {
                 script {
                     semanticRelease()
