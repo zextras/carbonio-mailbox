@@ -38,7 +38,6 @@ import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox.FolderNode;
 import com.zimbra.cs.mailbox.calendar.IcalXmlStrMap;
 import com.zimbra.cs.mailbox.calendar.Invite;
-import com.zimbra.cs.mime.ParsedMessage;
 import com.zimbra.cs.redolog.op.CreateFolder;
 import com.zimbra.cs.redolog.op.CreateFolderPath;
 import com.zimbra.cs.redolog.op.CreateMountpoint;
@@ -59,7 +58,6 @@ import com.zimbra.cs.service.util.ItemId;
 import com.zimbra.soap.admin.type.DataSourceType;
 import com.zimbra.soap.mail.type.Policy;
 import com.zimbra.soap.mail.type.RetentionPolicy;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -392,7 +390,7 @@ public class MailboxFolders implements MailboxFolderStore {
               fopt.getFlags(),
               fopt.getColor(),
               fopt.getDate(),
-              fopt.getUrl(),
+              subscriptionUrl(fopt.getDefaultView(), fopt.getUrl()),
               fopt.getCustomMetadata());
 
       redoRecorder.setFolderIdAndUuid(folder.getId(), folder.getUuid());
@@ -476,7 +474,7 @@ public class MailboxFolders implements MailboxFolderStore {
                   fopt.getFlags(),
                   fopt.getColor(),
                   fopt.getDate(),
-                  last ? fopt.getUrl() : null,
+                  last ? subscriptionUrl(fopt.getDefaultView(), fopt.getUrl()) : null,
                   fopt.getCustomMetadata());
         } else if (folderId != Mailbox.ID_AUTO_INCREMENT && folderId != subfolder.getId()) {
           throw ServiceException.FAILURE(
@@ -672,7 +670,7 @@ public class MailboxFolders implements MailboxFolderStore {
 
       Folder folder = getFolderById(folderId);
       mbox.checkItemChangeID(folder);
-      folder.setUrl(url);
+      folder.setUrl(subscriptionUrl(folder.getDefaultView(), url));
       success = true;
       updateRssDataSource(folder);
     } finally {
@@ -733,22 +731,26 @@ public class MailboxFolders implements MailboxFolderStore {
         attrs.put(Provisioning.A_zimbraDataSourceEnabled, LdapConstants.LDAP_TRUE);
         attrs.put(Provisioning.A_zimbraDataSourceFolderId, Integer.toString(folder.getId()));
 
-        DataSourceType type;
-        String name;
-        if (folder.getDefaultView() == MailItem.Type.APPOINTMENT) {
-          type = DataSourceType.cal;
-          name = "CAL-" + folder.getId();
-        } else {
-          type = DataSourceType.rss;
-          name = "RSS-" + folder.getId();
-        }
-
-        ds = prov.createDataSource(account, type, name, attrs);
+        ds = prov.createDataSource(account, DataSourceType.cal, "CAL-" + folder.getId(), attrs);
         DataSourceManager.updateSchedule(account, ds);
       }
     } catch (ServiceException e) {
       ZimbraLog.mailbox.warn("Unable to update data source for folder %s.", folder.getPath(), e);
     }
+  }
+
+  private static void checkCanSubscribe(MailItem.Type view) throws ServiceException {
+    if (!canSubscribe(view)) {
+      throw ServiceException.INVALID_REQUEST("only a calendar can subscribe to a URL", null);
+    }
+  }
+
+  private static boolean canSubscribe(MailItem.Type view) {
+    return view == MailItem.Type.APPOINTMENT;
+  }
+
+  private static String subscriptionUrl(MailItem.Type view, String url) {
+    return canSubscribe(view) ? url : null;
   }
 
   public void synchronizeFolder(OperationContext octxt, int folderId) throws ServiceException {
@@ -763,6 +765,7 @@ public class MailboxFolders implements MailboxFolderStore {
 
     // get the remote data, skipping anything we've already seen (if applicable)
     Folder folder = getFolderById(octxt, folderId);
+    checkCanSubscribe(folder.getDefaultView());
     Folder.SyncData fsd = subscription ? folder.getSyncData() : null;
     FeedManager.SubscriptionData<?> sdata =
         FeedManager.retrieveRemoteDatasource(mbox.getAccount(), url, fsd);
@@ -816,112 +819,101 @@ public class MailboxFolders implements MailboxFolderStore {
     Set<String> calUidsSeen = new HashSet<>();
     int numSkipped = 0;
     for (Object obj : items) {
-      try {
-        if (obj instanceof Invite) {
-          Invite inv = (Invite) obj;
-          String uid = inv.getUid();
-          if (uid == null) {
-            uid = UUIDUtil.generateUUID();
-            inv.setUid(uid);
-          }
-          // Create the event in accepted state.  (bug 41639)
-          inv.setPartStat(IcalXmlStrMap.PARTSTAT_ACCEPTED);
-          inv.setRsvp(false);
+      if (obj instanceof Invite) {
+        Invite inv = (Invite) obj;
+        String uid = inv.getUid();
+        if (uid == null) {
+          uid = UUIDUtil.generateUUID();
+          inv.setUid(uid);
+        }
+        // Create the event in accepted state.  (bug 41639)
+        inv.setPartStat(IcalXmlStrMap.PARTSTAT_ACCEPTED);
+        inv.setRsvp(false);
 
-          boolean addRevision;
-          if (!calUidsSeen.contains(uid)) {
-            addRevision = true;
-            calUidsSeen.add(uid);
+        boolean addRevision;
+        if (!calUidsSeen.contains(uid)) {
+          addRevision = true;
+          calUidsSeen.add(uid);
+        } else {
+          addRevision = false;
+        }
+        try {
+          boolean importIt;
+          Appointment calItem = new MailboxCalendar(mbox).getCalendarItemByUid(octxtNoConflicts, uid);
+          if (calItem == null) {
+            // New appointment.  Import it.
+            importIt = true;
           } else {
-            addRevision = false;
-          }
-          try {
-            boolean importIt;
-            Appointment calItem = new MailboxCalendar(mbox).getCalendarItemByUid(octxtNoConflicts, uid);
-            if (calItem == null) {
-              // New appointment.  Import it.
+            toRemove.remove(calItem.getId());
+            Folder curFolder = calItem.getFolder();
+            boolean sameFolder = curFolder.getId() == folder.getId();
+            boolean inTrashOrSpam = !sameFolder && (curFolder.inTrash() || curFolder.inSpam());
+            if (inTrashOrSpam) {
+              // If appointment is under trash/spam, delete it now to allow the downloaded invite
+              // to
+              // be imported cleanly.  Appointment in trash/spam is effectively non-existent,
+              // because
+              // it will eventually get purged.
+              new MailboxItems(mbox).delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
               importIt = true;
             } else {
-              toRemove.remove(calItem.getId());
-              Folder curFolder = calItem.getFolder();
-              boolean sameFolder = curFolder.getId() == folder.getId();
-              boolean inTrashOrSpam = !sameFolder && (curFolder.inTrash() || curFolder.inSpam());
-              if (inTrashOrSpam) {
-                // If appointment is under trash/spam, delete it now to allow the downloaded invite
-                // to
-                // be imported cleanly.  Appointment in trash/spam is effectively non-existent,
-                // because
-                // it will eventually get purged.
+              Invite[] oldInvites = calItem.getInvites();
+              if (oldInvites.length == 0) {
+                // Something is seriously wrong with the existing calendar item.  Delete it so
+                // new invite will import cleanly
                 new MailboxItems(mbox).delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
                 importIt = true;
               } else {
-                Invite[] oldInvites = calItem.getInvites();
-                if (oldInvites.length == 0) {
-                  // Something is seriously wrong with the existing calendar item.  Delete it so
-                  // new invite will import cleanly
-                  new MailboxItems(mbox).delete(octxtNoConflicts, calItem.getId(), MailItem.Type.UNKNOWN);
-                  importIt = true;
+                // Don't import if item is in a different folder.  It might be a regular
+                // appointment, and
+                // should not be overwritten by a feed version. (bug 14306)
+                // Import only if downloaded version is newer.
+                boolean changed;
+                Invite curInv = calItem.getInvite(inv.getRecurId());
+                if (curInv == null) {
+                  // We have an appointment with the same UID, but don't have an invite
+                  // with the same RECURRENCE-ID.  Treat it as a changed item.
+                  changed = true;
                 } else {
-                  // Don't import if item is in a different folder.  It might be a regular
-                  // appointment, and
-                  // should not be overwritten by a feed version. (bug 14306)
-                  // Import only if downloaded version is newer.
-                  boolean changed;
-                  Invite curInv = calItem.getInvite(inv.getRecurId());
-                  if (curInv == null) {
-                    // We have an appointment with the same UID, but don't have an invite
-                    // with the same RECURRENCE-ID.  Treat it as a changed item.
+                  if (inv.getSeqNo() > curInv.getSeqNo()) {
                     changed = true;
+                  } else if (inv.getSeqNo() == curInv.getSeqNo()) {
+                    // Compare LAST-MODIFIED rather than DTSTAMP. (bug 55735)
+                    changed = inv.getLastModified() > curInv.getLastModified();
                   } else {
-                    if (inv.getSeqNo() > curInv.getSeqNo()) {
-                      changed = true;
-                    } else if (inv.getSeqNo() == curInv.getSeqNo()) {
-                      // Compare LAST-MODIFIED rather than DTSTAMP. (bug 55735)
-                      changed = inv.getLastModified() > curInv.getLastModified();
-                    } else {
-                      changed = false;
-                    }
+                    changed = false;
                   }
-                  importIt = sameFolder && changed;
-                  if (!importIt && ZimbraLog.calendar.isDebugEnabled()) {
-                    if (sameFolder) {
-                      ZimbraLog.calendar.debug(
-                          "Skip importing UID=%s. Already present & not newer. "
-                              + " SEQUENCE/LAST-MODIFIED old=%s,%s new=%s,%s",
-                          uid,
-                          curInv.getSeqNo(),
-                          curInv.getLastModified(),
-                          inv.getSeqNo(),
-                          inv.getLastModified());
-                    } else {
-                      ZimbraLog.calendar.debug(
-                          "Skip importing UID=%s. Already in different folder id=%d",
-                          uid, curFolder.getId());
-                    }
+                }
+                importIt = sameFolder && changed;
+                if (!importIt && ZimbraLog.calendar.isDebugEnabled()) {
+                  if (sameFolder) {
+                    ZimbraLog.calendar.debug(
+                        "Skip importing UID=%s. Already present & not newer. "
+                            + " SEQUENCE/LAST-MODIFIED old=%s,%s new=%s,%s",
+                        uid,
+                        curInv.getSeqNo(),
+                        curInv.getLastModified(),
+                        inv.getSeqNo(),
+                        inv.getLastModified());
+                  } else {
+                    ZimbraLog.calendar.debug(
+                        "Skip importing UID=%s. Already in different folder id=%d",
+                        uid, curFolder.getId());
                   }
                 }
               }
             }
-            if (importIt) {
-              new MailboxCalendar(mbox).addInvite(octxtNoConflicts, inv, folder.getId(), true, addRevision);
-            } else {
-              numSkipped++;
-            }
-          } catch (ServiceException e) {
-            ZimbraLog.calendar.warn(
-                "Skipping bad iCalendar object UID=%s during import into folder id=%d",
-                inv.getUid(), folder.getId(), e);
           }
-        } else if (obj instanceof ParsedMessage) {
-          DeliveryOptions dopt =
-              new DeliveryOptions()
-                  .setFolderId(folder)
-                  .setNoICal(true)
-                  .setFlags(Flag.BITMASK_UNREAD);
-          new MailboxMail(mbox).addMessage(octxtNoConflicts, (ParsedMessage) obj, dopt, null);
+          if (importIt) {
+            new MailboxCalendar(mbox).addInvite(octxtNoConflicts, inv, folder.getId(), true, addRevision);
+          } else {
+            numSkipped++;
+          }
+        } catch (ServiceException e) {
+          ZimbraLog.calendar.warn(
+              "Skipping bad iCalendar object UID=%s during import into folder id=%d",
+              inv.getUid(), folder.getId(), e);
         }
-      } catch (IOException e) {
-        throw ServiceException.FAILURE("IOException", e);
       }
     }
 
@@ -938,7 +930,7 @@ public class MailboxFolders implements MailboxFolderStore {
     long lastModDate = sdata.getLastModifiedDate();
     if (subscription && lastModDate > 0) {
       try {
-        setSubscriptionData(octxt, folder.getId(), lastModDate, sdata.getMostRecentGuid());
+        setSubscriptionData(octxt, folder.getId(), lastModDate, null);
       } catch (Exception e) {
         ZimbraLog.mailbox.warn("could not update feed metadata", e);
       }
