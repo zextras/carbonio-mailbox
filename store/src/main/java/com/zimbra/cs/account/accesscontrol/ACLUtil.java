@@ -6,8 +6,11 @@
 package com.zimbra.cs.account.accesscontrol;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.zimbra.common.service.ServiceException;
@@ -71,6 +74,8 @@ public final class ACLUtil {
         for (ZimbraACE ace : aces) {
             ZimbraACE.validate(ace);
         }
+        prov.reload(target);
+        String[] storedAces = target.getMultiAttr(Provisioning.A_zimbraACE);
         ZimbraACL acl = getACL(target, Boolean.TRUE);
         List<ZimbraACE> granted = null;
 
@@ -87,7 +92,7 @@ public final class ACLUtil {
             granted = acl.grantAccess(aces);
         }
 
-        serialize(prov, target, acl);
+        serialize(prov, target, storedAces, acl);
 
         PermissionCache.invalidateCache(target);
 
@@ -101,6 +106,8 @@ public final class ACLUtil {
      */
     public static List<ZimbraACE> revokeRight(Provisioning prov, Entry target, Set<ZimbraACE> aces)
     throws ServiceException {
+        prov.reload(target);
+        String[] storedAces = target.getMultiAttr(Provisioning.A_zimbraACE);
         ZimbraACL acl = getACL(target, Boolean.TRUE);
         if (acl == null) {
             return new ArrayList<>(); // return empty list
@@ -112,7 +119,7 @@ public final class ACLUtil {
         // The new ACL will be loaded when it is needed.
         acl = acl.clone();
         List<ZimbraACE> revoked = acl.revokeAccess(aces);
-        serialize(prov, target, acl);
+        serialize(prov, target, storedAces, acl);
 
         PermissionCache.invalidateCache(target);
 
@@ -122,10 +129,28 @@ public final class ACLUtil {
     /**
      * Persists grants in LDAP
      */
-    private static void serialize(Provisioning prov, Entry entry, ZimbraACL acl)
+    private static void serialize(Provisioning prov, Entry entry, String[] storedAces, ZimbraACL acl)
     throws ServiceException {
-        // modifyAttrs will erase cached ACL and permission cache on the target
-        prov.modifyAttrs(entry, Collections.singletonMap(Provisioning.A_zimbraACE, acl.serialize()));
+        Set<String> before = new LinkedHashSet<>(Arrays.asList(storedAces));
+        Set<String> after = new LinkedHashSet<>(acl.serialize());
+        Map<String, Object> changes = new HashMap<>();
+        List<String> removed = difference(before, after);
+        List<String> added = difference(after, before);
+        if (!removed.isEmpty()) {
+            changes.put("-" + Provisioning.A_zimbraACE, removed);
+        }
+        if (!added.isEmpty()) {
+            changes.put("+" + Provisioning.A_zimbraACE, added);
+        }
+        if (!changes.isEmpty()) {
+            prov.modifyAttrs(entry, changes);
+        }
+    }
+
+    private static List<String> difference(Set<String> values, Set<String> toExclude) {
+        List<String> result = new ArrayList<>(values);
+        result.removeAll(toExclude);
+        return result;
     }
 
     /**
