@@ -7,29 +7,20 @@ package com.zimbra.cs.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.google.common.base.Charsets;
 import com.zimbra.common.localconfig.ConfigException;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.common.mime.MimeConstants;
-import com.zimbra.cs.mime.MPartInfo;
-import com.zimbra.cs.mime.ParsedMessage;
+import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.service.FeedManager.RemoteDataInfo;
-import com.zimbra.cs.service.FeedManager.SubscriptionData;
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.io.ByteArrayInputStream;
 import java.net.InetAddress;
-import java.nio.charset.Charset;
-import java.util.List;
+import java.nio.charset.StandardCharsets;
 import org.apache.hc.core5.net.URIBuilder;
 import org.dom4j.DocumentException;
 import org.eclipse.jetty.http.HttpStatus;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 public class FeedManagerTest {
@@ -46,84 +37,16 @@ public class FeedManagerTest {
 	}
 
 	@Test
-	void subject() throws Exception {
-		assertEquals("", FeedManager.stripXML(null), "null");
-		assertEquals("test subject", FeedManager.stripXML("test subject"), "no transform");
-		assertEquals("test subject test", FeedManager.stripXML("test <a>subject</a> test"), "link");
-		assertEquals("test subject", FeedManager.stripXML("test su<a>bject</a>"), "embed link");
-		assertEquals("test subject test", FeedManager.stripXML("test <b>subject</b> test"), "bold");
-		assertEquals("test subject", FeedManager.stripXML("test<br>subject"), "break");
-		assertEquals("test subject", FeedManager.stripXML("test <br>subject"), "space break");
-	}
+	void rejectsRssFeed() {
+		BufferedInputStream content = new BufferedInputStream(new ByteArrayInputStream(
+				"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>t</title></channel></rss>"
+						.getBytes(StandardCharsets.UTF_8)));
+		RemoteDataInfo rdi = new RemoteDataInfo(HttpStatus.OK_200, 0, content, MimeConstants.P_CHARSET_UTF8, 0);
 
-	@Test
-	@Disabled("add missing xml file")
-	void socialcastAtomFeed() throws Exception {
-		long lastModified = 0;
-		String expectedCharset = MimeConstants.P_CHARSET_UTF8;
-		BufferedInputStream content = new BufferedInputStream(
-				getClass().getResourceAsStream("socialcastAtomFeed.xml"));
-		RemoteDataInfo rdi = new RemoteDataInfo(HttpStatus.OK_200, 0, content, expectedCharset,
-				lastModified);
-		SubscriptionData<?> subsData = FeedManager.retrieveRemoteDatasource(null, rdi, null);
-		List<?> subs = subsData.getItems();
-		assertNotNull(subs, "List of subscriptions");
-		assertEquals(1, subs.size(), "Number of items");
-		for (Object obj : subs) {
-			if (obj instanceof ParsedMessage) {
-				ParsedMessage pm = (ParsedMessage) obj;
-				List<MPartInfo> parts = pm.getMessageParts();
-				assertEquals(1, parts.size(), "Number of message parts");
-				String msgContent = streamToString(parts.get(0).getMimePart().getInputStream(),
-						Charsets.UTF_8);
-				assertTrue(msgContent.indexOf("Congratulations for passing!") > 0,
-						"Text from inside <div>");
-				assertTrue(msgContent.indexOf(
-								"https://pink.socialcast.com/messages/15629747-active-learner-thanks-to-cccc") > 0,
-						"Article reference");
-			} else {
-				fail("Expecting a ParsedMessage where is " + obj.getClass().getName());
-			}
-		}
-	}
+		ServiceException exception = assertThrows(ServiceException.class,
+				() -> FeedManager.retrieveRemoteDatasource(null, rdi, null));
 
-	@Test
-	@Disabled("add missing xml file")
-	void atomEnabledOrg() throws Exception {
-		long lastModified = 0;
-		String expectedCharset = MimeConstants.P_CHARSET_UTF8;
-		BufferedInputStream content = new BufferedInputStream(
-				getClass().getResourceAsStream("atomEnabledOrg.xml"));
-		RemoteDataInfo rdi = new RemoteDataInfo(HttpStatus.OK_200, 0, content, expectedCharset,
-				lastModified);
-		SubscriptionData<?> subsData = FeedManager.retrieveRemoteDatasource(null, rdi, null);
-		List<?> subs = subsData.getItems();
-		assertNotNull(subs, "List of subscriptions");
-		assertEquals(2, subs.size(), "Number of items");
-		Object obj;
-		obj = subs.get(0);
-		if (obj instanceof ParsedMessage) {
-			ParsedMessage pm = (ParsedMessage) obj;
-			List<MPartInfo> parts = pm.getMessageParts();
-			assertEquals(1, parts.size(), "Number of message parts");
-			String msgContent = streamToString(parts.get(0).getMimePart().getInputStream(),
-					Charsets.UTF_8);
-			assertTrue(msgContent.indexOf("Rev 0.9 of the AtomAPI has just been posted") > 0,
-					"Some content text");
-		} else {
-			fail("Expecting a ParsedMessage where is " + obj.getClass().getName());
-		}
-		obj = subs.get(1);
-		if (obj instanceof ParsedMessage) {
-			ParsedMessage pm = (ParsedMessage) obj;
-			List<MPartInfo> parts = pm.getMessageParts();
-			assertEquals(1, parts.size(), "Number of message parts");
-			String msgContent = streamToString(parts.get(0).getMimePart().getInputStream(),
-					Charsets.UTF_8);
-			assertTrue(msgContent.indexOf("AtomAPI at ApacheCon in Las Vegas") > 0, "Some content text");
-		} else {
-			fail("Expecting a ParsedMessage where is " + obj.getClass().getName());
-		}
+		assertEquals(ServiceException.PARSE_ERROR, exception.getCode());
 	}
 
 	@Test
@@ -454,22 +377,5 @@ public class FeedManagerTest {
 		LC.zimbra_feed_manager_blacklist.setDefault("");
 		assertFalse(FeedManager.isBlockedFeedAddress(new URIBuilder("http://fake.test/feed")));
 		assertFalse(FeedManager.isBlockedFeedAddress(new URIBuilder("http://example.test/feed")));
-	}
-
-	public static String streamToString(InputStream stream, Charset cs)
-			throws IOException {
-		try {
-			Reader reader = new BufferedReader(
-					new InputStreamReader(stream, cs));
-			StringBuilder builder = new StringBuilder();
-			char[] buffer = new char[8192];
-			int read;
-			while ((read = reader.read(buffer, 0, buffer.length)) > 0) {
-				builder.append(buffer, 0, read);
-			}
-			return builder.toString();
-		} finally {
-			stream.close();
-		}
 	}
 }
