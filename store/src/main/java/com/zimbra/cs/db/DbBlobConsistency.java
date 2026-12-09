@@ -10,9 +10,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.google.common.collect.Multimap;
 import com.zimbra.common.service.ServiceException;
@@ -101,7 +101,7 @@ public class DbBlobConsistency {
     public static int getNumRows(DbConnection conn, Mailbox mbox, String tableName,
                                  String idColName, Multimap<Integer, Integer> idRevs)
     throws ServiceException {
-        Set<Integer> mail_itemIds = currentItemIds(idRevs);
+        Set<Integer> itemIds = currentItemIds(idRevs);
         PreparedStatement stmt = null;
         ResultSet rs = null;
         try {
@@ -109,12 +109,12 @@ public class DbBlobConsistency {
             sql.append("SELECT COUNT(*) FROM ").append(
                     DbMailbox.qualifyTableName(mbox, tableName)).append(" WHERE ").
                     append(DbMailItem.IN_THIS_MAILBOX_AND);
-            appendIdFilter(sql, idColName, mail_itemIds);
+            appendIdFilter(sql, idColName, itemIds);
 
             stmt = conn.prepareStatement(sql.toString());
             int pos = 1;
             pos = DbMailItem.setMailboxId(stmt, mbox, pos);
-            for (int itemId : mail_itemIds) {
+            for (int itemId : itemIds) {
                 stmt.setInt(pos++, itemId);
             }
             rs = stmt.executeQuery();
@@ -131,7 +131,7 @@ public class DbBlobConsistency {
     public static void export(DbConnection conn, Mailbox mbox, String tableName,
                               String idColName, Multimap<Integer, Integer> idRevs, String path)
     throws ServiceException {
-        Set<Integer> mail_itemIds = currentItemIds(idRevs);
+        Set<Integer> itemIds = currentItemIds(idRevs);
         PreparedStatement stmt = null;
 
         ZimbraLog.sqltrace.info("Exporting %d items in table %s to %s.", idRevs.size(), tableName, path);
@@ -141,12 +141,12 @@ public class DbBlobConsistency {
             sql.append("SELECT * FROM ").append(
                     DbMailbox.qualifyTableName(mbox, tableName)).append(" WHERE ").append(
                             DbMailItem.IN_THIS_MAILBOX_AND);
-            appendIdFilter(sql, idColName, mail_itemIds);
+            appendIdFilter(sql, idColName, itemIds);
             sql.append(" INTO OUTFILE ?");
             stmt = conn.prepareStatement(sql.toString());
             int pos = 1;
             pos = DbMailItem.setMailboxId(stmt, mbox, pos);
-            for (int itemId : mail_itemIds) {
+            for (int itemId : itemIds) {
                 stmt.setInt(pos++, itemId);
             }
             stmt.setString(pos++, path);
@@ -160,8 +160,8 @@ public class DbBlobConsistency {
 
     public static void delete(DbConnection conn, Mailbox mbox, Multimap<Integer, Integer> idRevs)
     throws ServiceException {
-        Set<Integer> mail_itemIds = currentItemIds(idRevs);
-        if (mail_itemIds.isEmpty()) {
+        Set<Integer> itemIds = currentItemIds(idRevs);
+        if (itemIds.isEmpty()) {
             return;
         }
         PreparedStatement miDumpstmt = null;
@@ -169,12 +169,12 @@ public class DbBlobConsistency {
             StringBuffer sql = new StringBuffer();
             sql.append("DELETE FROM ").append(
                     DbMailItem.getMailItemTableName(mbox, true)).append(" WHERE ").append(
-                            DbMailItem.IN_THIS_MAILBOX_AND).append(DbUtil.whereIn("id", mail_itemIds.size()));
+                            DbMailItem.IN_THIS_MAILBOX_AND).append(DbUtil.whereIn("id", itemIds.size()));
 
             miDumpstmt = conn.prepareStatement(sql.toString());
             int pos = 1;
             pos = DbMailItem.setMailboxId(miDumpstmt, mbox, pos);
-            for (int itemId : mail_itemIds) {
+            for (int itemId : itemIds) {
                 miDumpstmt.setInt(pos++, itemId);
             }
             miDumpstmt.execute();
@@ -187,13 +187,9 @@ public class DbBlobConsistency {
     }
 
     private static Set<Integer> currentItemIds(Multimap<Integer, Integer> idRevs) {
-        Set<Integer> ids = new HashSet<>();
-        for (Integer itemId : idRevs.keySet()) {
-            if (idRevs.get(itemId).contains(0)) {
-                ids.add(itemId);
-            }
-        }
-        return ids;
+        return idRevs.keySet().stream()
+                .filter(itemId -> idRevs.get(itemId).contains(0))
+                .collect(Collectors.toSet());
     }
 
     private static void appendIdFilter(StringBuffer sql, String idColName, Set<Integer> ids) {
