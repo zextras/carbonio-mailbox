@@ -20,6 +20,7 @@ export default {
         preset: 'conventionalcommits',
         releaseRules: [
           // enable release also for refactor and build commits
+          { breaking: true, release: 'major' },
           { type: 'refactor', release: 'patch' },
           { type: 'build', release: 'patch' },
           { type: 'ci', release: 'patch' },

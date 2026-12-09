@@ -6,11 +6,13 @@ package com.zimbra.cs.mailbox;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.common.mailbox.FolderStore;
 import com.zimbra.common.mailbox.GrantGranteeType;
+import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.datasource.DataSourceTask;
 import com.zimbra.cs.db.DbScheduledTask;
@@ -50,23 +52,51 @@ class MailboxFoldersTest extends MailboxTestSuite {
   void changesSubscriptionUrl() throws Exception {
     Folder folder =
         folders.createFolder(
-            null, "/news", new Folder.FolderOptions().setUrl("https://feeds.test.com/old"));
+            null, "/holidays", calendarOptions().setUrl("https://calendar.test.com/old.ics"));
 
-    folders.setFolderUrl(null, folder.getId(), "https://feeds.test.com/new");
+    folders.setFolderUrl(null, folder.getId(), "https://calendar.test.com/new.ics");
 
-    assertEquals("https://feeds.test.com/new", reload(folder).getUrl());
+    assertEquals("https://calendar.test.com/new.ics", reload(folder).getUrl());
   }
 
   @Test
-  void schedulesFeedSyncForSubscribedFolder() throws Exception {
+  void schedulesSyncForSubscribedCalendar() throws Exception {
     folders.createFolder(
         null,
-        "news",
+        "holidays",
         Mailbox.ID_FOLDER_USER_ROOT,
-        new Folder.FolderOptions().setUrl("https://feeds.test.com/news"));
+        calendarOptions().setUrl("https://calendar.test.com/holidays.ics"));
 
     assertEquals(
         1, DbScheduledTask.getTasks(DataSourceTask.class.getName(), mailbox.getId()).size());
+  }
+
+  @Test
+  void dropsUrlOnNewMailFolder() throws Exception {
+    Folder.FolderOptions options =
+        new Folder.FolderOptions()
+            .setDefaultView(MailItem.Type.MESSAGE)
+            .setUrl("https://feeds.test.com/news");
+
+    Folder byName = folders.createFolder(null, "news", Mailbox.ID_FOLDER_USER_ROOT, options);
+    Folder byPath = folders.createFolder(null, "/archive/news", options);
+
+    assertEquals("", reload(byName).getUrl());
+    assertEquals("", reload(byPath).getUrl());
+    assertEquals(
+        0, DbScheduledTask.getTasks(DataSourceTask.class.getName(), mailbox.getId()).size());
+  }
+
+  @Test
+  void rejectsFeedImportIntoMailFolder() throws Exception {
+    Folder folder = createFolder("news");
+
+    ServiceException exception =
+        assertThrows(
+            ServiceException.class,
+            () -> folders.importFeed(null, folder.getId(), "https://feeds.test.com/news", false));
+
+    assertEquals(ServiceException.INVALID_REQUEST, exception.getCode());
   }
 
   @Test
@@ -206,6 +236,10 @@ class MailboxFoldersTest extends MailboxTestSuite {
 
   private Folder createFolder(String name) throws Exception {
     return folders.createFolder(null, "/" + name, new Folder.FolderOptions());
+  }
+
+  private static Folder.FolderOptions calendarOptions() {
+    return new Folder.FolderOptions().setDefaultView(MailItem.Type.APPOINTMENT);
   }
 
   private Folder reload(Folder folder) throws Exception {
