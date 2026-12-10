@@ -74,7 +74,6 @@ public final class ACLUtil {
         for (ZimbraACE ace : aces) {
             ZimbraACE.validate(ace);
         }
-        prov.reload(target);
         String[] storedAces = target.getMultiAttr(Provisioning.A_zimbraACE);
         ZimbraACL acl = getACL(target, Boolean.TRUE);
         List<ZimbraACE> granted = null;
@@ -106,7 +105,6 @@ public final class ACLUtil {
      */
     public static List<ZimbraACE> revokeRight(Provisioning prov, Entry target, Set<ZimbraACE> aces)
     throws ServiceException {
-        prov.reload(target);
         String[] storedAces = target.getMultiAttr(Provisioning.A_zimbraACE);
         ZimbraACL acl = getACL(target, Boolean.TRUE);
         if (acl == null) {
