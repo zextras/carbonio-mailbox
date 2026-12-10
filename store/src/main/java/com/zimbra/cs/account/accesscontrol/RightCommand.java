@@ -1424,11 +1424,8 @@ public class RightCommand {
             return;
         }
 
-        Set<ZimbraACE> aces = new HashSet<>();
         ZimbraACE ace = new ZimbraACE(granteeId, gt, r, rightModifier, secret);
-        aces.add(ace);
-
-        ACLUtil.grantRight(prov, targetEntry, aces);
+        ACLUtil.addRights(prov, targetEntry, Set.of(ace));
         refreshMilter(targetEntry, r);
     }
 

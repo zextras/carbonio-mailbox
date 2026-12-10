@@ -14,6 +14,8 @@ import com.zimbra.cs.account.Domain;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.accesscontrol.Rights.Admin;
 import com.zimbra.soap.admin.type.CacheEntryType;
+import com.zimbra.soap.admin.type.GranteeSelector.GranteeBy;
+import com.zimbra.soap.type.TargetBy;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.UUID;
@@ -64,6 +66,45 @@ class ACLUtilTest extends MailboxTestSuite {
     ACLUtil.grantRight(provisioning, outdatedCopy, Set.of(deny(admin, Admin.R_setAccountQuota)));
 
     assertEquals(Set.of("setAccountQuota", "-setAccountQuota"), storedRightNames(domain));
+  }
+
+  @Test
+  void addRightsFromOutdatedCopyKeepsGrantsStoredInTheMeantime() throws Exception {
+    final Domain domain = createDomain();
+    final Account admin = createDelegatedAdmin();
+    final Domain outdatedCopy = loadUncached(domain);
+
+    ACLUtil.addRights(provisioning, loadUncached(domain), Set.of(allow(admin, Admin.R_setAccountQuota)));
+    ACLUtil.addRights(provisioning, outdatedCopy, Set.of(allow(admin, Admin.R_getAccountInfo)));
+
+    assertEquals(Set.of("setAccountQuota", "getAccountInfo"), storedRightNames(domain));
+  }
+
+  @Test
+  void grantingDenyAddsItNextToAllow() throws Exception {
+    final Domain domain = createDomain();
+    final Account admin = createDelegatedAdmin();
+
+    grant(domain, admin, null);
+    grant(domain, admin, RightModifier.RM_DENY);
+
+    assertEquals(Set.of("setAccountQuota", "-setAccountQuota"), storedRightNames(domain));
+  }
+
+  @Test
+  void grantingTheSameRightTwiceStoresItOnce() throws Exception {
+    final Domain domain = createDomain();
+    final Account admin = createDelegatedAdmin();
+
+    grant(domain, admin, null);
+    grant(domain, admin, null);
+
+    assertEquals(1, loadUncached(domain).getMultiAttr(Provisioning.A_zimbraACE).length);
+  }
+
+  private static void grant(Domain domain, Account grantee, RightModifier modifier) throws ServiceException {
+    provisioning.grantRight("domain", TargetBy.name, domain.getName(),
+        "usr", GranteeBy.name, grantee.getName(), null, "setAccountQuota", modifier);
   }
 
   private static Domain createDomain() throws ServiceException {

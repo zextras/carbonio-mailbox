@@ -98,6 +98,25 @@ public final class ACLUtil {
         return granted;
     }
 
+    static void addRights(Provisioning prov, Entry target, Set<ZimbraACE> aces)
+    throws ServiceException {
+        for (ZimbraACE ace : aces) {
+            ZimbraACE.validate(ace);
+        }
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("+" + Provisioning.A_zimbraACE, serialize(aces));
+        prov.modifyAttrs(target, changes);
+        PermissionCache.invalidateCache(target);
+    }
+
+    private static List<String> serialize(Set<ZimbraACE> aces) {
+        List<String> values = new ArrayList<>();
+        for (ZimbraACE ace : aces) {
+            values.add(ace.serialize());
+        }
+        return values;
+    }
+
     /**
      * Revoke(remove) rights from a target entry.
      * If a right was not previously granted on the target, NO error is thrown.
