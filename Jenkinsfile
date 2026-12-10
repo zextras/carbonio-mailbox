@@ -217,6 +217,80 @@ pipeline {
                         ])
                     }
                 }
+
+                stage('k3d smoke tests') {
+                    agent {
+                        kubernetes {
+                            inheritFrom 'docker-build-v1'
+                            yamlMergeStrategy merge()
+                            yaml '''
+spec:
+  containers:
+  - name: dind
+    resources:
+      requests:
+        cpu: "4"
+        memory: "8Gi"
+      limits:
+        memory: "16Gi"
+'''
+                        }
+                    }
+                    options {
+                        timeout(time: 75, unit: 'MINUTES')
+                    }
+                    steps {
+                        checkout scm
+                        unstash 'staging'
+                        dir('k3d') {
+                            checkout([
+                                    $class: 'GitSCM',
+                                    branches: [[name: '74afcb2d7aee58bbd1be21b239aecdf4f02fb976']],
+                                    userRemoteConfigs: [[
+                                            url: 'git@github.com:zextras/carbonio-k3d.git',
+                                            credentialsId: 'jenkins-integration-with-github-account'
+                                    ]]
+                            ])
+                        }
+                        container('dind') {
+                            sh 'apk add --no-cache bash make python3 curl'
+                            sh 'timeout 60 sh -c "until docker info >/dev/null 2>&1; do sleep 1; done"'
+                            sh 'cp -a staging/. .'
+                            catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                                withCredentials([usernamePassword(credentialsId: 'private-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASS')]) {
+                                    sh 'echo "$REGISTRY_PASS" | docker login registry.dev.zextras.com -u "$REGISTRY_USER" --password-stdin'
+                                    sh 'docker build -f docker/mailbox/Dockerfile -t localhost/carbonio-mailbox:ci .'
+                                    dir('k3d') {
+                                        sh 'make prepare'
+                                        sh 'make up CLUSTER_CIDR=10.142.0.0/16 SERVICE_CIDR=10.143.0.0/16 || { make status || true; exit 1; }'
+                                        sh 'make import_image IMAGE=localhost/carbonio-mailbox:ci'
+                                        writeFile file: 'chart/values.local.yaml', text: '''image:
+  pullPolicy: IfNotPresent
+images:
+  carbonio-mailbox: localhost/carbonio-mailbox:ci
+'''
+                                        sh 'make upgrade || { make status || true; exit 1; }'
+                                    }
+                                }
+                                sh '''
+                                    docker run --rm --network host -v "$PWD/e2e:/e2e" -w /e2e \
+                                        ghcr.io/orange-opensource/hurl:8.0.1 -k --test \
+                                        --variable host=localhost --variable domain=carbonio.localhost \
+                                        --glob '**/*.hurl'
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        cleanup {
+                            container('dind') {
+                                dir('k3d') {
+                                    sh 'make down || true'
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
         }
