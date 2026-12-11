@@ -7,7 +7,6 @@ public enum Category {
   CONFIG("help on config-related commands"),
   COS("help on COS-related commands"),
   DOMAIN("help on domain-related commands"),
-  FREEBUSY("help on free/busy-related commands"),
   LIST("help on distribution list-related commands"),
   LOG("help on logging commands"),
   MISC("help on misc commands"),
