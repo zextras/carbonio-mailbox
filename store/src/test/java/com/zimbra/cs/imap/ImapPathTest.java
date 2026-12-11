@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.zextras.mailbox.MailboxTestSuite;
 import com.zimbra.cs.account.Account;
+import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.account.Server;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -97,5 +100,28 @@ public class ImapPathTest extends MailboxTestSuite {
 				"belongsTo should return TRUE with same credentials as were passed to the constructor");
 		assertEquals(acct.toString(), i4Path.getOwnerAccount().toString(), "Incorrect owner account");
 		assertEquals("\"home/%/%\"", i4Path.asUtf7String(), "Incorrect UTF7-encoded path");
+	}
+
+	@Test
+	void mailFoldersOnlyIsTrueWhenServerHasNoValue() throws Exception {
+		Server server = Provisioning.getInstance().getLocalServer();
+		Provisioning.getInstance()
+				.modifyAttrs(server, Map.of("zimbraImapDisplayMailFoldersOnly", ""));
+
+		assertTrue(ImapPath.isImapDisplayMailFoldersOnly());
+	}
+
+	@Test
+	void mailFoldersOnlyFollowsTheServerValue() throws Exception {
+		Server server = Provisioning.getInstance().getLocalServer();
+		try {
+			Provisioning.getInstance()
+					.modifyAttrs(server, Map.of("zimbraImapDisplayMailFoldersOnly", "FALSE"));
+
+			assertFalse(ImapPath.isImapDisplayMailFoldersOnly());
+		} finally {
+			Provisioning.getInstance()
+					.modifyAttrs(server, Map.of("zimbraImapDisplayMailFoldersOnly", ""));
+		}
 	}
 }
