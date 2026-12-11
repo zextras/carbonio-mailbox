@@ -1367,7 +1367,7 @@ public final class Message extends MailItem {
             // When updating an existing calendar item, ignore the
             // passed-in folderId which will usually be Inbox.  Leave
             // the calendar item in the folder it's currently in.
-            if (status.addRevision) status.calItem.snapshotRevision(false);
+            if (status.addRevision) status.calItem.incrementVersion(false);
             // If updating (but not canceling) an appointment in trash folder,
             // use default calendar folder and discard all existing invites.
             boolean discardExistingInvites = false;
