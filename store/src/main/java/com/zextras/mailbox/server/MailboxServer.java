@@ -26,10 +26,12 @@ public class MailboxServer {
 
   private final Server server;
   private final Db db;
+  private final MailboxServerHooks hooks;
 
-	MailboxServer(Server server, Db db) {
+	MailboxServer(Server server, Db db, MailboxServerHooks hooks) {
 		this.server = server;
 		this.db = db;
+		this.hooks = hooks;
 	}
 
 	public static class InstantiationException extends Exception {
@@ -58,7 +60,9 @@ public class MailboxServer {
   public void start() throws Exception {
     ZimbraLog.misc.info("Starting mailbox server");
     initDependencies(); // old FirstServlet#init
+    hooks.beforeStartup();
     Zimbra.startup(db);
+    hooks.beforeServing();
     server.start();
     com.zextras.carbonio.systemd.SystemdNotify.ready("mailbox ready");
     ZimbraLog.misc.info("Mailbox server started");
@@ -67,6 +71,7 @@ public class MailboxServer {
   public void stop() {
     try {
       if (server != null) server.stop();
+      hooks.beforeShutdown();
       ZimbraLog.misc.info("Shutting down mailbox server");
       Zimbra.shutdown();
       ZimbraLog.misc.info("Mailbox server shut down");

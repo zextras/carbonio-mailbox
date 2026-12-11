@@ -8,6 +8,7 @@ package com.zextras.mailbox.util;
 
 import com.zextras.mailbox.MailboxEnvironmentSetupHelper;
 import com.zextras.mailbox.server.MailboxServer;
+import com.zextras.mailbox.server.MailboxServerHooks;
 import com.zextras.mailbox.util.CreateAccount.Factory;
 import com.zimbra.common.localconfig.LC;
 import com.zimbra.cs.account.Provisioning;
@@ -37,6 +38,7 @@ public class MailboxServerExtension implements BeforeAllCallback, AfterAllCallba
 	private final int authzApiPort;
 	private static final String DOMAIN = "test.com";
 
+	private MailboxServerHooks hooks = MailboxServerHooks.NONE;
 	private MailboxServer mailboxServer;
 	private TestHttpClient httpClient;
 	private File tmpDir;
@@ -47,6 +49,11 @@ public class MailboxServerExtension implements BeforeAllCallback, AfterAllCallba
 		this.adminPort = PortUtil.findFreePort();
 		this.internalApiPort = PortUtil.findFreePort();
 		this.authzApiPort = PortUtil.findFreePort();
+	}
+
+	public MailboxServerExtension withHooks(MailboxServerHooks hooks) {
+		this.hooks = hooks;
+		return this;
 	}
 
 	@Override
@@ -79,6 +86,7 @@ public class MailboxServerExtension implements BeforeAllCallback, AfterAllCallba
 				.withDomain(DOMAIN)
 				.withUserPort(userHttpPort)
 				.withUserHttpsPort(userHttpsPort)
+				.withHooks(hooks)
 				.create();
 		mailboxServer.start();
 		httpClient = new TestHttpClient();
