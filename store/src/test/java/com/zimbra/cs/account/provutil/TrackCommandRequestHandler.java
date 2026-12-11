@@ -59,7 +59,6 @@ import com.zimbra.soap.admin.message.ModifyDataSourceResponse;
 import com.zimbra.soap.admin.message.ModifyDistributionListResponse;
 import com.zimbra.soap.admin.message.ModifyDomainResponse;
 import com.zimbra.soap.admin.message.ModifyServerResponse;
-import com.zimbra.soap.admin.message.PushFreeBusyResponse;
 import com.zimbra.soap.admin.message.RecalculateMailboxCountsResponse;
 import com.zimbra.soap.admin.message.SetPasswordResponse;
 import com.zimbra.soap.admin.message.UnregisterMailboxMoveOutResponse;
@@ -356,10 +355,6 @@ public class TrackCommandRequestHandler extends DocumentHandler {
     responseMapping.put("ModifyServerRequest", () -> {
       var resp = new ModifyServerResponse();
       resp.setServer(createServerInfo());
-      return jaxbToElement(resp);
-    });
-    responseMapping.put("PushFreeBusyRequest", () -> {
-      var resp = new PushFreeBusyResponse();
       return jaxbToElement(resp);
     });
     responseMapping.put("RecalculateMailboxCountsRequest", () -> {

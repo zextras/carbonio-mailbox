@@ -509,24 +509,6 @@ public class ProvUtilRegressionTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
-          "getAllFbp",
-          "getAllFbp -v",
-          "getFreebusyQueueInfo",
-          "getFreebusyQueueInfo provider-name",
-          "purgeFreebusyQueue",
-          "purgeFreebusyQueue provider-name",
-          "pushFreebusy 186c1c23-d2ad-46b4-9efd-ddd890b1a4a2d",
-          "pushFreebusy 301c1dab-c07d-478c-b5db-eaffcc64b593 301c1dab-c07d-478c-b5db-eaffcc64b593",
-          "pushFreebusy 301c1dab-c07d-478c-b5db-eaffcc64b593 301c1dab-c07d-478c-b5db-eaffcc64b593 301c1dab-c07d-478c-b5db-eaffcc64b593",
-          "pushFreebusy test@test.com",
-          "pushFreebusyDomain example.com"
-  })
-  void provUtilFreebusy(String cmd) throws IOException {
-    run(cmd);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {
           "-l getAllAccounts -e -v -s localhost test.com",
           "-l getAllAccounts -s localhost",
           "-l getAllAccounts -s localhost test.com",

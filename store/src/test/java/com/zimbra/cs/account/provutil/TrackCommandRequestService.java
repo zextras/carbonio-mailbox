@@ -136,10 +136,6 @@ public class TrackCommandRequestService implements DocumentService {
           , AdminConstants.FLUSH_CACHE_REQUEST
           , AdminConstants.COUNT_ACCOUNT_REQUEST
           , AdminConstants.GET_SHARE_INFO_REQUEST
-          , AdminConstants.GET_ALL_FREE_BUSY_PROVIDERS_REQUEST
-          , AdminConstants.GET_FREE_BUSY_QUEUE_INFO_REQUEST
-          , AdminConstants.PUSH_FREE_BUSY_REQUEST
-          , AdminConstants.PURGE_FREE_BUSY_QUEUE_REQUEST
           , AdminConstants.PURGE_ACCOUNT_CALENDAR_CACHE_REQUEST
           , AdminConstants.GET_DELEGATED_ADMIN_CONSTRAINTS_REQUEST
           , AdminConstants.GET_RIGHTS_DOC_REQUEST

@@ -305,16 +305,6 @@ public final class AdminConstants {
   public static final String E_RESET_ALL_LOGGERS_RESPONSE = "ResetAllLoggersResponse";
 
   // f/b providers
-  public static final String E_GET_ALL_FREE_BUSY_PROVIDERS_REQUEST =
-      "GetAllFreeBusyProvidersRequest";
-  public static final String E_GET_ALL_FREE_BUSY_PROVIDERS_RESPONSE =
-      "GetAllFreeBusyProvidersResponse";
-  public static final String E_GET_FREE_BUSY_QUEUE_INFO_REQUEST = "GetFreeBusyQueueInfoRequest";
-  public static final String E_GET_FREE_BUSY_QUEUE_INFO_RESPONSE = "GetFreeBusyQueueInfoResponse";
-  public static final String E_PUSH_FREE_BUSY_REQUEST = "PushFreeBusyRequest";
-  public static final String E_PUSH_FREE_BUSY_RESPONSE = "PushFreeBusyResponse";
-  public static final String E_PURGE_FREE_BUSY_QUEUE_REQUEST = "PurgeFreeBusyQueueRequest";
-  public static final String E_PURGE_FREE_BUSY_QUEUE_RESPONSE = "PurgeFreeBusyQueueResponse";
 
   // calendar cache
   public static final String E_PURGE_ACCOUNT_CALENDAR_CACHE_REQUEST =
@@ -796,21 +786,6 @@ public final class AdminConstants {
       QName.get(E_RESET_ALL_LOGGERS_RESPONSE, NAMESPACE);
 
   // f/b providers
-  public static final QName GET_ALL_FREE_BUSY_PROVIDERS_REQUEST =
-      QName.get(E_GET_ALL_FREE_BUSY_PROVIDERS_REQUEST, NAMESPACE);
-  public static final QName GET_ALL_FREE_BUSY_PROVIDERS_RESPONSE =
-      QName.get(E_GET_ALL_FREE_BUSY_PROVIDERS_RESPONSE, NAMESPACE);
-  public static final QName GET_FREE_BUSY_QUEUE_INFO_REQUEST =
-      QName.get(E_GET_FREE_BUSY_QUEUE_INFO_REQUEST, NAMESPACE);
-  public static final QName GET_FREE_BUSY_QUEUE_INFO_RESPONSE =
-      QName.get(E_GET_FREE_BUSY_QUEUE_INFO_RESPONSE, NAMESPACE);
-  public static final QName PUSH_FREE_BUSY_REQUEST = QName.get(E_PUSH_FREE_BUSY_REQUEST, NAMESPACE);
-  public static final QName PUSH_FREE_BUSY_RESPONSE =
-      QName.get(E_PUSH_FREE_BUSY_RESPONSE, NAMESPACE);
-  public static final QName PURGE_FREE_BUSY_QUEUE_REQUEST =
-      QName.get(E_PURGE_FREE_BUSY_QUEUE_REQUEST, NAMESPACE);
-  public static final QName PURGE_FREE_BUSY_QUEUE_RESPONSE =
-      QName.get(E_PURGE_FREE_BUSY_QUEUE_RESPONSE, NAMESPACE);
 
   // calendar cache
   public static final QName PURGE_ACCOUNT_CALENDAR_CACHE_REQUEST =

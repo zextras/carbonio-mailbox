@@ -10,12 +10,10 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import javax.servlet.http.HttpServletRequest;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
@@ -40,7 +38,6 @@ import com.zimbra.cs.account.AuthTokenException;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.Server;
 import com.zimbra.cs.httpclient.HttpProxyUtil;
-import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.service.UserServlet;
 import com.zimbra.cs.service.mail.ToXML;
 import com.zimbra.cs.servlet.ZimbraServlet;
@@ -48,7 +45,19 @@ import com.zimbra.soap.DocumentHandler;
 import com.zimbra.soap.ProxyTarget;
 import com.zimbra.soap.ZimbraSoapContext;
 
-public class RemoteFreeBusyProvider extends FreeBusyProvider {
+public class RemoteFreeBusyProvider {
+
+    private static class Request {
+        private final String email;
+        private final int folder;
+        private final Account account;
+
+        private Request(String email, int folder, Account account) {
+            this.email = email;
+            this.folder = folder;
+            this.account = account;
+        }
+    }
 
     public RemoteFreeBusyProvider(HttpServletRequest httpReq, ZimbraSoapContext zsc,
                                   long start, long end, String exApptUid) {
@@ -61,22 +70,10 @@ public class RemoteFreeBusyProvider extends FreeBusyProvider {
         mExApptUid = exApptUid;
     }
 
-    @Override
-    public FreeBusyProvider getInstance() {
-        // special case this class as it's used to get free/busy of zimbra accounts
-        // on a remote mailbox host, and we can perform some shortcuts i.e.
-        // returning the proxied response straight to the main response.
-        // plus it requires additional resources such as original
-        // HttpServletRequest and ZimbraSoapContext.
-        return null;
-    }
-
-    @Override
-    public void addFreeBusyRequest(Request req) {
-        Account account = (Account) req.data;
-        if (account == null)
+    private void addFreeBusyRequest(Request req) {
+        if (req.account == null)
             return;
-        String hostname = account.getAttr(Provisioning.A_zimbraMailHost);
+        String hostname = req.account.getAttr(Provisioning.A_zimbraMailHost);
         StringBuilder buf = mRemoteAccountMap.get(hostname);
         if (buf == null)
             buf = new StringBuilder(req.email);
@@ -85,18 +82,15 @@ public class RemoteFreeBusyProvider extends FreeBusyProvider {
         mRemoteAccountMap.put(hostname, buf);
         mRequestList.add(req);
     }
-    public void addFreeBusyRequest(Account requestor, Account acct, String id, long start, long end, int folder) {
-        Request req = new Request(requestor, id, start, end, folder);
-        req.data = acct;
-        addFreeBusyRequest(req);
+    public void addFreeBusyRequest(Account acct, String id, int folder) {
+        addFreeBusyRequest(new Request(id, folder, acct));
     }
 
-    @Override
     public List<FreeBusy> getResults() {
         ArrayList<FreeBusy> fbList = new ArrayList<>();
         for (Request req : mRequestList) {
             HttpUriRequestBase method = null;
-            Account acct = (Account)req.data;
+            Account acct = req.account;
             try {
                 StringBuilder targetUrl = new StringBuilder();
                 targetUrl.append(UserServlet.getRestUrl(acct));
@@ -149,52 +143,6 @@ public class RemoteFreeBusyProvider extends FreeBusyProvider {
         return fbList;
     }
 
-    @Override
-    public Set<MailItem.Type> registerForItemTypes() {
-        return EnumSet.noneOf(MailItem.Type.class);
-    }
-
-    @Override
-    public boolean registerForMailboxChanges() {
-        return false;
-    }
-
-    @Override
-    public boolean registerForMailboxChanges(String accountId) {
-        return false;
-    }
-    
-    @Override
-    public long cachedFreeBusyStartTime() {
-        return 0;
-    }
-
-    @Override
-    public long cachedFreeBusyEndTime() {
-        return 0;
-    }
-    
-    @Override
-    public long cachedFreeBusyStartTime(String accountId) {
-        return 0;
-    }
-
-    @Override
-    public long cachedFreeBusyEndTime(String accountId) {
-        return 0;
-    }
-
-    @Override
-    public boolean handleMailboxChange(String accountId) {
-        return true;
-    }
-
-    @Override
-    public String foreignPrincipalPrefix() {
-        return "";
-    }
-
-    @Override
     public void addResults(Element response) {
         Provisioning prov = Provisioning.getInstance();
         for (Map.Entry<String, StringBuilder> entry : mRemoteAccountMap.entrySet()) {
@@ -226,12 +174,6 @@ public class RemoteFreeBusyProvider extends FreeBusyProvider {
         }
     }
 
-    private static final String REMOTE = "REMOTE";
-
-    @Override
-    public String getName() {
-        return REMOTE;
-    }
     private Map<String,StringBuilder> mRemoteAccountMap;
     private ArrayList<Request> mRequestList;
     private HttpServletRequest mHttpReq;
