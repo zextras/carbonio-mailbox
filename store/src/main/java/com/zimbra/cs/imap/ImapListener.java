@@ -303,7 +303,7 @@ public abstract class ImapListener extends Session {
                     ImapMessage.FLAG_SPAM | ImapMessage.FLAG_JUNKRECORDED);
                 final List<Integer> sflags = new ArrayList<>();
                 i4folder.traverse(i4msg -> {
-                  if ((i4msg.sflags & ~ImapMessage.FLAG_IS_CONTACT) != defaultFlags) {
+                  if (i4msg.sflags != defaultFlags) {
                     sflags.add(i4msg.imapUid);
                     sflags.add((int) i4msg.sflags);
                   }
@@ -457,39 +457,42 @@ public abstract class ImapListener extends Session {
     protected void handleModify(int changeId, Change chg, AddedItems added) {
         if (chg.what instanceof ZimbraTag && (chg.why & Change.NAME) != 0) {
             mFolder.handleTagRename(changeId, (ZimbraTag) chg.what, chg);
-        } else {
-            boolean isFolder = (chg.what instanceof BaseItemInfo && ((BaseItemInfo) chg.what).getMailItemType() == MailItemType.FOLDER);
-            boolean isMsgOrContact = false;
-            BaseItemInfo item = null;
-            if (chg.what instanceof BaseItemInfo) {
-                item = (BaseItemInfo) chg.what;
-                isMsgOrContact = (item.getMailItemType() == MailItemType.MESSAGE || item.getMailItemType() == MailItemType.CONTACT);
-            }
+        } else if (chg.what instanceof BaseItemInfo item) {
             try {
-                if (isFolder && ((BaseFolderInfo) chg.what).getFolderIdInOwnerMailbox() == folderId.id) {
-                    FolderStore folder = (FolderStore) chg.what;
-                    //here we assume that the FolderStore object also implements BaseItemInfo
-                    if ((chg.why & Change.FLAGS) != 0 && (((BaseItemInfo) folder).getFlagBitmask() & Flag.BITMASK_DELETED) != 0) {
-                        // notify client that mailbox is deselected due to \Noselect?
-                        // RFC 2180 3.3: "The server MAY allow the DELETE/RENAME of a multi-accessed
-                        //                mailbox, but disconnect all other clients who have the
-                        //                mailbox accessed by sending a untagged BYE response."
-                        if (handler != null) {
-                            handler.close();
-                        }
-                    } else if ((chg.why & (Change.FOLDER | Change.NAME)) != 0) {
-                        mFolder.handleFolderRename(changeId, folder, chg);
-                    }
-                } else if (isMsgOrContact) {
-                    boolean inFolder = mIsVirtual || item.getFolderIdInMailbox() == folderId.id;
-                    if (!inFolder && (chg.why & Change.FOLDER) == 0) {
-                        return;
-                    }
-                    mFolder.handleItemUpdate(changeId, chg, added);
+                if (item.getMailItemType() == MailItemType.FOLDER) {
+                    handleFolderModify(changeId, (FolderStore) item, chg);
+                } else if (item.getMailItemType() == MailItemType.MESSAGE) {
+                    handleMessageModify(changeId, item, chg, added);
                 }
             } catch (ServiceException e) {
                 ZimbraLog.imap.warn("error handling modified items for changeId %s", changeId, e);
             }
+        }
+    }
+
+    private void handleFolderModify(int changeId, FolderStore folder, Change chg) throws ServiceException {
+        if (((BaseFolderInfo) folder).getFolderIdInOwnerMailbox() != folderId.id) {
+            return;
+        }
+        //here we assume that the FolderStore object also implements BaseItemInfo
+        if ((chg.why & Change.FLAGS) != 0 && (((BaseItemInfo) folder).getFlagBitmask() & Flag.BITMASK_DELETED) != 0) {
+            // notify client that mailbox is deselected due to \Noselect?
+            // RFC 2180 3.3: "The server MAY allow the DELETE/RENAME of a multi-accessed
+            //                mailbox, but disconnect all other clients who have the
+            //                mailbox accessed by sending a untagged BYE response."
+            if (handler != null) {
+                handler.close();
+            }
+        } else if ((chg.why & (Change.FOLDER | Change.NAME)) != 0) {
+            mFolder.handleFolderRename(changeId, folder, chg);
+        }
+    }
+
+    private void handleMessageModify(int changeId, BaseItemInfo item, Change chg, AddedItems added)
+            throws ServiceException {
+        boolean inFolder = mIsVirtual || item.getFolderIdInMailbox() == folderId.id;
+        if (inFolder || (chg.why & Change.FOLDER) != 0) {
+            mFolder.handleItemUpdate(changeId, chg, added);
         }
     }
 
