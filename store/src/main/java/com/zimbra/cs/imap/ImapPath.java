@@ -635,9 +635,18 @@ public class ImapPath implements Comparable<ImapPath> {
     return (mReferent == this ? true : mReferent.isSelectable());
   }
 
+  /**
+   * Reads zimbraImapDisplayMailFoldersOnly by name: mailbox-attribute-manager 5.7.7 deprecated the
+   * attribute and no longer generates its getter. Same default as before (TRUE).
+   */
+  static boolean isImapDisplayMailFoldersOnly() throws ServiceException {
+    return Provisioning.getInstance()
+        .getLocalServer()
+        .getBooleanAttr("zimbraImapDisplayMailFoldersOnly", true);
+  }
+
   protected boolean isVisible() throws ServiceException {
-    boolean isMailFolders =
-        Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
+    boolean isMailFolders = isImapDisplayMailFoldersOnly();
     /**
      * "folder" CAN be null when this is called - relying on getFolder() to fill in the details
      * later e.g. in the case of ". RENAME nonExistentA nonExistentB"
@@ -696,8 +705,7 @@ public class ImapPath implements Comparable<ImapPath> {
             && !getOwnerAccount().isFeatureAntispamEnabled()) {
           return false;
         }
-        boolean isMailFolders =
-            Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
+        boolean isMailFolders = isImapDisplayMailFoldersOnly();
         // calendars, briefcases, etc. are not surfaced in IMAP
         if (!(folder.isVisibleInImap(isMailFolders))) {
           return false;

@@ -2347,7 +2347,7 @@ public abstract class ImapHandler {
         Collection<FolderStore> visibleFolders = imapStore.getVisibleFolders(getContext(), credentials,
                 owner, relativeTo);
         // TODO - This probably needs to be the setting for the server for IMAP session's main mailbox
-        boolean isMailFolders =  Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
+        boolean isMailFolders = ImapPath.isImapDisplayMailFoldersOnly();
         for (FolderStore folderStore : visibleFolders) {
             if (!LC.zimbra_feature_safe_unsubscribe_folder_enabled.booleanValue() && folderStore.getFolderIdAsString().equals(Integer.toString(FolderConstants.ID_FOLDER_UNSUBSCRIBE))) {
                 continue;
@@ -2538,7 +2538,7 @@ public abstract class ImapHandler {
 
                 if (owner == null) {
                     ImapMailboxStore mboxImap = credentials.getImapMailboxStore();
-                    boolean isMailFolders =  Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
+                    boolean isMailFolders = ImapPath.isImapDisplayMailFoldersOnly();
                     for (FolderStore folder : mboxImap.getFolderStore().getUserRootSubfolderHierarchy(getContext())) {
                         //  chat has item type of message.hence ignoring the chat folder by name.
                         if (isMailFolders && folder.getName().equals("Chats")) {
