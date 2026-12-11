@@ -1,5 +1,5 @@
 pkgname="carbonio-mailbox-jar"
-pkgver="4.40.46"
+pkgver="4.41.1"
 pkgrel="1"
 pkgdesc="Carbonio Mailbox Jars"
 arch=('any')

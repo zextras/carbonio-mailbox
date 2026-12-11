@@ -21,7 +21,7 @@
 
   <properties>
     <!-- Mailbox version -->
-    <revision>4.40.46</revision>
+    <revision>4.41.1</revision>
     <!-- Maven revision: https://maven.apache.org/maven-ci-friendly.html -->
     <changelist>-SNAPSHOT</changelist>
 
@@ -495,7 +495,7 @@
       <dependency>
         <groupId>com.zextras</groupId>
         <artifactId>mailbox-attribute-manager</artifactId>
-        <version>5.7.6</version>
+        <version>5.7.8</version>
       </dependency>
       <dependency>
         <groupId>com.zextras</groupId>

@@ -496,17 +496,9 @@ public class ZFolder implements ZItem, FolderStore, Comparable<Object>, ToZJSONO
     return getParent().inTrash();
   }
 
-  /** Calendars, etc. are not surfaced in IMAP. */
   @Override
-  public boolean isVisibleInImap(boolean displayMailFoldersOnly) {
-    switch (getDefaultView()) {
-      case appointment:
-        return false;
-      case contact:
-        return !displayMailFoldersOnly;
-      default:
-        return true;
-    }
+  public boolean isVisibleInImap() {
+    return getDefaultView() != View.appointment && getDefaultView() != View.contact;
   }
 
   @Override

@@ -5,23 +5,18 @@
 
 package com.zimbra.cs.imap;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.LinkedList;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
 import java.util.TreeSet;
 
 import javax.mail.MessagingException;
@@ -34,34 +29,25 @@ import javax.mail.util.SharedByteArrayInputStream;
 
 import org.apache.commons.codec.EncoderException;
 import org.apache.commons.codec.net.BCodec;
-import org.apache.commons.codec.net.QCodec;
-import org.apache.commons.io.IOUtils;
 
 import com.google.common.base.MoreObjects;
-import com.zimbra.client.ZContact;
 import com.zimbra.client.ZMessage;
 import com.zimbra.common.mailbox.BaseItemInfo;
-import com.zimbra.common.mailbox.ContactConstants;
-import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.mailbox.ZimbraQueryHit;
 import com.zimbra.common.mime.ContentDisposition;
 import com.zimbra.common.mime.ContentType;
 import com.zimbra.common.mime.MimeCompoundHeader;
-import com.zimbra.common.mime.MimeConstants;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.ByteUtil;
 import com.zimbra.common.util.InputStreamWithSize;
-import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.imap.ImapFlagCache.ImapFlag;
-import com.zimbra.cs.mailbox.Contact;
 import com.zimbra.cs.mailbox.Flag;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.Message;
 import com.zimbra.cs.mailbox.util.TagUtil;
 import com.zimbra.cs.mime.MPartInfo;
 import com.zimbra.cs.mime.Mime;
-import com.zimbra.cs.service.formatter.VCard;
 import com.zimbra.cs.util.JMSession;
 import com.zimbra.soap.mail.type.ImapMessageInfo;
 import org.apache.commons.lang3.ArrayUtils;
@@ -85,8 +71,7 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
         }
     }
 
-    public static final Set<MailItem.Type> SUPPORTED_TYPES = EnumSet.of(
-            MailItem.Type.MESSAGE, MailItem.Type.CONTACT);
+    public static final Set<MailItem.Type> SUPPORTED_TYPES = Collections.unmodifiableSet(EnumSet.of(MailItem.Type.MESSAGE));
 
     static final int IMAP_FLAGS = Flag.BITMASK_UNREAD | Flag.BITMASK_FLAGGED | Flag.BITMASK_DELETED |
                                   Flag.BITMASK_DRAFT  | Flag.BITMASK_REPLIED | Flag.BITMASK_FORWARDED |
@@ -96,7 +81,6 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
     static final short FLAG_SPAM         = 0x0002;
     static final short FLAG_NONSPAM      = 0x0004;
     static final short FLAG_JUNKRECORDED = 0x0008;
-    static final short FLAG_IS_CONTACT   = 0x0010;
     static final short FLAG_ADDED        = 0x0100;
     static final short FLAG_EXPUNGED     = 0x0200;
 
@@ -109,40 +93,28 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
     int   flags;
     String[] tags;
 
-    public ImapMessage(int id, MailItem.Type type, int imapId, int flags, String[] tags) {
+    public ImapMessage(int id, int imapId, int flags, String[] tags) {
         this.msgId   = id;
         this.imapUid = imapId;
-        this.sflags  = (type == MailItem.Type.CONTACT ? FLAG_IS_CONTACT : 0);
-        this.flags   = flags & IMAP_FLAGS;
-        this.tags    = tags;
-    }
-
-    public ImapMessage(int id, MailItemType type, int imapId, int flags, String[] tags) {
-        this.msgId   = id;
-        this.imapUid = imapId;
-        this.sflags  = (type == MailItemType.CONTACT ? FLAG_IS_CONTACT : 0);
+        this.sflags  = 0;
         this.flags   = flags & IMAP_FLAGS;
         this.tags    = tags;
     }
 
     public ImapMessage(BaseItemInfo item) throws ServiceException {
-        this(item.getIdInMailbox(), item.getMailItemType(), item.getImapUid(), item.getFlagBitmask(), item.getTags());
+        this(item.getIdInMailbox(), item.getImapUid(), item.getFlagBitmask(), item.getTags());
     }
 
     public ImapMessage(MailItem item) {
-        this(item.getIdInMailbox(), item.getMailItemType(), item.getImapUid(), item.getFlagBitmask(), item.getTags());
+        this(item.getIdInMailbox(), item.getImapUid(), item.getFlagBitmask(), item.getTags());
     }
 
     public ImapMessage(ZimbraQueryHit hit) throws ServiceException {
-        this(hit.getItemId(), hit.getMailItemType(), hit.getImapUid(), hit.getFlagBitmask(), hit.getTags());
+        this(hit.getItemId(), hit.getImapUid(), hit.getFlagBitmask(), hit.getTags());
     }
 
     ImapMessage(ImapMessage i4msg) {
-        this.msgId   = i4msg.msgId;
-        this.imapUid = i4msg.imapUid;
-        this.sflags  = (short) (i4msg.sflags & FLAG_IS_CONTACT);
-        this.flags   = i4msg.flags;
-        this.tags    = i4msg.tags;
+        this(i4msg.msgId, i4msg.imapUid, i4msg.flags, i4msg.tags);
     }
 
     ImapMessage(ImapMessageInfo msgInfo) {
@@ -150,20 +122,12 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
         this.imapUid = msgInfo.getImapUid();
         this.flags   = msgInfo.getFlags();
         this.tags    = msgInfo.getTags() == null ? null : msgInfo.getTags().split(",");
-        this.sflags  = msgInfo.getType().equalsIgnoreCase(MailItem.Type.CONTACT.name()) ? FLAG_IS_CONTACT : 0;
+        this.sflags  = 0;
     }
 
     ImapMessage reset() {
-        sflags &= FLAG_IS_CONTACT;
+        sflags = 0;
         return this;
-    }
-
-    public MailItem.Type getType() {
-        return (sflags & FLAG_IS_CONTACT) == 0 ? MailItem.Type.MESSAGE : MailItem.Type.CONTACT;
-    }
-
-    MailItemType getMailItemType() {
-        return (sflags & FLAG_IS_CONTACT) == 0 ? MailItemType.MESSAGE : MailItemType.CONTACT;
     }
 
     boolean isExpunged() {
@@ -229,52 +193,12 @@ public class ImapMessage implements Comparable<ImapMessage>, java.io.Serializabl
         }
     }
 
-
-    private static final DateFormat GMT_DATE_FORMAT = new SimpleDateFormat("EEE, d MMM yyyy HH:mm:ss Z (z)", Locale.US);
-    static {
-        GMT_DATE_FORMAT.setTimeZone(TimeZone.getTimeZone("GMT"));
-    }
-
     static final InputStreamWithSize EMPTY_CONTENT =
             new InputStreamWithSize(new SharedByteArrayInputStream(new byte[0]), 0L);
 
     static InputStreamWithSize getContent(ZimbraMailItem item) throws ServiceException {
         if (item instanceof Message) {
             return new InputStreamWithSize(item.getContentStream(), item.getSize());
-        } else if (item instanceof Contact || item instanceof ZContact) {
-            try {
-                String fn = "";
-                if(item instanceof Contact) {
-                    fn = ((Contact)item).getFields().get(ContactConstants.A_fullName);
-                } else {
-                    fn = ((ZContact)item).getAttrs().get(ContactConstants.A_fullName);
-                }
-
-                QCodec qcodec = new QCodec();  qcodec.setEncodeBlanks(true);
-                StringBuilder header = new StringBuilder();
-                header.append("Subject: ").append(qcodec.encode(fn, MimeConstants.P_CHARSET_UTF8)).append(ImapHandler.LINE_SEPARATOR);
-                synchronized (GMT_DATE_FORMAT) {
-                    header.append("Date: ").append(GMT_DATE_FORMAT.format(new Date(item.getDate()))).append(ImapHandler.LINE_SEPARATOR);
-                }
-                header.append("Content-Type: text/x-vcard; charset=\"utf-8\"").append(ImapHandler.LINE_SEPARATOR);
-                header.append("Content-Transfer-Encoding: 8bit").append(ImapHandler.LINE_SEPARATOR);
-
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                baos.write(header.toString().getBytes(MimeConstants.P_CHARSET_ASCII));
-                baos.write(ImapHandler.LINE_SEPARATOR_BYTES);
-                if(item instanceof Contact) {
-                    VCard vcard = VCard.formatContact((Contact) item);
-                    baos.write(vcard.getFormatted().getBytes(StandardCharsets.UTF_8));
-                    ZimbraLog.test.debug("contact vcard: %s", vcard.getFormatted());
-                } else {
-                    baos.write(IOUtils.toByteArray(item.getContentStream()));
-                    ZimbraLog.test.debug("zcontact vcard: %s", IOUtils.toString(item.getContentStream()));
-                }
-
-                return new InputStreamWithSize(new SharedByteArrayInputStream(baos.toByteArray()), (long)baos.size());
-            } catch (Exception e) {
-                throw ServiceException.FAILURE("problems serializing contact " + item.getIdInMailbox(), e);
-            }
         } else if (item instanceof ZMessage) {
             return new InputStreamWithSize(item.getContentStream(), item.getSize());
         } else {

@@ -17,6 +17,7 @@ import javax.mail.internet.MimeMessage;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.mailbox.ItemIdentifier;
 import com.zimbra.common.mailbox.MailboxStore;
+import com.zimbra.common.mailbox.MailItemType;
 import com.zimbra.common.mailbox.ZimbraMailItem;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.InputStreamWithSize;
@@ -216,7 +217,7 @@ final class ImapURL {
                 MailboxStore i4Mailbox = i4folder.getMailbox();
                 ZimbraMailItem item = i4folder.getImapMailboxStore().getItemStore().getItemById(octxt,
                         ItemIdentifier.fromAccountIdAndItemId(i4Mailbox.getAccountId(), i4msg.msgId),
-                        i4msg.getMailItemType());
+                        MailItemType.MESSAGE);
                 content = ImapMessage.getContent(item);
             }
             // if not, have to fetch by IMAP UID if we're local or handle off-server URLs

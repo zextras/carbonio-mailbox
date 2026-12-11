@@ -614,7 +614,7 @@ public class ImapPath implements Comparable<ImapPath> {
       return false;
     }
     FolderStore fstore = imapFolderStore.getFolderStore();
-    if (fstore.isSearchFolder() || fstore.isContactsFolder()) {
+    if (fstore.isSearchFolder()) {
       return false;
     }
     // note that getFolderRights() operates on the referent folder...
@@ -636,13 +636,11 @@ public class ImapPath implements Comparable<ImapPath> {
   }
 
   protected boolean isVisible() throws ServiceException {
-    boolean isMailFolders =
-        Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
     /**
      * "folder" CAN be null when this is called - relying on getFolder() to fill in the details
      * later e.g. in the case of ". RENAME nonExistentA nonExistentB"
      */
-    if (folder != null && !(folder.isVisibleInImap(isMailFolders))) {
+    if (folder != null && !folder.isVisibleInImap()) {
       return false;
     }
     if (mCredentials != null && mCredentials.isFolderHidden(this)) {
@@ -673,10 +671,8 @@ public class ImapPath implements Comparable<ImapPath> {
    * Separated out from isVisible() to aid IMAP LSUB command support.
    */
   protected boolean isValidImapPath() throws ServiceException {
-    if (mCredentials != null && mCredentials.isHackEnabled(ImapCredentials.EnabledHack.WM5)) {
-      String lcname = mPath.toLowerCase();
-      if (lcname.startsWith("sent items") && (lcname.length() == 10 || lcname.charAt(10) == '/'))
-        return false;
+    if (isWm5SentItems()) {
+      return false;
     }
     try {
       // you cannot access your own mailbox via the /home/username mechanism
@@ -684,31 +680,8 @@ public class ImapPath implements Comparable<ImapPath> {
         return false;
       }
       getFolder();
-      if (folder != null) {
-        /* the mailbox root folder is not visible (although note that if a whole mailbox has been
-         * shared then the mountpoint used to represent that uses the user root folder as its
-         * target and that SHOULD be allowed  - ZBUG-795) */
-        if (mItemId.getId() == Mailbox.ID_FOLDER_USER_ROOT && mScope != Scope.REFERENCE) {
-          return false;
-        }
-        // hide spam folder unless anti-spam feature is enabled.
-        if (asItemId().getId() == Mailbox.ID_FOLDER_SPAM
-            && !getOwnerAccount().isFeatureAntispamEnabled()) {
-          return false;
-        }
-        boolean isMailFolders =
-            Provisioning.getInstance().getLocalServer().isImapDisplayMailFoldersOnly();
-        // calendars, briefcases, etc. are not surfaced in IMAP
-        if (!(folder.isVisibleInImap(isMailFolders))) {
-          return false;
-        }
-        // hide subfolders of trashed mountpoints
-        if (mReferent != this && folder.inTrash()) {
-          ItemId targID = new ItemId(((MountpointStore) folder).getTargetItemIdentifier());
-          if (targID.equals(mReferent.asItemId())) {
-            return false;
-          }
-        }
+      if (folder != null && isHiddenFolder()) {
+        return false;
       }
     } catch (NoSuchItemException ignore) {
       // 6.3.9.  LSUB Command
@@ -728,6 +701,37 @@ public class ImapPath implements Comparable<ImapPath> {
       throw se;
     }
     return mReferent == this ? true : mReferent.isValidImapPath();
+  }
+
+  private boolean isWm5SentItems() {
+    if (mCredentials == null || !mCredentials.isHackEnabled(ImapCredentials.EnabledHack.WM5)) {
+      return false;
+    }
+    String lcname = mPath.toLowerCase();
+    return lcname.startsWith("sent items") && (lcname.length() == 10 || lcname.charAt(10) == '/');
+  }
+
+  private boolean isHiddenFolder() throws ServiceException {
+    /* the mailbox root folder is not visible (although note that if a whole mailbox has been
+     * shared then the mountpoint used to represent that uses the user root folder as its
+     * target and that SHOULD be allowed  - ZBUG-795) */
+    if (mItemId.getId() == Mailbox.ID_FOLDER_USER_ROOT && mScope != Scope.REFERENCE) {
+      return true;
+    }
+    // hide spam folder unless anti-spam feature is enabled.
+    if (asItemId().getId() == Mailbox.ID_FOLDER_SPAM
+        && !getOwnerAccount().isFeatureAntispamEnabled()) {
+      return true;
+    }
+    if (!folder.isVisibleInImap()) {
+      return true;
+    }
+    // hide subfolders of trashed mountpoints
+    if (mReferent != this && folder.inTrash()) {
+      ItemId targID = new ItemId(((MountpointStore) folder).getTargetItemIdentifier());
+      return targID.equals(mReferent.asItemId());
+    }
+    return false;
   }
 
   /**
