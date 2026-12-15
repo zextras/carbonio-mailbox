@@ -49,6 +49,8 @@ public class MailboxEnvironmentSetupHelper {
 	private int userHttpsPort = 8443;
 	private String domain = "test.com";
 	private int adminPort = 7071;
+	private int internalApiPort = PortUtil.findFreePort();
+	private int authzApiPort = PortUtil.findFreePort();
 	private final String mailboxHome;
 	private final String timeZoneFile;
 	private MailboxServerHooks hooks = MailboxServerHooks.NONE;
@@ -78,6 +80,16 @@ public class MailboxEnvironmentSetupHelper {
 		return this;
 	}
 
+	public MailboxEnvironmentSetupHelper withInternalApiPort(int internalApiPort) {
+		this.internalApiPort = internalApiPort;
+		return this;
+	}
+
+	public MailboxEnvironmentSetupHelper withAuthzApiPort(int authzApiPort) {
+		this.authzApiPort = authzApiPort;
+		return this;
+	}
+
 	public MailboxEnvironmentSetupHelper withAdminPort(int adminPort) {
 		this.adminPort = adminPort;
 		return this;
@@ -92,6 +104,10 @@ public class MailboxEnvironmentSetupHelper {
 
 		LC.zimbra_server_hostname.setDefault(APP_SERVER_NAME);
 		LC.timezone_file.setDefault(timeZoneFile);
+		LC.mailbox_internal_api_port.setDefault(internalApiPort);
+		LC.mailbox_internal_api_bind_address.setDefault("localhost");
+		LC.mailbox_authz_api_port.setDefault(authzApiPort);
+		LC.mailbox_authz_api_bind_address.setDefault("localhost");
 		final Db db = TestMariaDB.start(LC.zimbra_home.value() + "/build/test");
 
 		if (sharedLdapServer == null) {

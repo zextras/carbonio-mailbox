@@ -75,10 +75,6 @@ public class MailboxServerExtension implements BeforeAllCallback, AfterAllCallba
 		LC.zimbra_admin_service_scheme.setDefault("https://");
 		LC.zimbra_zmprov_default_soap_server.setDefault("localhost");
 		LC.zimbra_admin_service_port.setDefault(adminPort);
-		LC.mailbox_internal_api_port.setDefault(internalApiPort);
-		LC.mailbox_internal_api_bind_address.setDefault("localhost");
-		LC.mailbox_authz_api_port.setDefault(authzApiPort);
-		LC.mailbox_authz_api_bind_address.setDefault("localhost");
 		LC.support_timer.setDefault(false);
 
 		mailboxServer = new MailboxEnvironmentSetupHelper(mailboxHome, timezoneFile)
@@ -86,6 +82,8 @@ public class MailboxServerExtension implements BeforeAllCallback, AfterAllCallba
 				.withDomain(DOMAIN)
 				.withUserPort(userHttpPort)
 				.withUserHttpsPort(userHttpsPort)
+				.withInternalApiPort(internalApiPort)
+				.withAuthzApiPort(authzApiPort)
 				.withHooks(hooks)
 				.create();
 		mailboxServer.start();
