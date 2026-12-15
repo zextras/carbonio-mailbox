@@ -64,7 +64,6 @@ public class ProvUtilCommandHandlersFactory {
     map.put(Command.GET_ALL_DISTRIBUTION_LISTS, new GetAllDistributionListsCommandHandler(provUtil, dumper));
     map.put(Command.GET_ALL_DOMAINS, new GetAllDomainsCommandHandler(provUtil, dumper));
     map.put(Command.GET_ALL_EFFECTIVE_RIGHTS, new GetAllEffectiveRightsCommandHandler(provUtil));
-    map.put(Command.GET_ALL_FREEBUSY_PROVIDERS, new GetAllFbpCommandHandler(provUtil));
     map.put(Command.GET_ALL_MTA_AUTH_URLS, new GetAllMtaAuthURLsCommandHandler(provUtil));
     map.put(Command.GET_ALL_REVERSE_PROXY_BACKENDS, new GetAllReverseProxyBackendsCommandHandler(provUtil));
     map.put(Command.GET_ALL_REVERSE_PROXY_DOMAINS, new GetAllReverseProxyDomainsCommandHandler(provUtil));
@@ -82,7 +81,6 @@ public class ProvUtilCommandHandlersFactory {
     map.put(Command.GET_DOMAIN, new GetDomainCommandHandler(provUtil, dumper));
     map.put(Command.GET_DOMAIN_INFO, new GetDomainInfoCommandHandler(provUtil, dumper));
     map.put(Command.GET_EFFECTIVE_RIGHTS, new GetEffectiveRightsCommandHandler(provUtil));
-    map.put(Command.GET_FREEBUSY_QUEUE_INFO, new GetFreebusyQueueInfoCommandHandler(provUtil));
     map.put(Command.GET_GRANTS, new GetGrantsCommandHandler(provUtil));
     map.put(Command.GET_IDENTITIES, new GetIdentitiesCommandHandler(provUtil, dumper));
     map.put(Command.GET_INDEX_STATS, new GetIndexStatsCommandHandler(provUtil));
@@ -108,9 +106,6 @@ public class ProvUtilCommandHandlersFactory {
     map.put(Command.MODIFY_SERVER, new ModifyServerCommandHandler(provUtil));
     map.put(Command.MODIFY_SIGNATURE, new ModifySignatureCommandHandler(provUtil));
     map.put(Command.PURGE_ACCOUNT_CALENDAR_CACHE, new PurgeAccountCalendarCacheCommandHandler(provUtil));
-    map.put(Command.PURGE_FREEBUSY_QUEUE, new PurgeFreebusyQueueCommandHandler());
-    map.put(Command.PUSH_FREEBUSY, new PushFreebusyCommandHandler(provUtil));
-    map.put(Command.PUSH_FREEBUSY_DOMAIN, new PushFreebusyDomainCommandHandler(provUtil));
     map.put(Command.RECALCULATE_MAILBOX_COUNTS, new RecalculateMailboxCountsCommandHandler(provUtil));
     map.put(Command.REINDEX_MAILBOX, new ReIndexMailboxCommandHandler(provUtil));
     map.put(Command.RELOAD_MEMCACHED_CLIENT_CONFIG, new ReloadMemcachedClientConfigCommandHandler(provUtil));

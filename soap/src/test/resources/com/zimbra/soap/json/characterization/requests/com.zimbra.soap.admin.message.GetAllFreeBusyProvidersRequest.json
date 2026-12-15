@@ -1,8 +1,0 @@
-{
-  "Body": {
-    "GetAllFreeBusyProvidersRequest": {
-      "_jsns": "urn:zimbraAdmin"
-    }
-  },
-  "_jsns": "urn:zimbraSoap"
-}

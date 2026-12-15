@@ -247,7 +247,6 @@ public enum Command {
       Category.RIGHT,
       2,
       4),
-  GET_ALL_FREEBUSY_PROVIDERS("getAllFbp", "gafbp", "[-v]", Category.FREEBUSY, 0, 1),
   GET_ALL_RIGHTS(
       "getAllRights",
       "gar",
@@ -308,8 +307,6 @@ public enum Command {
       Category.RIGHT,
       3,
       4),
-  GET_FREEBUSY_QUEUE_INFO(
-      "getFreebusyQueueInfo", "gfbqi", "[{provider-name}]", Category.FREEBUSY, 0, 1),
   GET_GRANTS(
       "getGrants",
       "gg",
@@ -421,9 +418,6 @@ public enum Command {
       Category.SERVER,
       3,
       Integer.MAX_VALUE),
-  PUSH_FREEBUSY(
-      "pushFreebusy", "pfb", "[account-id ...]", Category.FREEBUSY, 1, Integer.MAX_VALUE),
-  PUSH_FREEBUSY_DOMAIN("pushFreebusyDomain", "pfbd", "{domain}", Category.FREEBUSY, 1, 1),
   PURGE_ACCOUNT_CALENDAR_CACHE(
       "purgeAccountCalendarCache",
       "pacc",
@@ -431,8 +425,6 @@ public enum Command {
       Category.CALENDAR,
       1,
       Integer.MAX_VALUE),
-  PURGE_FREEBUSY_QUEUE(
-      "purgeFreebusyQueue", "pfbq", "[{provider-name}]", Category.FREEBUSY, 0, 1),
   RECALCULATE_MAILBOX_COUNTS(
       "recalculateMailboxCounts", "rmc", "{name@domain|id}", Category.MAILBOX, 1, 1),
   REMOVE_ACCOUNT_ALIAS(

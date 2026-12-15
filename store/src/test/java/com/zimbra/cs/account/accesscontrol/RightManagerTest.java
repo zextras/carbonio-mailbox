@@ -29,7 +29,7 @@ class RightManagerTest {
   }
 
   private void assertRightsLoaded(RightManager rightManager) throws ServiceException {
-    Assertions.assertEquals(410, rightManager.getAllAdminRights().size());
+    Assertions.assertEquals(409, rightManager.getAllAdminRights().size());
     Assertions.assertEquals(11, rightManager.getAllUserRights().size());
 
     final AdminRight domainAdminRights = rightManager.getAdminRight("domainAdminRights");
