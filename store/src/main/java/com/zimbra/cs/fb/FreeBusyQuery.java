@@ -167,8 +167,6 @@ public class FreeBusyQuery {
   }
 
   private List<FreeBusy> noDataFor(List<String> external) {
-    List<FreeBusy> result = new ArrayList<>();
-    for (String id : external) result.add(FreeBusy.nodataFreeBusy(id, mStart, mEnd));
-    return result;
+    return external.stream().map(id -> FreeBusy.nodataFreeBusy(id, mStart, mEnd)).toList();
   }
 }

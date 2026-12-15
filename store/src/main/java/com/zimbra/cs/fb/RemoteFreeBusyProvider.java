@@ -21,6 +21,7 @@ import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import com.zimbra.common.account.Key;
+import com.zimbra.common.account.ZAttrProvisioning;
 import com.zimbra.common.account.Key.AccountBy;
 import com.zimbra.common.calendar.ZCalendar.ICalTok;
 import com.zimbra.common.calendar.ZCalendar.ZCalendarBuilder;
@@ -73,7 +74,7 @@ public class RemoteFreeBusyProvider {
     private void addFreeBusyRequest(Request req) {
         if (req.account == null)
             return;
-        String hostname = req.account.getAttr(Provisioning.A_zimbraMailHost);
+        String hostname = req.account.getAttr(ZAttrProvisioning.A_zimbraMailHost);
         StringBuilder buf = mRemoteAccountMap.get(hostname);
         if (buf == null)
             buf = new StringBuilder(req.email);
