@@ -11,7 +11,6 @@ COPY store/src/test/resources/timezones-test.ics  store/src/test/resources/timez
 
 # Prepare directory structure and scripts in build stage
 RUN mkdir -p /staging/opt/zextras/mailbox/jars/ && \
-    mkdir -p /staging/opt/zextras/lib/ext/nginx-lookup/ && \
     mkdir -p /staging/opt/zextras/store && \
     mkdir -p /staging/opt/zextras/mailboxd/work && \
     mkdir -p /staging/opt/zextras/log && \

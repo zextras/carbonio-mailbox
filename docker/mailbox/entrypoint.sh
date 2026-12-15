@@ -54,8 +54,8 @@ JAVA_OPTS="-Dfile.encoding=UTF-8 -server \
                          ${MAILBOXD_JAVA_OPTS} -Djava.io.tmpdir=/opt/zextras/mailboxd/work \
                          -Dzimbra.config=${localconfig_path} \
                          -Dlog4j.configurationFile=/opt/zextras/conf/log4j.properties \
-                         -cp /opt/zextras/mailbox/jars/mailbox.jar:/opt/zextras/mailbox/jars/*"
+                         -cp /opt/zextras/mailbox/jars/mailbox.jar:/opt/zextras/mailbox/jars/*${MAILBOX_EXTRA_CLASSPATH:+:${MAILBOX_EXTRA_CLASSPATH}}"
 
 exec java ${JAVA_OPTS} \
   -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 \
-  com.zextras.mailbox.Mailbox
+  "${MAILBOX_MAIN_CLASS:-com.zextras.mailbox.Mailbox}"

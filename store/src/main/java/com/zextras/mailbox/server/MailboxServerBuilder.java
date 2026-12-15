@@ -37,6 +37,7 @@ public class MailboxServerBuilder {
 	private HttpConfiguration httpsConfig;
 	private SslContextFactory.Server sslContextFactory;
 	private boolean dump = true;
+	private MailboxServerHooks hooks = MailboxServerHooks.NONE;
 
 	public MailboxServerBuilder(Config config, com.zimbra.cs.account.Server localServer, Db db) {
 		this.config = config;
@@ -46,6 +47,11 @@ public class MailboxServerBuilder {
 
 	public MailboxServerBuilder withDump(boolean dump) {
 		this.dump = dump;
+		return this;
+	}
+
+	public MailboxServerBuilder withHooks(MailboxServerHooks hooks) {
+		this.hooks = hooks;
 		return this;
 	}
 
@@ -105,7 +111,7 @@ public class MailboxServerBuilder {
 			server.setDumpAfterStart(dump);
 			server.setDumpBeforeStop(dump);
 
-			return new MailboxServer(server, db);
+			return new MailboxServer(server, db, hooks);
 		} catch (IOException e) {
 			throw new InstantiationException(e.getCause());
 		}

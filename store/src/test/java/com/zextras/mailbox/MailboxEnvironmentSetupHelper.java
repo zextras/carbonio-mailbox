@@ -4,6 +4,7 @@ import static com.zimbra.cs.account.Provisioning.SERVICE_MAILCLIENT;
 
 import com.zextras.mailbox.server.MailboxServer;
 import com.zextras.mailbox.server.MailboxServerBuilder;
+import com.zextras.mailbox.server.MailboxServerHooks;
 import com.zextras.mailbox.util.InMemoryLdapServer;
 import com.zextras.mailbox.util.InMemoryLdapServer.Builder;
 import com.zextras.mailbox.util.PortUtil;
@@ -50,6 +51,7 @@ public class MailboxEnvironmentSetupHelper {
 	private int adminPort = 7071;
 	private final String mailboxHome;
 	private final String timeZoneFile;
+	private MailboxServerHooks hooks = MailboxServerHooks.NONE;
 
 	public MailboxEnvironmentSetupHelper(String mailboxHome, String timeZoneFile) {
 		this.mailboxHome = mailboxHome;
@@ -68,6 +70,11 @@ public class MailboxEnvironmentSetupHelper {
 
 	public MailboxEnvironmentSetupHelper withUserHttpsPort(int userHttpsPort) {
 		this.userHttpsPort = userHttpsPort;
+		return this;
+	}
+
+	public MailboxEnvironmentSetupHelper withHooks(MailboxServerHooks hooks) {
+		this.hooks = hooks;
 		return this;
 	}
 
@@ -122,6 +129,7 @@ public class MailboxEnvironmentSetupHelper {
 
 		return new MailboxServerBuilder(provisioning.getConfig(), provisioning.getLocalServer(), db)
 				.withDump(false)
+				.withHooks(hooks)
 				.create();
 	}
 
