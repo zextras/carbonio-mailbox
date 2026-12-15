@@ -10,6 +10,7 @@
 export default {
   branches: [
     { name: 'release/v4.36.x', range: '4.36.x' },
+    { name: 'release/v4.40.x', range: '4.40.x' },
     'main'
   ],
   tagFormat: "v${version}",
