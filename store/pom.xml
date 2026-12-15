@@ -1025,6 +1025,7 @@ EOF
                 <include>com/zimbra/cs/db/TestMariaDB*</include>
                 <include>com/zextras/mailbox/testcontainers/*</include>
                 <include>com/zextras/mailbox/util/InMemoryLdapServer*</include>
+                <include>com/zextras/mailbox/MailboxEnvironmentSetupHelper*</include>
                 <include>com/zextras/mailbox/util/MailboxSetupHelper*</include>
                 <include>com/zextras/mailbox/util/MailboxTestData*</include>
                 <include>com/zextras/mailbox/util/LdapProvisioningWithMockMime*</include>
