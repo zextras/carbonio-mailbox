@@ -135,13 +135,13 @@ public class OwaspHtmlSanitizerTest {
 				+ "<button form=\"test\">Test</button></form>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
 		// form rendered as a div
-		assertEquals(result, "<div id=\"test\"><p>test</p><button>Test</button></div>");
+		assertEquals("<div id=\"test\"><p>test</p><button>Test</button></div>", result);
 
 		html = "<form id=\"test\" action=\"ja&amp;Tab;vascript:alert(1)\"><p>test</p>"
 				+ "<button form=\"test\">Test</button></form>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
 		// form rendered as a div
-		assertEquals(result, "<div id=\"test\"><p>test</p><button>Test</button></div>");
+		assertEquals("<div id=\"test\"><p>test</p><button>Test</button></div>", result);
 
 		html = "<a href=\"&amp;#009;java&#00009;scr&amp;#09;i\t\tpt:alert(parent.csrfToken)\">CLICK</a>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
