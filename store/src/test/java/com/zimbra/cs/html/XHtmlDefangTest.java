@@ -12,6 +12,7 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
 import org.junit.jupiter.api.Test;
+import com.zextras.mailbox.html.ReceivedFormCases;
 import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
 
@@ -48,4 +49,12 @@ public class XHtmlDefangTest {
   }
  }
 
+ @Test
+ void formInXhtmlCannotBeSubmitted() throws IOException {
+  String xhtml = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body>"
+    + "<form action=\"https://example.invalid/\" method=\"post\"><input name=\"p\"/></form>"
+    + "</body></html>";
+
+  ReceivedFormCases.assertCannotSubmit(new XHtmlDefang().defang(xhtml, true));
+ }
 }

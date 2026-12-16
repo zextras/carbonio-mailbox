@@ -24,6 +24,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zextras.mailbox.html.ReceivedFormCases;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.ParameterizedTest;
 
 
 public class OwaspHtmlSanitizerTest {
@@ -131,14 +134,14 @@ public class OwaspHtmlSanitizerTest {
 		html = "<form id=\"test\" action=\"javascript:alert(1)\"><p>test</p>"
 				+ "<button form=\"test\">Test</button></form>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
-		// action attribute removed
-		assertEquals(result, "<form id=\"test\"><p>test</p><button>Test</button></form>");
+		// form rendered as a div
+		assertEquals(result, "<div id=\"test\"><p>test</p><button>Test</button></div>");
 
 		html = "<form id=\"test\" action=\"ja&amp;Tab;vascript:alert(1)\"><p>test</p>"
 				+ "<button form=\"test\">Test</button></form>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
-		// action attribute removed
-		assertEquals(result, "<form id=\"test\"><p>test</p><button>Test</button></form>");
+		// form rendered as a div
+		assertEquals(result, "<div id=\"test\"><p>test</p><button>Test</button></div>");
 
 		html = "<a href=\"&amp;#009;java&#00009;scr&amp;#09;i\t\tpt:alert(parent.csrfToken)\">CLICK</a>";
 		result = getOwaspHtmlSanitizerWithImages(html).sanitize();
@@ -503,26 +506,26 @@ public class OwaspHtmlSanitizerTest {
 
 		String result = getZimbraOwaspHtmlSanitizer(html).sanitize();
 
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"http://zimbra.vmware.com:7070/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 
 		result = getZimbraOwaspHtmlSanitizer(html).sanitize();
 
-		assertFalse(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"http://mail.zimbra.com/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 
 		result = getZimbraOwaspHtmlSanitizer(html).sanitize();
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 
 		result = getZimbraOwaspHtmlSanitizer(html).sanitize();
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		ZThreadLocal.unset();
 	}
@@ -718,5 +721,44 @@ public class OwaspHtmlSanitizerTest {
 			assertTrue(targetIndex < closingIndex);
 			index = result.indexOf("<area", index + 1);
 		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("com.zextras.mailbox.html.ReceivedFormCases#cases")
+	void receivedFormCannotBeSubmitted(String name, String html, String survivingContent) {
+		for (boolean neuterImages : new boolean[] {true, false}) {
+			String result = new OwaspHtmlSanitizer(html, neuterImages, null).sanitize();
+			ReceivedFormCases.assertCannotSubmit(result);
+			ReceivedFormCases.assertContentKept(result, survivingContent);
+		}
+	}
+
+	@Test
+	void receivedFormKeepsItsStylingAsADiv() {
+		String html = "<form id=\"f\" class=\"box\" style=\"border:1px solid #c00;padding:8px\""
+				+ " dir=\"ltr\" lang=\"en\" title=\"t\" name=\"f\""
+				+ " action=\"https://example.invalid/\" method=\"post\" target=\"_blank\""
+				+ " enctype=\"text/plain\" accept-charset=\"utf-8\"><p>text</p></form>";
+
+		String result = getOwaspHtmlSanitizerWithImages(html).sanitize();
+
+		assertEquals("<div id=\"f\" class=\"box\" style=\"border:1px solid #c00;padding:8px\""
+				+ " dir=\"ltr\" lang=\"en\" title=\"t\"><p>text</p></div>", result);
+	}
+
+	@Test
+	void nestedFormsBecomeBalancedDivs() {
+		String html = "<div class=\"outer\"><form action=\"https://example.invalid/a\"><p>a</p>"
+				+ "<form action=\"https://example.invalid/b\"><p>b</p></form></form></div></form><p>after</p>";
+
+		String result = getOwaspHtmlSanitizerWithImages(html).sanitize();
+
+		ReceivedFormCases.assertCannotSubmit(result);
+		assertEquals(countOf(result, "<div"), countOf(result, "</div>"), result);
+		assertTrue(result.endsWith("<p>after</p>"), result);
+	}
+
+	private static int countOf(String text, String fragment) {
+		return text.split(java.util.regex.Pattern.quote(fragment), -1).length - 1;
 	}
 }

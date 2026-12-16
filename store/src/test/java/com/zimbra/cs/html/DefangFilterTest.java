@@ -30,6 +30,9 @@ import java.util.regex.Matcher;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.zextras.mailbox.html.ReceivedFormCases;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.ParameterizedTest;
 
 /**
  * Tired of regressions in the defang filter. Unit test based on fixes I found in bugzilla over the
@@ -926,28 +929,28 @@ public class DefangFilterTest {
 		InputStream htmlStream = new ByteArrayInputStream(html.getBytes());
 		String result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"http://zimbra.vmware.com:7070/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 		htmlStream = new ByteArrayInputStream(html.getBytes());
 		result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertFalse(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"http://mail.zimbra.com/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 		htmlStream = new ByteArrayInputStream(html.getBytes());
 		result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<FORM NAME=\"buy\" ENCTYPE=\"text/plain\" "
 				+ "action=\"/service/soap/ModifyFilterRulesRequest\" METHOD=\"POST\">";
 		htmlStream = new ByteArrayInputStream(html.getBytes());
 		result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertTrue(result.contains("SAMEHOSTFORMPOST-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		ZThreadLocal.unset();
 	}
@@ -1226,14 +1229,14 @@ public class DefangFilterTest {
 		htmlStream = new ByteArrayInputStream(html.getBytes());
 		result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertTrue(result.contains("JAVASCRIPT-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<form id=\"test\" action=\"ja&amp;Tab;vascript:alert(1)\"><p>test</p>"
 				+ "<button form=\"test\">Test</button></form>";
 		htmlStream = new ByteArrayInputStream(html.getBytes());
 		result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML).defang(htmlStream,
 				true);
-		assertTrue(result.contains("JAVASCRIPT-BLOCKED"));
+		ReceivedFormCases.assertCannotSubmit(result);
 
 		html = "<a href=\"&amp;#009;java&#00009;scr&amp;#09;i\t\tpt:alert(parent.csrfToken)\">CLICK</a>";
 		htmlStream = new ByteArrayInputStream(html.getBytes());
@@ -1498,5 +1501,17 @@ public class DefangFilterTest {
 		LC.zimbra_use_owasp_html_sanitizer.setDefault(true);
 		BrowserDefang defanger = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML);
 		assertTrue(defanger instanceof OwaspDefang);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("com.zextras.mailbox.html.ReceivedFormCases#cases")
+	void receivedFormCannotBeSubmitted(String name, String html, String survivingContent)
+			throws IOException {
+		for (boolean neuterImages : new boolean[] {true, false}) {
+			String result = DefangFactory.getDefanger(MimeConstants.CT_TEXT_HTML)
+					.defang(new ByteArrayInputStream(html.getBytes()), neuterImages);
+			ReceivedFormCases.assertCannotSubmit(result);
+			ReceivedFormCases.assertContentKept(result, survivingContent);
+		}
 	}
 }
