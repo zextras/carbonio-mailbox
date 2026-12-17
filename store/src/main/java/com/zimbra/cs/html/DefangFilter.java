@@ -277,7 +277,7 @@ public class DefangFilter extends DefaultFilter {
       acceptElement("area", CORE_LANG + KBD + "alt,coords,href,nohref,shape,target");
       acceptElement("button", CORE_LANG + KBD + "disabled,name,type,value");
       acceptElement("fieldset", CORE_LANG);
-      acceptElement("form", CORE_LANG + "action,accept,acceptcharset,enctype,method,name,target");
+      // no "form": its tag is dropped and its content kept
       acceptElement(
           "input",
           CORE_LANG

@@ -8,6 +8,7 @@ package com.zimbra.cs.html.owasp;
 import java.util.List;
 import java.util.Set;
 
+import com.zextras.mailbox.html.InertFormPolicy;
 import org.owasp.html.CssSchema;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
@@ -28,6 +29,8 @@ public class OwaspPolicyProducer {
         for (HtmlElement htmlElement : allowedElements) {
             htmlElement.configure(policyBuilder, neuterImages);
         }
+        // Forms are rendered as inert divs, whatever the installed policy file allows.
+        policyBuilder.allowElements(new InertFormPolicy(), "form");
         Set<String> disallowTextElements = OwaspPolicy.getDisallowTextElements();
         for (String disAllowTextElement : disallowTextElements) {
             policyBuilder.disallowTextIn(disAllowTextElement.trim());
