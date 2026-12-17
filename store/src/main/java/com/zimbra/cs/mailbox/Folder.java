@@ -20,6 +20,7 @@ import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.AccessManager;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Provisioning;
+import com.zimbra.cs.db.DbFolderTotals;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.imap.ImapSession;
@@ -176,6 +177,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   private int imapRECENTCutoff;
   private int deletedCount;
   private int deletedUnreadCount;
+  private long totalsVersion = -1;
   private RetentionPolicy retentionPolicy;
   private boolean activeSyncDisabled;
   private int webOfflineSyncDays;
@@ -256,11 +258,11 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   }
 
   public int getDeletedCount() {
-    return deletedCount;
+    return deletedCount + pendingTotals().deletedCount();
   }
 
   public int getDeletedUnreadCount() {
-    return deletedUnreadCount;
+    return deletedUnreadCount + pendingTotals().deletedUnread();
   }
 
   /**
@@ -269,7 +271,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
    */
   @Override
   public long getTotalSize() {
-    return totalSize;
+    return totalSize + pendingTotals().totalSize();
   }
 
   /**
@@ -381,7 +383,7 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
    */
   @Override
   public int getImapMODSEQ() {
-    return imapMODSEQ;
+    return Math.max(imapMODSEQ, pendingTotals().highestModseq());
   }
 
   @Override
@@ -666,10 +668,45 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     if (countDelta != 0 || sizeDelta != 0 || deletedDelta == 0) {
       imapRECENT = -1;
     }
-    // if we go negative, that's OK!  just pretend we're at 0.
-    mData.size = Math.max(0, mData.size + countDelta);
-    totalSize = Math.max(0, totalSize + sizeDelta);
-    deletedCount = (int) Math.min(Math.max(0, deletedCount + deletedDelta), mData.size);
+    addTotals(new DbFolderTotals.Totals(countDelta, 0, sizeDelta, deletedDelta, 0, 0, 0));
+  }
+
+  private void addTotals(DbFolderTotals.Totals delta) throws ServiceException {
+    DbFolderTotals.add(mMailbox, mId, delta);
+    mMailbox.addPendingFolderDelta(mId, delta);
+  }
+
+  private DbFolderTotals.Totals pendingTotals() {
+    DbFolderTotals.Totals pending = mMailbox.pendingFolderDelta(mId);
+    return pending == null ? new DbFolderTotals.Totals(0, 0, 0, 0, 0, 0, 0) : pending;
+  }
+
+  @Override
+  public long getSize() {
+    return mData.size + pendingTotals().itemCount();
+  }
+
+  @Override
+  public int getUnreadCount() {
+    return mData.unreadCount + pendingTotals().unread();
+  }
+
+  synchronized void applyTotals(DbFolderTotals.Totals totals) {
+    if (totals.version() <= totalsVersion) {
+      return;
+    }
+    mData.size = totals.itemCount();
+    mData.unreadCount = totals.unread();
+    totalSize = totals.totalSize();
+    deletedCount = totals.deletedCount();
+    deletedUnreadCount = totals.deletedUnread();
+    imapMODSEQ = Math.max(imapMODSEQ, totals.highestModseq());
+    totalsVersion = totals.version();
+  }
+
+  DbFolderTotals.Totals currentTotals() {
+    return new DbFolderTotals.Totals(
+        mData.size, mData.unreadCount, totalSize, deletedCount, deletedUnreadCount, imapMODSEQ, 0);
   }
 
   /**
@@ -705,12 +742,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
     if (!trackUnread()) {
       return;
     }
-    super.updateUnread(delta, deletedDelta);
-
-    if (deletedDelta != 0) {
+    if (delta != 0 || deletedDelta != 0) {
       markItemModified(Change.UNREAD);
-      deletedUnreadCount =
-          Math.min(Math.max(0, deletedUnreadCount + deletedDelta), mData.unreadCount);
+      addTotals(new DbFolderTotals.Totals(0, delta, 0, 0, deletedDelta, 0, 0));
     }
 
     if (delta != 0) {
@@ -733,9 +767,9 @@ public sealed class Folder extends MailItem implements FolderStore permits Searc
   /** Sets the folder's MODSEQ change ID highwater mark to the Mailbox's current change ID. */
   void updateHighestMODSEQ() throws ServiceException {
     int modseq = mMailbox.getOperationChangeID();
-    if (trackImapStats() && imapMODSEQ < modseq) {
+    if (trackImapStats() && getImapMODSEQ() < modseq) {
       markItemModified(Change.SIZE);
-      imapMODSEQ = modseq;
+      addTotals(new DbFolderTotals.Totals(0, 0, 0, 0, 0, modseq, 0));
     }
   }
 
