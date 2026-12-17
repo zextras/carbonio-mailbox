@@ -203,60 +203,8 @@ public class MailboxItems implements MailboxItemStore {
     }
   }
 
-  private static MailItem revisionOf(MailItem item, int version) throws ServiceException {
-    return item instanceof Appointment
-        ? ((Appointment) item).getRevision(version)
-        : (item.getVersion() == version ? item : null);
-  }
-
-  /**
-   * Returns a {@link List} containing all available revisions of an item, both current and past.
-   * These revisions are returned in increasing order of their 1-based "version", with the current
-   * revision always present and listed last.
-   */
-  @SuppressWarnings("unchecked")
-  public <T extends MailItem> List<T> getAllRevisions(
-      OperationContext octxt, int id, MailItem.Type type) throws ServiceException {
-    boolean success = false;
-    try {
-      mbox.beginTransaction("getAllRevisions", octxt);
-      T item = (T) mbox.checkAccess(mbox.getItemById(id, type));
-      List<T> result = withPreviousRevisions(item);
-      success = true;
-      return result;
-    } finally {
-      mbox.endTransaction(success);
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  public <T extends MailItem> List<T> getDumpsterAllRevisions(
-      OperationContext octxt, int id, MailItem.Type type) throws ServiceException {
-    boolean success = false;
-    try {
-      mbox.beginTransaction("getAllRevisions", octxt);
-      T item = (T) mbox.checkAccess(mbox.getDumpsterItemById(id, type));
-      List<T> result = withPreviousRevisions(item);
-      success = true;
-      return result;
-    } finally {
-      mbox.endTransaction(success);
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static <T extends MailItem> List<T> withPreviousRevisions(T item)
-      throws ServiceException {
-    List<MailItem> previousRevisions =
-        item instanceof Appointment
-            ? ((Appointment) item).loadCalendarItemRevisions()
-            : new ArrayList<>();
-    List<T> result = new ArrayList<>(previousRevisions.size());
-    for (MailItem rev : previousRevisions) {
-      result.add((T) rev);
-    }
-    result.add(item);
-    return result;
+  private static MailItem revisionOf(MailItem item, int version) {
+    return item.getVersion() == version ? item : null;
   }
 
   /**

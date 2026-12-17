@@ -584,13 +584,6 @@ public abstract class ArchiveFormatter extends Formatter {
     String metaParam = context.params.get(UserServlet.QP_META);
     boolean meta = metaParam == null ? getDefaultMeta() : !metaParam.equals("0");
 
-    if (!version && mi.isTagged(Flag.FlagInfo.VERSIONED)) {
-      for (MailItem rev :
-          new MailboxItems(context.targetMailbox).getAllRevisions(context.opContext, mi.getId(), mi.getType())) {
-        if (mi.getVersion() != rev.getVersion())
-          aos = saveItem(context, rev, fldrs, cnts, true, aos, charsetEncoder, names);
-      }
-    }
     switch (mi.getType()) {
       case APPOINTMENT:
         Appointment appt = (Appointment) mi;
@@ -918,16 +911,6 @@ public abstract class ArchiveFormatter extends Formatter {
       name = mi.getType().toString() + '-' + mi.getId();
     } else if (name.length() > 121) {
       name = name.substring(0, 120);
-    }
-    if (mi.isTagged(Flag.FlagInfo.VERSIONED)) {
-      // prepend the version before the extension of up to four characters
-      int dot = name.lastIndexOf('.');
-      if (dot >= 0 && dot >= name.length() - 5) {
-        name =
-            name.substring(0, dot) + String.format("-%05d", mi.getVersion()) + name.substring(dot);
-      } else {
-        name += String.format("-%05d", mi.getVersion());
-      }
     }
     name = ILLEGAL_FILE_CHARS.matcher(name).replaceAll("_").trim();
     while (name.endsWith(".")) {
