@@ -16,8 +16,8 @@ import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.DistributionList;
 import com.zimbra.cs.account.Provisioning;
-import com.zimbra.cs.account.accesscontrol.Right;
 import com.zimbra.cs.account.accesscontrol.TargetType.SoapTargetType;
+import com.zimbra.cs.account.accesscontrol.generated.RightConsts;
 import com.zimbra.soap.account.message.DistributionListActionRequest;
 import com.zimbra.soap.account.message.GrantRightsRequest;
 import com.zimbra.soap.account.message.RevokeRightsRequest;
@@ -67,18 +67,18 @@ class GrantRightsTest extends SoapTestSuite {
   @ParameterizedTest
   @EnumSource(GranteeType.class)
   void userCannotGrantLoginAs(GranteeType granteeType) throws Exception {
-    grantByUser(ace(Right.RT_sendAs));
+    grantByUser(ace(RightConsts.RT_sendAs));
 
-    final var response = grantByUser(ace(granteeType, Right.RT_loginAs));
+    final var response = grantByUser(ace(granteeType, RightConsts.RT_loginAs));
 
     assertPermissionDenied(response);
-    assertEquals(Set.of(storedAce(Right.RT_sendAs)), storedAces());
+    assertEquals(Set.of(storedAce(RightConsts.RT_sendAs)), storedAces());
   }
 
   @ParameterizedTest
   @EnumSource(GranteeType.class)
   void userCannotDenyLoginAs(GranteeType granteeType) throws Exception {
-    final var response = grantByUser(denied(ace(granteeType, Right.RT_loginAs)));
+    final var response = grantByUser(denied(ace(granteeType, RightConsts.RT_loginAs)));
 
     assertPermissionDenied(response);
     assertEquals(Set.of(), storedAces());
@@ -87,17 +87,17 @@ class GrantRightsTest extends SoapTestSuite {
   @ParameterizedTest
   @EnumSource(GranteeType.class)
   void userCannotRevokeLoginAs(GranteeType granteeType) throws Exception {
-    grantByAdmin(Right.RT_loginAs);
+    grantByAdmin(RightConsts.RT_loginAs);
 
-    final var response = revokeByUser(ace(granteeType, Right.RT_loginAs));
+    final var response = revokeByUser(ace(granteeType, RightConsts.RT_loginAs));
 
     assertPermissionDenied(response);
-    assertEquals(Set.of(storedAce(Right.RT_loginAs)), storedAces());
+    assertEquals(Set.of(storedAce(RightConsts.RT_loginAs)), storedAces());
   }
 
   @Test
   void requestWithLoginAsStoresNoneOfItsRights() throws Exception {
-    final var response = grantByUser(ace(Right.RT_sendAs), ace(Right.RT_loginAs));
+    final var response = grantByUser(ace(RightConsts.RT_sendAs), ace(RightConsts.RT_loginAs));
 
     assertPermissionDenied(response);
     assertEquals(Set.of(), storedAces());
@@ -105,27 +105,27 @@ class GrantRightsTest extends SoapTestSuite {
 
   @Test
   void requestWithLoginAsRevokesNoneOfItsRights() throws Exception {
-    grantByUser(ace(Right.RT_sendAs));
+    grantByUser(ace(RightConsts.RT_sendAs));
 
-    final var response = revokeByUser(ace(Right.RT_sendAs), ace(Right.RT_loginAs));
+    final var response = revokeByUser(ace(RightConsts.RT_sendAs), ace(RightConsts.RT_loginAs));
 
     assertPermissionDenied(response);
-    assertEquals(Set.of(storedAce(Right.RT_sendAs)), storedAces());
+    assertEquals(Set.of(storedAce(RightConsts.RT_sendAs)), storedAces());
   }
 
   @Test
   void accountWithLoginAsCannotGrantItOnTheOwnerMailbox() throws Exception {
-    grantByAdmin(Right.RT_loginAs);
+    grantByAdmin(RightConsts.RT_loginAs);
 
-    final var response = grantOnOwner(grantee, denied(ace(GranteeType.all, Right.RT_loginAs)));
+    final var response = grantOnOwner(grantee, denied(ace(GranteeType.all, RightConsts.RT_loginAs)));
 
     assertPermissionDenied(response);
-    assertEquals(Set.of(storedAce(Right.RT_loginAs)), storedAces());
+    assertEquals(Set.of(storedAce(RightConsts.RT_loginAs)), storedAces());
   }
 
   @Test
   void adminCannotGrantLoginAsThroughTheAccountService() throws Exception {
-    final var response = grantOnOwner(admin, ace(Right.RT_loginAs));
+    final var response = grantOnOwner(admin, ace(RightConsts.RT_loginAs));
 
     assertPermissionDenied(response);
     assertEquals(Set.of(), storedAces());
@@ -134,7 +134,7 @@ class GrantRightsTest extends SoapTestSuite {
   @Test
   void distributionListOwnerCannotGrantLoginAsOnTheList() throws Exception {
     final var list = createDistributionListOwnedBy(owner);
-    final var rightSpec = new DistributionListRightSpec(Right.RT_loginAs);
+    final var rightSpec = new DistributionListRightSpec(RightConsts.RT_loginAs);
     rightSpec.addGrantee(
         new DistributionListGranteeSelector(
             GranteeType.usr, DistributionListGranteeBy.name, grantee.getName()));
@@ -145,7 +145,7 @@ class GrantRightsTest extends SoapTestSuite {
 
     assertEquals(HttpStatus.SC_UNPROCESSABLE_ENTITY, response.statusCode(), response.body());
     assertEquals(
-        Set.of(owner.getId() + " usr " + Right.RT_ownDistList),
+        Set.of(owner.getId() + " usr " + RightConsts.RT_ownDistList),
         list.getMultiAttrSet(Provisioning.A_zimbraACE));
   }
 
@@ -161,19 +161,19 @@ class GrantRightsTest extends SoapTestSuite {
 
   @Test
   void userDeniesOtherRights() throws Exception {
-    assertSuccess(grantByUser(denied(ace(Right.RT_viewFreeBusy))));
+    assertSuccess(grantByUser(denied(ace(RightConsts.RT_viewFreeBusy))));
 
-    assertEquals(Set.of(storedAce("-" + Right.RT_viewFreeBusy)), storedAces());
+    assertEquals(Set.of(storedAce("-" + RightConsts.RT_viewFreeBusy)), storedAces());
   }
 
   @Test
   void loginAsGrantedByAdminGivesAccessUntilAdminRevokesIt() throws Exception {
     assertPermissionDenied(getOwnerFolders());
 
-    assertSuccess(grantByAdmin(Right.RT_loginAs));
+    assertSuccess(grantByAdmin(RightConsts.RT_loginAs));
     assertSuccess(getOwnerFolders());
 
-    assertSuccess(revokeByAdmin(Right.RT_loginAs));
+    assertSuccess(revokeByAdmin(RightConsts.RT_loginAs));
     assertPermissionDenied(getOwnerFolders());
   }
 

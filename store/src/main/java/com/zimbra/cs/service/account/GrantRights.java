@@ -28,6 +28,7 @@ import com.zimbra.cs.account.accesscontrol.Right;
 import com.zimbra.cs.account.accesscontrol.RightManager;
 import com.zimbra.cs.account.accesscontrol.RightModifier;
 import com.zimbra.cs.account.accesscontrol.ZimbraACE;
+import com.zimbra.cs.account.accesscontrol.generated.RightConsts;
 import com.zimbra.soap.ZimbraSoapContext;
 
 public class GrantRights extends AccountDocumentHandler {
@@ -131,7 +132,7 @@ public class GrantRights extends AccountDocumentHandler {
     }
 
     private static void checkManageableByUser(Right right) throws ServiceException {
-        if (Right.RT_loginAs.equals(right.getName())) {
+        if (RightConsts.RT_loginAs.equals(right.getName())) {
             throw ServiceException.PERM_DENIED(
                 right.getName() + " can be granted or revoked only through the admin service");
         }
