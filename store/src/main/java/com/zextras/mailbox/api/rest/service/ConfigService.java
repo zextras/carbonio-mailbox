@@ -11,6 +11,7 @@ import com.zimbra.cs.account.AttributeCardinality;
 import com.zimbra.cs.account.AttributeClass;
 import com.zimbra.cs.account.AttributeInfo;
 import com.zimbra.cs.account.AttributeManager;
+import com.zimbra.cs.account.Config;
 import com.zimbra.cs.account.Provisioning;
 import io.vavr.control.Try;
 import java.util.List;
@@ -40,7 +41,10 @@ public class ConfigService {
       return;
     }
     final Provisioning provisioning = provisioningSupplier.get();
-    provisioning.modifyAttrs(provisioning.getConfig(), modifications, true);
+    final Config config = provisioning.getConfig();
+    // add and remove are filtered against the entry's values: a cache staled by a write from another node would drop them
+    provisioning.reload(config, true);
+    provisioning.modifyAttrs(config, modifications, true);
   }
 
   private Map<String, Object> toModifications(List<ConfigOperation> operations) {
