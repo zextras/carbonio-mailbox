@@ -7,6 +7,7 @@
 package com.zextras.mailbox.api.rest.resource;
 
 import com.zextras.mailbox.api.rest.response.ErrorResponse;
+import com.zextras.mailbox.api.rest.service.InvalidContactFilterException;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.mailbox.MailServiceException;
 import java.util.Set;
@@ -23,6 +24,7 @@ final class ContactErrors {
 
   static Response toResponse(Throwable e) {
     return switch (e) {
+      case InvalidContactFilterException invalid -> status(Response.Status.BAD_REQUEST, invalid);
       case ServiceException se when ServiceException.NOT_FOUND.equals(se.getCode()) ->
           status(Response.Status.NOT_FOUND, e);
       case ServiceException se when BAD_QUERY_CODES.contains(se.getCode()) ->

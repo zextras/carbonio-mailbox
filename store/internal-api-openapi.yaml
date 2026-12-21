@@ -226,11 +226,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /accounts/{accountId}/contacts:
-    get:
+  /accounts/{accountId}/contacts/search:
+    post:
       summary: Search contacts
-      description: Returns the contacts of the account that match the query. Without
-        folderId it searches the whole mailbox.
+      description: Returns the contacts of the account that match the filter. Without
+        folderIds it searches the whole mailbox.
       operationId: search
       parameters:
       - name: accountId
@@ -239,20 +239,12 @@ paths:
         required: true
         schema:
           type: string
-      - name: query
-        in: query
-        description: Search query
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactSearchRequest"
         required: true
-        schema:
-          type: string
-      - name: folderId
-        in: query
-        description: Folder IDs to search in; all folders when absent
-        schema:
-          type: array
-          items:
-            type: integer
-            format: int32
       responses:
         "200":
           description: Matching contacts
@@ -263,7 +255,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/ContactResponse"
         "400":
-          description: Missing or invalid query
+          description: Missing or invalid filter
           content:
             application/json:
               schema:
@@ -496,6 +488,52 @@ components:
           type: object
           additionalProperties:
             type: string
+    ContactFilterRequest:
+      type: object
+      properties:
+        and:
+          type: array
+          description: Matches when all filters match
+          items:
+            $ref: "#/components/schemas/ContactFilterRequest"
+        or:
+          type: array
+          description: Matches when at least one filter matches
+          items:
+            $ref: "#/components/schemas/ContactFilterRequest"
+        not:
+          $ref: "#/components/schemas/ContactFilterRequest"
+        field:
+          type: string
+          description: "Contact field name, for example email, firstName, lastName"
+        op:
+          type: string
+          description: "Condition on the field. Values match whole words, case-insensitive;\
+            \ startsWith matches the start of a word"
+          enum:
+          - present
+          - equals
+          - startsWith
+        value:
+          type: string
+          description: Value for equals and startsWith; absent for present
+      description: "A contact filter. Set exactly one of: and, or, not, or field with\
+        \ op."
+    ContactSearchRequest:
+      required:
+      - filter
+      type: object
+      properties:
+        filter:
+          $ref: "#/components/schemas/ContactFilterRequest"
+        folderIds:
+          type: array
+          description: Folder IDs to search in; the whole mailbox when absent or empty
+          items:
+            type: integer
+            description: Folder IDs to search in; the whole mailbox when absent or
+              empty
+            format: int32
     CosInfoResponse:
       type: object
       properties:

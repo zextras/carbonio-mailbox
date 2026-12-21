@@ -19,12 +19,12 @@ import com.zimbra.cs.mailbox.MailboxContact;
 import com.zimbra.cs.mailbox.MailboxManager;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.ParsedContact;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("e2e")
 class ContactResourceIT {
@@ -35,53 +35,59 @@ class ContactResourceIT {
   @Test
   void searchReturnsMatchingContacts() throws Exception {
     final Account account = server.getAccountFactory().create();
-    final Contact contact = createContact(account, Map.of("firstName", "John", "lastName", "Smith"));
+    createContact(account, Map.of("firstName", "John", "lastName", "Smith"));
 
-    final Response response = server.getHttpClient().get(contactsUrl(account.getId()) + "?query=Smith");
-
-    assertEquals(200, response.statusCode());
-    assertThatJson(response.body()).isArray().hasSize(1);
-    assertThatJson(response.body()).inPath("[0].id").isEqualTo(contact.getId());
-    assertThatJson(response.body()).inPath("[0].folderId").isEqualTo(Mailbox.ID_FOLDER_CONTACTS);
-    assertThatJson(response.body()).inPath("[0].folderPath").isEqualTo("/Contacts");
-    assertThatJson(response.body()).inPath("[0].fields.lastName").isEqualTo("Smith");
-  }
-
-  @Test
-  void searchInFolderReturnsItsContacts() throws Exception {
-    final Account account = server.getAccountFactory().create();
-    createContact(account, Map.of("lastName", "Rossi"));
-
-    final Response response = server.getHttpClient().get(
-        contactsUrl(account.getId()) + "?query=Rossi&folderId=" + Mailbox.ID_FOLDER_CONTACTS);
+    final Response response = search(account.getId(), """
+        {"filter": {"field": "lastName", "op": "equals", "value": "Smith"}}
+        """);
 
     assertEquals(200, response.statusCode());
     assertThatJson(response.body()).isArray().hasSize(1);
+    assertThatJson(response.body()).inPath("$[0].fields.lastName").isEqualTo("Smith");
   }
 
   @Test
-  void searchWithoutQueryIsBadRequest() throws Exception {
+  void searchCombinesFiltersInGivenFolders() throws Exception {
     final Account account = server.getAccountFactory().create();
+    createContact(account, Map.of("firstName", "Anna", "lastName", "Rossi"));
+    createContact(account, Map.of("firstName", "Mario", "lastName", "Rossi"));
 
-    final Response response = server.getHttpClient().get(
-        contactsUrl(account.getId()) + "?folderId=" + Mailbox.ID_FOLDER_CONTACTS);
+    final Response response = search(account.getId(), """
+        {"filter": {"and": [
+            {"field": "lastName", "op": "equals", "value": "Rossi"},
+            {"not": {"or": [{"field": "firstName", "op": "startsWith", "value": "Mar"}]}}]},
+         "folderIds": [%d]}
+        """.formatted(Mailbox.ID_FOLDER_CONTACTS));
 
-    assertEquals(400, response.statusCode());
+    assertEquals(200, response.statusCode());
+    assertThatJson(response.body()).isArray().hasSize(1);
+    assertThatJson(response.body()).inPath("$[0].fields.firstName").isEqualTo("Anna");
   }
 
-  @Test
-  void searchWithInvalidQueryIsBadRequest() throws Exception {
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "{}",
+      "{\"filter\": {}}",
+      "{\"filter\": {\"and\": []}}",
+      "{\"filter\": {\"field\": \"lastName\", \"op\": \"equals\", \"value\": \"x\", \"not\": {\"field\": \"a\", \"op\": \"present\"}}}",
+      "{\"filter\": {\"field\": \"lastName\", \"op\": \"like\", \"value\": \"x\"}}",
+      "{\"filter\": {\"field\": \"lastName]:x OR FIELD[a\", \"op\": \"present\"}}",
+      "{\"filter\": {\"field\": \"lastName\", \"op\": \"equals\"}}",
+      "{\"filter\": {\"field\": \"lastName\", \"op\": \"equals\", \"value\": \"Ro*\"}}",
+      "{\"filter\": {\"field\": \"lastName\", \"op\": \"present\", \"value\": \"x\"}}"})
+  void searchWithInvalidFilterIsBadRequest(String body) throws Exception {
     final Account account = server.getAccountFactory().create();
 
-    final Response response = server.getHttpClient().get(
-        contactsUrl(account.getId()) + "?query=" + URLEncoder.encode("(Smith", StandardCharsets.UTF_8));
+    final Response response = search(account.getId(), body);
 
     assertEquals(400, response.statusCode());
   }
 
   @Test
   void searchForUnknownAccountIsNotFound() throws Exception {
-    final Response response = server.getHttpClient().get(contactsUrl("non-existent-id") + "?query=Smith");
+    final Response response = search("non-existent-id", """
+        {"filter": {"field": "lastName", "op": "present"}}
+        """);
 
     assertEquals(404, response.statusCode());
   }
@@ -105,6 +111,10 @@ class ContactResourceIT {
     final Response response = server.getHttpClient().get(contactsUrl(account.getId()) + "/99999");
 
     assertEquals(404, response.statusCode());
+  }
+
+  private static Response search(String accountId, String body) throws Exception {
+    return server.getHttpClient().post(contactsUrl(accountId) + "/search", body);
   }
 
   private static String contactsUrl(String accountId) {

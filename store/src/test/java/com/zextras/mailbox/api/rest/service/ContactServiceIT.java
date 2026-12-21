@@ -45,9 +45,6 @@ class ContactServiceIT {
   static final MailboxServerExtension server = new MailboxServerExtension();
 
   private static final String HIDDEN_FIELD = "vcardUID";
-  private static final String ANY_OBJECT_CLASS_QUERY = "(FIELD[zimbraCalResType]:location OR "
-      + "FIELD[zimbraCalResType]:equipment OR FIELD[type]:group OR FIELD[firstName]:* OR "
-      + "FIELD[lastName]:* OR FIELD[fullName]:* OR FIELD[zimbraId]:*)";
 
   private static AccountService accountService;
 
@@ -74,7 +71,7 @@ class ContactServiceIT {
     final Contact smith = createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "John", "lastName", "Smith"));
     createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "Anna", "lastName", "Rossi"));
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "Smith", List.of()).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), lastName("Smith"), List.of()).get();
 
     assertEquals(1, found.size());
     assertEquals(smith.getId(), found.getFirst().id());
@@ -91,7 +88,7 @@ class ContactServiceIT {
     final Contact client = createContact(account, clients.getId(), Map.of("lastName", "Verdi"));
     createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Verdi"));
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "Verdi", List.of(clients.getId())).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), lastName("Verdi"), List.of(clients.getId())).get();
 
     assertEquals(1, found.size());
     assertEquals(client.getId(), found.getFirst().id());
@@ -106,30 +103,84 @@ class ContactServiceIT {
     createContact(account, clients.getId(), Map.of("lastName", "Bianchi"));
     createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Bianchi"));
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "Bianchi", List.of()).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), lastName("Bianchi"), List.of()).get();
 
     assertEquals(2, found.size());
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("paths")
-  void searchAcceptsTheAddressBookQueryForAnyObjectClass(String path, ContactService contacts) throws Exception {
+  void searchMatchesContactsWithAnyOfThePresentFields(String path, ContactService contacts) throws Exception {
     final Account account = server.getAccountFactory().create();
     createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "John", "lastName", "Smith"));
     createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("fullName", "Anna Rossi"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("company", "Acme"));
+    final ContactFilter anyName = new ContactFilter.Any(List.of(
+        new ContactFilter.Present("firstName"),
+        new ContactFilter.Present("lastName"),
+        new ContactFilter.Present("fullName")));
 
-    final List<ContactResponse> found = contacts.search(account.getId(), ANY_OBJECT_CLASS_QUERY, List.of()).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), anyName, List.of()).get();
 
     assertEquals(2, found.size());
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("paths")
-  void searchWithoutQueryIsInvalid(String path, ContactService contacts) throws Exception {
+  void searchStartsWithMatchesTheStartOfAWord(String path, ContactService contacts) throws Exception {
     final Account account = server.getAccountFactory().create();
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "Giovanni"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "Anna"));
 
-    assertInvalidRequest(contacts.search(account.getId(), null, List.of(Mailbox.ID_FOLDER_CONTACTS)));
-    assertInvalidRequest(contacts.search(account.getId(), " ", List.of()));
+    final List<ContactResponse> found = contacts.search(
+        account.getId(), new ContactFilter.StartsWith("firstName", "Gio"), List.of()).get();
+
+    assertEquals(1, found.size());
+    assertEquals("Giovanni", found.getFirst().fields().get("firstName"));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("paths")
+  void searchNotExcludesMatchingContacts(String path, ContactService contacts) throws Exception {
+    final Account account = server.getAccountFactory().create();
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Rossi"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Verdi"));
+    final ContactFilter notRossi = new ContactFilter.All(List.of(
+        new ContactFilter.Present("lastName"),
+        new ContactFilter.Not(lastName("Rossi"))));
+
+    final List<ContactResponse> found = contacts.search(account.getId(), notRossi, List.of()).get();
+
+    assertEquals(1, found.size());
+    assertEquals("Verdi", found.getFirst().fields().get("lastName"));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("paths")
+  void searchMatchesValuesWithSpacesQuotesAndParentheses(String path, ContactService contacts) throws Exception {
+    final Account account = server.getAccountFactory().create();
+    final String special = "Mario \"Super\" O'Brien (Milano)";
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("fullName", special));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("fullName", "Mario Bianchi"));
+
+    final List<ContactResponse> found = contacts.search(
+        account.getId(), new ContactFilter.Equals("fullName", special), List.of()).get();
+
+    assertEquals(1, found.size());
+    assertEquals(special, found.getFirst().fields().get("fullName"));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("paths")
+  void searchDoesNotLetAValueChangeTheQuery(String path, ContactService contacts) throws Exception {
+    final Account account = server.getAccountFactory().create();
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Rossi"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Verdi"));
+
+    final List<ContactResponse> found = contacts.search(
+        account.getId(), lastName("Rossi\" OR FIELD[lastName]:\"Verdi"), List.of()).get();
+
+    assertTrue(found.isEmpty());
   }
 
   @ParameterizedTest(name = "{0}")
@@ -142,7 +193,7 @@ class ContactServiceIT {
       createContact(account, many.getId(), Map.of("firstName", "Many", "lastName", "Person" + i));
     }
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "Many", List.of(many.getId())).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), new ContactFilter.Equals("firstName", "Many"), List.of(many.getId())).get();
 
     assertEquals(count, found.size());
   }
@@ -222,14 +273,13 @@ class ContactServiceIT {
   void failsWithNotFoundForUnknownAccount() {
     final ContactService contacts = InternalApiServices.contactService(accountService);
 
-    assertNotFound(contacts.search("non-existent-id", "Smith", List.of()));
+    assertNotFound(contacts.search("non-existent-id", lastName("Smith"), List.of()));
     assertNotFound(contacts.getContact("non-existent-id", 1));
     assertNotFound(contacts.folders("non-existent-id", null));
   }
 
-  private static void assertInvalidRequest(Try<?> result) {
-    assertTrue(result.isFailure());
-    assertEquals(ServiceException.INVALID_REQUEST, ((ServiceException) result.getCause()).getCode());
+  private static ContactFilter lastName(String value) {
+    return new ContactFilter.Equals("lastName", value);
   }
 
   private static void assertNotFound(Try<?> result) {

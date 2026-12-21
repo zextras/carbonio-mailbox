@@ -27,12 +27,9 @@ public class ContactService {
     this.remoteContacts = remoteContacts;
   }
 
-  public Try<List<ContactResponse>> search(String accountId, String query, List<Integer> folderIds) {
-    if (query == null || query.isBlank()) {
-      return Try.failure(ServiceException.INVALID_REQUEST("query is required", null));
-    }
+  public Try<List<ContactResponse>> search(String accountId, ContactFilter filter, List<Integer> folderIds) {
     return accountService.getAccount(accountId)
-        .mapTry(account -> contactsOf(account).search(account, inFolders(query, folderIds)));
+        .mapTry(account -> contactsOf(account).search(account, inFolders(filter.toQuery(), folderIds)));
   }
 
   public Try<ContactResponse> getContact(String accountId, int contactId) {
