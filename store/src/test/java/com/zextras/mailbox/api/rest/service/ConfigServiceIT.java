@@ -20,11 +20,13 @@ import com.zextras.mailbox.util.MailboxServerExtension;
 import com.zimbra.common.account.ZAttrProvisioning;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.cs.account.AttributeManager;
+import com.zimbra.cs.account.Config;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.StoreAttributeManager;
 import io.vavr.control.Try;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -95,6 +97,29 @@ class ConfigServiceIT {
 	@Test
 	void ignoresTheRemovalOfAMissingValue() throws Exception {
 		final String url = signatureUrl();
+
+		final Try<Void> result = modify(remove(CLAMAV_URL, url));
+
+		assertTrue(result.isSuccess());
+		assertFalse(clamavUrls().contains(url));
+	}
+
+	@Test
+	void addsAValueRemovedByAnotherNode() throws Exception {
+		final String url = signatureUrl();
+		addToConfig(url);
+		writeFromAnotherNode(Map.of("-" + CLAMAV_URL, url));
+
+		final Try<Void> result = modify(add(CLAMAV_URL, url));
+
+		assertTrue(result.isSuccess());
+		assertTrue(clamavUrls().contains(url));
+	}
+
+	@Test
+	void removesAValueAddedByAnotherNode() throws Exception {
+		final String url = signatureUrl();
+		writeFromAnotherNode(Map.of("+" + CLAMAV_URL, url));
 
 		final Try<Void> result = modify(remove(CLAMAV_URL, url));
 
@@ -282,6 +307,15 @@ class ConfigServiceIT {
 	private static void addToConfig(String... urls) throws ServiceException {
 		final Provisioning provisioning = Provisioning.getInstance();
 		provisioning.modifyAttrs(provisioning.getConfig(), Map.of("+" + CLAMAV_URL, urls));
+	}
+
+	/** Writes to LDAP and leaves the cached config as it was, as on a node that did not see the write. */
+	private static void writeFromAnotherNode(Map<String, Object> attrs) throws ServiceException {
+		final Provisioning provisioning = Provisioning.getInstance();
+		final Config config = provisioning.getConfig();
+		final Map<String, Object> cached = new HashMap<>(config.getAttrs(false, false));
+		provisioning.modifyAttrs(config, attrs);
+		config.setAttrs(cached);
 	}
 
 	private static List<String> clamavUrls() throws ServiceException {
