@@ -188,6 +188,97 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/contacts/{contactId}:
+    get:
+      summary: Get a contact
+      description: Returns one contact of the account with all its fields
+      operationId: getContact
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      - name: contactId
+        in: path
+        description: The contact ID
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: The contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactResponse"
+        "404":
+          description: Account or contact not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/contacts:
+    get:
+      summary: Search contacts
+      description: "Returns the contacts of the account that match the query, optionally\
+        \ only in the given folders"
+      operationId: search
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      - name: query
+        in: query
+        description: Search query
+        schema:
+          type: string
+      - name: folderId
+        in: query
+        description: Folder IDs to search in
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: Matching contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactResponse"
+        "400":
+          description: Invalid query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /cos/{id}:
     get:
       summary: Get COS
@@ -210,6 +301,45 @@ paths:
                 $ref: "#/components/schemas/CosInfoResponse"
         "404":
           description: COS not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/folders:
+    get:
+      summary: List folders
+      description: "Returns the user root folder and all its subfolders, optionally\
+        \ only those with the given default view"
+      operationId: folders
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      - name: view
+        in: query
+        description: "Default view, for example contact"
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FolderResponse"
+        "404":
+          description: Account not found
           content:
             application/json:
               schema:
@@ -350,6 +480,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ConfigOperationRequest"
+    ContactResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        folderId:
+          type: integer
+          format: int32
+        folderPath:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
     CosInfoResponse:
       type: object
       properties:
@@ -357,6 +502,21 @@ components:
           type: string
         name:
           type: string
+    FolderResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        parentId:
+          type: integer
+          format: int32
+        path:
+          type: string
+        view:
+          type: string
+        mountpoint:
+          type: boolean
     MailUsageResponse:
       type: object
       properties:
