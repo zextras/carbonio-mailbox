@@ -45,6 +45,9 @@ class ContactServiceIT {
   static final MailboxServerExtension server = new MailboxServerExtension();
 
   private static final String HIDDEN_FIELD = "vcardUID";
+  private static final String ANY_OBJECT_CLASS_QUERY = "(FIELD[zimbraCalResType]:location OR "
+      + "FIELD[zimbraCalResType]:equipment OR FIELD[type]:group OR FIELD[firstName]:* OR "
+      + "FIELD[lastName]:* OR FIELD[fullName]:* OR FIELD[zimbraId]:*)";
 
   private static AccountService accountService;
 
@@ -97,16 +100,36 @@ class ContactServiceIT {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("paths")
-  void searchWithOnlyFoldersReturnsAllTheirContacts(String path, ContactService contacts) throws Exception {
+  void searchWithoutFoldersSearchesTheWholeMailbox(String path, ContactService contacts) throws Exception {
     final Account account = server.getAccountFactory().create();
     final Folder clients = createContactFolder(account, "Clients");
     createContact(account, clients.getId(), Map.of("lastName", "Bianchi"));
-    createContact(account, clients.getId(), Map.of("lastName", "Neri"));
-    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Gialli"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("lastName", "Bianchi"));
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "", List.of(clients.getId())).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), "Bianchi", List.of()).get();
 
     assertEquals(2, found.size());
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("paths")
+  void searchAcceptsTheAddressBookQueryForAnyObjectClass(String path, ContactService contacts) throws Exception {
+    final Account account = server.getAccountFactory().create();
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("firstName", "John", "lastName", "Smith"));
+    createContact(account, Mailbox.ID_FOLDER_CONTACTS, Map.of("fullName", "Anna Rossi"));
+
+    final List<ContactResponse> found = contacts.search(account.getId(), ANY_OBJECT_CLASS_QUERY, List.of()).get();
+
+    assertEquals(2, found.size());
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("paths")
+  void searchWithoutQueryIsInvalid(String path, ContactService contacts) throws Exception {
+    final Account account = server.getAccountFactory().create();
+
+    assertInvalidRequest(contacts.search(account.getId(), null, List.of(Mailbox.ID_FOLDER_CONTACTS)));
+    assertInvalidRequest(contacts.search(account.getId(), " ", List.of()));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -116,10 +139,10 @@ class ContactServiceIT {
     final Folder many = createContactFolder(account, "Many");
     final int count = RemoteMailboxContacts.PAGE_SIZE + 3;
     for (int i = 0; i < count; i++) {
-      createContact(account, many.getId(), Map.of("lastName", "Person" + i));
+      createContact(account, many.getId(), Map.of("firstName", "Many", "lastName", "Person" + i));
     }
 
-    final List<ContactResponse> found = contacts.search(account.getId(), "", List.of(many.getId())).get();
+    final List<ContactResponse> found = contacts.search(account.getId(), "Many", List.of(many.getId())).get();
 
     assertEquals(count, found.size());
   }
@@ -191,8 +214,7 @@ class ContactServiceIT {
 
   @Test
   void inFoldersCombinesQueryAndFolderIds() {
-    assertEquals("(Smith) (inid:7 OR inid:300)", ContactService.inFolders(" Smith ", List.of(7, 300)));
-    assertEquals("(inid:7)", ContactService.inFolders(null, List.of(7)));
+    assertEquals("(Smith) (inid:7 OR inid:300)", ContactService.inFolders("Smith", List.of(7, 300)));
     assertEquals("Smith", ContactService.inFolders("Smith", List.of()));
   }
 
@@ -205,6 +227,11 @@ class ContactServiceIT {
     assertNotFound(contacts.folders("non-existent-id", null));
   }
 
+  private static void assertInvalidRequest(Try<?> result) {
+    assertTrue(result.isFailure());
+    assertEquals(ServiceException.INVALID_REQUEST, ((ServiceException) result.getCause()).getCode());
+  }
+
   private static void assertNotFound(Try<?> result) {
     assertTrue(result.isFailure());
     assertEquals(ServiceException.NOT_FOUND, ((ServiceException) result.getCause()).getCode());
@@ -212,7 +239,10 @@ class ContactServiceIT {
 
   private static Contact createContact(Account account, int folderId, Map<String, String> fields) throws ServiceException {
     final Mailbox mailbox = mailboxOf(account);
-    return new MailboxContact(mailbox).createContact(new OperationContext(mailbox), new ParsedContact(fields), folderId, null);
+    final Contact contact = new MailboxContact(mailbox)
+        .createContact(new OperationContext(mailbox), new ParsedContact(fields), folderId, null);
+    mailbox.index.indexDeferredItems();
+    return contact;
   }
 
   private static Folder createContactFolder(Account account, String name) throws ServiceException {

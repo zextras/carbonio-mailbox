@@ -229,8 +229,8 @@ paths:
   /accounts/{accountId}/contacts:
     get:
       summary: Search contacts
-      description: "Returns the contacts of the account that match the query, optionally\
-        \ only in the given folders"
+      description: Returns the contacts of the account that match the query. Without
+        folderId it searches the whole mailbox.
       operationId: search
       parameters:
       - name: accountId
@@ -242,11 +242,12 @@ paths:
       - name: query
         in: query
         description: Search query
+        required: true
         schema:
           type: string
       - name: folderId
         in: query
-        description: Folder IDs to search in
+        description: Folder IDs to search in; all folders when absent
         schema:
           type: array
           items:
@@ -262,7 +263,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/ContactResponse"
         "400":
-          description: Invalid query
+          description: Missing or invalid query
           content:
             application/json:
               schema:

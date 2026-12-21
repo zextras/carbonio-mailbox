@@ -28,6 +28,9 @@ public class ContactService {
   }
 
   public Try<List<ContactResponse>> search(String accountId, String query, List<Integer> folderIds) {
+    if (query == null || query.isBlank()) {
+      return Try.failure(ServiceException.INVALID_REQUEST("query is required", null));
+    }
     return accountService.getAccount(accountId)
         .mapTry(account -> contactsOf(account).search(account, inFolders(query, folderIds)));
   }
@@ -45,14 +48,13 @@ public class ContactService {
   }
 
   static String inFolders(String query, List<Integer> folderIds) {
-    final String searchQuery = query == null ? "" : query.trim();
     if (folderIds.isEmpty()) {
-      return searchQuery;
+      return query;
     }
     final String folderFilter = folderIds.stream()
         .map(folderId -> "inid:" + folderId)
         .collect(Collectors.joining(" OR ", "(", ")"));
-    return searchQuery.isEmpty() ? folderFilter : "(" + searchQuery + ") " + folderFilter;
+    return "(" + query + ") " + folderFilter;
   }
 
   private MailboxContacts contactsOf(Account account) throws ServiceException {

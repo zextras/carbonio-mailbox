@@ -53,10 +53,20 @@ class ContactResourceIT {
     createContact(account, Map.of("lastName", "Rossi"));
 
     final Response response = server.getHttpClient().get(
-        contactsUrl(account.getId()) + "?folderId=" + Mailbox.ID_FOLDER_CONTACTS);
+        contactsUrl(account.getId()) + "?query=Rossi&folderId=" + Mailbox.ID_FOLDER_CONTACTS);
 
     assertEquals(200, response.statusCode());
     assertThatJson(response.body()).isArray().hasSize(1);
+  }
+
+  @Test
+  void searchWithoutQueryIsBadRequest() throws Exception {
+    final Account account = server.getAccountFactory().create();
+
+    final Response response = server.getHttpClient().get(
+        contactsUrl(account.getId()) + "?folderId=" + Mailbox.ID_FOLDER_CONTACTS);
+
+    assertEquals(400, response.statusCode());
   }
 
   @Test
@@ -103,7 +113,9 @@ class ContactResourceIT {
 
   private static Contact createContact(Account account, Map<String, String> fields) throws ServiceException {
     final Mailbox mailbox = MailboxManager.getInstance().getMailboxByAccount(account);
-    return new MailboxContact(mailbox).createContact(
+    final Contact contact = new MailboxContact(mailbox).createContact(
         new OperationContext(mailbox), new ParsedContact(fields), Mailbox.ID_FOLDER_CONTACTS, null);
+    mailbox.index.indexDeferredItems();
+    return contact;
   }
 }

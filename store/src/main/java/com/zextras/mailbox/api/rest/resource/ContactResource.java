@@ -36,10 +36,10 @@ public class ContactResource {
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   @Operation(summary = "Search contacts",
-      description = "Returns the contacts of the account that match the query, optionally only in the given folders")
+      description = "Returns the contacts of the account that match the query. Without folderId it searches the whole mailbox.")
   @ApiResponse(responseCode = "200", description = "Matching contacts",
       content = @Content(array = @ArraySchema(schema = @Schema(implementation = ContactResponse.class))))
-  @ApiResponse(responseCode = "400", description = "Invalid query",
+  @ApiResponse(responseCode = "400", description = "Missing or invalid query",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   @ApiResponse(responseCode = "404", description = "Account not found",
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -47,8 +47,8 @@ public class ContactResource {
       content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
   public Response search(
       @Parameter(description = "The account ID") @PathParam("accountId") String accountId,
-      @Parameter(description = "Search query") @QueryParam("query") String query,
-      @Parameter(description = "Folder IDs to search in") @QueryParam("folderId") List<Integer> folderIds) {
+      @Parameter(description = "Search query", required = true) @QueryParam("query") String query,
+      @Parameter(description = "Folder IDs to search in; all folders when absent") @QueryParam("folderId") List<Integer> folderIds) {
     return contactService.search(accountId, query, folderIds)
         .map(contacts -> Response.ok(contacts).build())
         .recover(ContactErrors::toResponse)
