@@ -14,6 +14,7 @@ import io.kubernetes.client.openapi.models.V1EmptyDirVolumeSource;
 import io.kubernetes.client.openapi.models.V1EnvVar;
 import io.kubernetes.client.openapi.models.V1LocalObjectReference;
 import io.kubernetes.client.openapi.models.V1ObjectMeta;
+import io.kubernetes.client.openapi.models.V1OwnerReference;
 import io.kubernetes.client.openapi.models.V1Pod;
 import io.kubernetes.client.openapi.models.V1PodSpec;
 import io.kubernetes.client.openapi.models.V1PodStatus;
@@ -43,6 +44,9 @@ import java.util.regex.Pattern;
  *
  * <p>The pod is scheduled with the {@code crun} RuntimeClass onto a worker node, matching the CI
  * cluster layout. Override the RuntimeClass with {@code K8S_RUNTIME_CLASS} if your cluster differs.
+ *
+ * <p>Launched pods are owned by the pod running this JVM, so Kubernetes deletes them with it even
+ * when the JVM dies before {@link LaunchedPod#delete()}.
  */
 public final class KubernetesPods {
 
@@ -52,6 +56,8 @@ public final class KubernetesPods {
   private static final Duration RUNNING_TIMEOUT = Duration.ofMinutes(5);
   private static final Duration PORT_TIMEOUT = Duration.ofMinutes(5);
   private static final long POLL_INTERVAL_MS = 2_000;
+  // frees the resources of a leaked pod whose owner outlives the build
+  private static final long ACTIVE_DEADLINE_SECONDS = Duration.ofHours(2).toSeconds();
 
   private KubernetesPods() {}
 
@@ -77,7 +83,9 @@ public final class KubernetesPods {
 
     try {
       api.createNamespacedPod(
-              namespace, buildPod(podName, namespace, image, ports, env, null, args, memoryMounts))
+              namespace, buildPod(
+                  podName, namespace, image, ports, env, null, args, memoryMounts,
+                  selfOwner(api, namespace)))
           .execute();
     } catch (ApiException e) {
       throw new IllegalStateException("Failed to create pod " + podName + ": " + e.getResponseBody(), e);
@@ -110,7 +118,9 @@ public final class KubernetesPods {
 
     try {
       api.createNamespacedPod(
-              namespace, buildPod(podName, namespace, image, ports, env, command, args, List.of()))
+              namespace, buildPod(
+                  podName, namespace, image, ports, env, command, args, List.of(),
+                  selfOwner(api, namespace)))
           .execute();
     } catch (ApiException e) {
       throw new IllegalStateException("Failed to create pod " + podName + ": " + e.getResponseBody(), e);
@@ -144,7 +154,8 @@ public final class KubernetesPods {
       Map<String, String> env,
       List<String> command,
       List<String> args,
-      List<String> memoryMounts) {
+      List<String> memoryMounts,
+      V1OwnerReference owner) {
     List<V1ContainerPort> containerPorts = new ArrayList<>();
     for (int port : ports) {
       containerPorts.add(new V1ContainerPort().containerPort(port));
@@ -176,6 +187,7 @@ public final class KubernetesPods {
             .containers(List.of(container))
             .volumes(volumes.isEmpty() ? null : volumes)
             .restartPolicy("Never")
+            .activeDeadlineSeconds(ACTIVE_DEADLINE_SECONDS)
             .runtimeClassName(runtimeClass())
             .nodeSelector(Map.of("node-role.kubernetes.io/worker", "true"));
     // client-java initializes overhead to an empty HashMap, which the admission webhook rejects
@@ -194,8 +206,25 @@ public final class KubernetesPods {
             new V1ObjectMeta()
                 .name(podName)
                 .namespace(namespace)
-                .labels(Map.of("app", podName, "managed-by", "carbonio-mailbox-tests")))
+                .labels(Map.of("app", podName, "managed-by", "carbonio-mailbox-tests"))
+                .ownerReferences(List.of(owner)))
         .spec(spec);
+  }
+
+  /** Kubernetes sets a container's hostname to its pod name, so {@code HOSTNAME} is this pod. */
+  private static V1OwnerReference selfOwner(CoreV1Api api, String namespace) {
+    String selfPodName = System.getenv("HOSTNAME");
+    try {
+      V1Pod self = api.readNamespacedPod(selfPodName, namespace).execute();
+      return new V1OwnerReference()
+          .apiVersion("v1")
+          .kind("Pod")
+          .name(selfPodName)
+          .uid(self.getMetadata().getUid());
+    } catch (ApiException e) {
+      throw new IllegalStateException(
+          "Failed to read own pod " + selfPodName + ": " + e.getResponseBody(), e);
+    }
   }
 
   private static String runtimeClass() {
