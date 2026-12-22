@@ -23,7 +23,7 @@ public record ContactFilterRequest(
         allowableValues = {"present", "equals", "startsWith"}) String op,
     @Schema(description = "Value for equals and startsWith; absent for present") String value) {
 
-  private static final Pattern FIELD_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
+  private static final Pattern FIELD_NAME = Pattern.compile("[A-Za-z]\\w*");
   private static final Pattern INVALID_VALUE_CHARS = Pattern.compile("[*\\\\]");
 
   public ContactFilter toFilter() {

@@ -35,21 +35,21 @@ public sealed interface ContactFilter {
   record Present(String field) implements ContactFilter {
     @Override
     public String toQuery() {
-      return "FIELD[" + field + "]:*";
+      return term(field) + "*";
     }
   }
 
   record Equals(String field, String value) implements ContactFilter {
     @Override
     public String toQuery() {
-      return "FIELD[" + field + "]:" + quoted(value);
+      return term(field) + quoted(value);
     }
   }
 
   record StartsWith(String field, String value) implements ContactFilter {
     @Override
     public String toQuery() {
-      return "FIELD[" + field + "]:" + quoted(value + "*");
+      return term(field) + quoted(value + "*");
     }
   }
 
@@ -58,6 +58,10 @@ public sealed interface ContactFilter {
       return filters.getFirst().toQuery();
     }
     return filters.stream().map(ContactFilter::toQuery).collect(Collectors.joining(operator, "(", ")"));
+  }
+
+  private static String term(String field) {
+    return "FIELD[" + field + "]:";
   }
 
   private static String quoted(String value) {
