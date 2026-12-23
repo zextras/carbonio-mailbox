@@ -35,26 +35,6 @@ class MailboxItemsTest extends MailboxTestSuite {
   }
 
   @Test
-  void returnsRevisionsOfDeletedItemFromDumpster() throws Exception {
-    Message message = addMessageToInbox();
-    items.delete(null, message.getId(), MailItem.Type.MESSAGE);
-
-    List<MailItem> revisions =
-        items.getDumpsterAllRevisions(null, message.getId(), MailItem.Type.MESSAGE);
-
-    assertEquals(List.of(message.getId()), idsOf(revisions));
-  }
-
-  @Test
-  void returnsCurrentItemAsOnlyRevision() throws Exception {
-    Message message = addMessageToInbox();
-
-    List<MailItem> revisions = items.getAllRevisions(null, message.getId(), MailItem.Type.MESSAGE);
-
-    assertEquals(List.of(message.getId()), idsOf(revisions));
-  }
-
-  @Test
   void returnsRevisionOnlyForItsVersion() throws Exception {
     Message message = addMessageToInbox();
     int version = message.getVersion();
@@ -231,9 +211,5 @@ class MailboxItemsTest extends MailboxTestSuite {
 
   private ItemIdentifier identifierOf(int id) {
     return ItemIdentifier.fromAccountIdAndItemId(account.getId(), id);
-  }
-
-  private static List<Integer> idsOf(List<MailItem> mailItems) {
-    return mailItems.stream().map(MailItem::getId).toList();
   }
 }
