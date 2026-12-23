@@ -188,6 +188,90 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/contacts/{contactId}:
+    get:
+      summary: Get a contact
+      description: Returns one contact of the account with all its fields
+      operationId: getContact
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      - name: contactId
+        in: path
+        description: The contact ID
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: The contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactResponse"
+        "404":
+          description: Account or contact not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/contacts/search:
+    post:
+      summary: Search contacts
+      description: Returns the contacts of the account that match the filter. Without
+        folderIds it searches the whole mailbox.
+      operationId: search
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactSearchRequest"
+        required: true
+      responses:
+        "200":
+          description: Matching contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactResponse"
+        "400":
+          description: Missing or invalid filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /cos/{id}:
     get:
       summary: Get COS
@@ -210,6 +294,45 @@ paths:
                 $ref: "#/components/schemas/CosInfoResponse"
         "404":
           description: COS not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /accounts/{accountId}/folders:
+    get:
+      summary: List folders
+      description: "Returns the user root folder and all its subfolders, optionally\
+        \ only those with the given default view"
+      operationId: folders
+      parameters:
+      - name: accountId
+        in: path
+        description: The account ID
+        required: true
+        schema:
+          type: string
+      - name: view
+        in: query
+        description: "Default view, for example contact"
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FolderResponse"
+        "404":
+          description: Account not found
           content:
             application/json:
               schema:
@@ -350,6 +473,67 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ConfigOperationRequest"
+    ContactResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        folderId:
+          type: integer
+          format: int32
+        folderPath:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+    ContactFilterRequest:
+      type: object
+      properties:
+        and:
+          type: array
+          description: Matches when all filters match
+          items:
+            $ref: "#/components/schemas/ContactFilterRequest"
+        or:
+          type: array
+          description: Matches when at least one filter matches
+          items:
+            $ref: "#/components/schemas/ContactFilterRequest"
+        not:
+          $ref: "#/components/schemas/ContactFilterRequest"
+        field:
+          type: string
+          description: "Contact field name, for example email, firstName, lastName"
+        op:
+          type: string
+          description: "Condition on the field. Values match whole words, case-insensitive;\
+            \ startsWith matches the start of a word"
+          enum:
+          - present
+          - equals
+          - startsWith
+        value:
+          type: string
+          description: Value for equals and startsWith; absent for present
+      description: "A contact filter. Set exactly one of: and, or, not, or field with\
+        \ op."
+    ContactSearchRequest:
+      required:
+      - filter
+      type: object
+      properties:
+        filter:
+          $ref: "#/components/schemas/ContactFilterRequest"
+        folderIds:
+          type: array
+          description: Folder IDs to search in; the whole mailbox when absent or empty
+          items:
+            type: integer
+            description: Folder IDs to search in; the whole mailbox when absent or
+              empty
+            format: int32
     CosInfoResponse:
       type: object
       properties:
@@ -357,6 +541,21 @@ components:
           type: string
         name:
           type: string
+    FolderResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        parentId:
+          type: integer
+          format: int32
+        path:
+          type: string
+        view:
+          type: string
+        mountpoint:
+          type: boolean
     MailUsageResponse:
       type: object
       properties:

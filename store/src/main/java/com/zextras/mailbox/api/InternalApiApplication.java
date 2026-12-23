@@ -7,10 +7,13 @@
 package com.zextras.mailbox.api;
 
 import com.zextras.mailbox.api.rest.resource.AccountResource;
+import com.zextras.mailbox.api.rest.resource.ContactResource;
 import com.zextras.mailbox.api.rest.resource.ConfigResource;
 import com.zextras.mailbox.api.rest.resource.CosResource;
+import com.zextras.mailbox.api.rest.resource.FolderResource;
 import com.zextras.mailbox.api.rest.resource.MailboxResource;
 import com.zextras.mailbox.api.rest.service.AccountService;
+import com.zextras.mailbox.api.rest.service.ContactService;
 import com.zextras.mailbox.api.rest.service.MailboxService;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
@@ -31,11 +34,14 @@ public class InternalApiApplication extends Application {
 	public InternalApiApplication() {
 		final MailboxService mailboxService = InternalApiServices.mailboxService();
 		final AccountService accountService = InternalApiServices.accountService(mailboxService);
+		final ContactService contactService = InternalApiServices.contactService(accountService);
 		singletons = Set.of(
 				new MailboxResource(mailboxService, accountService),
 				new AccountResource(accountService),
 				new CosResource(InternalApiServices.cosService()),
-				new ConfigResource(InternalApiServices.configService()));
+				new ConfigResource(InternalApiServices.configService()),
+				new ContactResource(contactService),
+				new FolderResource(contactService));
 	}
 
 	@Override
