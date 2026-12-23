@@ -879,6 +879,15 @@ public final class LC {
   public static final KnownKey httpclient_external_connmgr_connection_timeout =
       KnownKey.newKey(25 * Constants.MILLIS_PER_SECOND);
 
+  // How long to wait for a connection to become available from the pool
+  // before giving up with a ConnectionPoolTimeoutException, instead of
+  // blocking indefinitely. Matches Apache HttpClient 5.x's own default
+  // (RequestConfig.DEFAULT_CONNECTION_REQUEST_TIMEOUT = 3 minutes).
+  public static final KnownKey httpclient_internal_connmgr_request_timeout =
+      KnownKey.newKey(3 * Constants.MILLIS_PER_MINUTE);
+  public static final KnownKey httpclient_external_connmgr_request_timeout =
+      KnownKey.newKey(3 * Constants.MILLIS_PER_MINUTE);
+
   public static final KnownKey httpclient_internal_connmgr_so_timeout =
       KnownKey.newKey(60 * Constants.MILLIS_PER_SECOND);
   public static final KnownKey httpclient_external_connmgr_so_timeout =

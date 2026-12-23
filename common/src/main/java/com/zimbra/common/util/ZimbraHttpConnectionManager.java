@@ -80,6 +80,7 @@ public class ZimbraHttpConnectionManager {
                 .setTcpNoDelay(LC.httpclient_external_connmgr_tcp_nodelay.booleanValue()).build();
             this.reqConfig = RequestConfig.custom().setStaleConnectionCheckEnabled(LC.httpclient_external_connmgr_stale_connection_check.booleanValue())
                 .setConnectTimeout( LC.httpclient_internal_connmgr_connection_timeout.intValue())
+                .setConnectionRequestTimeout(LC.httpclient_internal_connmgr_request_timeout.intValue())
                 .build();
         }
 
@@ -129,6 +130,7 @@ private static class ExternalConnMgrParams extends ZimbraConnMgrParams {
             this.socketConfig = SocketConfig.custom().setSoTimeout(LC.httpclient_external_connmgr_so_timeout.intValue())
                 .setTcpNoDelay(LC.httpclient_external_connmgr_tcp_nodelay.booleanValue()).build();
             this.reqConfig = RequestConfig.custom().setStaleConnectionCheckEnabled(LC.httpclient_external_connmgr_stale_connection_check.booleanValue())
+                .setConnectionRequestTimeout(LC.httpclient_external_connmgr_request_timeout.intValue())
                 .build();
         }
 

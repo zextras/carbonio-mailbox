@@ -288,10 +288,17 @@ public class SoapHttpTransport extends SoapTransport {
             }
 
             ZimbraLog.soap.trace("Httpclient timeout: %s" , mTimeout);
+            // NOTE: this RequestConfig is built from scratch (RequestConfig.custom()),
+            // not derived from ZimbraHttpConnectionManager's own configured reqConfig,
+            // and it replaces that connection manager's default on mClientBuilder below
+            // (setDefaultRequestConfig() overwrites, it does not merge). Without setting
+            // it here too, connectionRequestTimeout silently reverts to HttpClient's
+            // "wait forever for a pool slot" default for every SOAP proxy call.
             RequestConfig reqConfig = RequestConfig.custom().
                 setCookieSpec(cookieStore.getCookies().size() == 0 ? CookieSpecs.IGNORE_COOKIES:
                CookieSpecs.BROWSER_COMPATIBILITY)
                 .setSocketTimeout(mTimeout)
+                .setConnectionRequestTimeout(LC.httpclient_internal_connmgr_request_timeout.intValue())
                 .build();
             SocketConfig socketConfig = SocketConfig.custom().setSoTimeout(mTimeout)
                 .setTcpNoDelay(LC.httpclient_external_connmgr_tcp_nodelay.booleanValue()).build();
