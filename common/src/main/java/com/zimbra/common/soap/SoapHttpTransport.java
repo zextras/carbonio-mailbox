@@ -44,6 +44,7 @@ import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.cookie.BasicClientCookie;
 import org.apache.http.impl.nio.client.CloseableHttpAsyncClient;
 import org.apache.http.message.BasicHeader;
+import org.apache.http.util.EntityUtils;
 import org.dom4j.DocumentException;
 import org.dom4j.ElementHandler;
 import org.dom4j.io.SAXReader;
@@ -324,8 +325,14 @@ public class SoapHttpTransport extends SoapTransport {
             int responseCode = response.getStatusLine().getStatusCode();
             // SOAP allows for "200" on success and "500" on failure;
             //   real server issues will probably be "503" or "404"
-            if (responseCode != HttpServletResponse.SC_OK && responseCode != HttpServletResponse.SC_INTERNAL_SERVER_ERROR && responseCode != 422)
+            if (responseCode != HttpServletResponse.SC_OK && responseCode != HttpServletResponse.SC_INTERNAL_SERVER_ERROR && responseCode != 422) {
+                // Drain/close the entity before throwing: an unconsumed entity's
+                // connection is never returned to the shared internal pool by
+                // method.releaseConnection() (see ZimbraHttpConnectionManager),
+                // and that connection slot is lost for the lifetime of the pool.
+                EntityUtils.consumeQuietly(response.getEntity());
                 throw ServiceException.PROXY_ERROR(response.getStatusLine().getReasonPhrase(), uri);
+            }
 
             // Read the response body.  Use the stream API instead of the byte[]
             // version to avoid HTTPClient whining about a large response.
