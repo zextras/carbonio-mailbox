@@ -35,6 +35,8 @@ import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.account.ProvisioningCache;
 import com.zimbra.cs.db.DbAppointment;
 import com.zimbra.cs.db.DbConversation;
+import com.zimbra.cs.db.DbFolderTotals;
+import com.zimbra.cs.db.DbTagTotals;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbMailbox;
 import com.zimbra.cs.db.DbPool;
@@ -214,6 +216,14 @@ public class Mailbox implements MailboxStore {
     final List<Object> otherDirtyStuff = new LinkedList<>();
     PendingDelete deletes = null;
     private boolean writeChange;
+    boolean lockFree;
+    boolean foldersTagsCacheStale;
+    final Map<Integer, DbFolderTotals.Totals> folderDeltas = new HashMap<>();
+    long sizeDelta;
+    int contactsDelta;
+    int recentDelta;
+    boolean recentReset;
+    boolean countersWritten;
 
     MailboxChange() {}
 
@@ -307,6 +317,14 @@ public class Mailbox implements MailboxStore {
     void reset() {
       DbPool.quietClose(conn);
       this.active = false;
+      this.lockFree = false;
+      this.foldersTagsCacheStale = false;
+      this.folderDeltas.clear();
+      this.sizeDelta = 0;
+      this.contactsDelta = 0;
+      this.recentDelta = 0;
+      this.recentReset = false;
+      this.countersWritten = false;
       this.conn = null;
       this.octxt = null;
       this.tcon = null;
@@ -871,8 +889,13 @@ public class Mailbox implements MailboxStore {
       throw ServiceException.FAILURE("cannot specify change ID after change is in progress", null);
     }
 
-    int lastId = getLastChangeID();
-    int nextId = (changeFromRedo == ID_AUTO_INCREMENT ? lastId + 1 : changeFromRedo);
+    int nextId;
+    if (changeFromRedo == ID_AUTO_INCREMENT) {
+      nextId = DbMailbox.nextChangeId(this, getLastChangeID());
+    } else {
+      DbMailbox.raiseChangeId(this, changeFromRedo);
+      nextId = changeFromRedo;
+    }
 
     // need to keep the current change ID regardless of whether it's a highwater mark
     currentChange().changeId = nextId;
@@ -934,9 +957,15 @@ public class Mailbox implements MailboxStore {
 
   // Don't make this method package-visible.  Keep it private.
   //   idFromRedo: specific ID value to use during redo execution, or ID_AUTO_INCREMENT
-  int getNextItemId(int idFromRedo) {
+  int getNextItemId(int idFromRedo) throws ServiceException {
     int lastId = getLastItemId();
-    int nextId = idFromRedo == ID_AUTO_INCREMENT ? lastId + 1 : idFromRedo;
+    int nextId;
+    if (idFromRedo == ID_AUTO_INCREMENT) {
+      nextId = DbMailbox.nextItemId(this, lastId);
+    } else {
+      DbMailbox.raiseItemId(this, idFromRedo);
+      nextId = idFromRedo;
+    }
 
     if (nextId > lastId) {
       currentChange().itemId = nextId;
@@ -945,13 +974,13 @@ public class Mailbox implements MailboxStore {
   }
 
   public interface ItemIdGetter {
-    int get();
+    int get() throws ServiceException;
   }
 
   /** Wrapper for getNextItemId method - should only be used within a transaction */
   class NextItemIdGetter implements ItemIdGetter {
     @Override
-    public int get() {
+    public int get() throws ServiceException {
       if (!currentChange().isActive()) {
         ZimbraLog.mailbox.info(
             "NextItemIdGetter used when not in transaction! %s", ZimbraLog.getStackTrace(10));
@@ -1102,6 +1131,7 @@ public class Mailbox implements MailboxStore {
 
     currentChange().dirty.recordModified(this, Change.SIZE);
     currentChange().size = size;
+    currentChange().sizeDelta += delta;
   }
 
   public void checkSizeChangeOnAddOperation(long newTotalMailboxUsage) throws ServiceException {
@@ -1186,6 +1216,7 @@ public class Mailbox implements MailboxStore {
       beginTransaction("resetRecentMessageCount", octxt);
       if (getRecentMessageCount() != 0) {
         currentChange().recent = 0;
+        currentChange().recentReset = true;
       }
       success = true;
     } finally {
@@ -1230,6 +1261,7 @@ public class Mailbox implements MailboxStore {
     if (delta == 0) {
       return;
     }
+    currentChange().contactsDelta += delta;
     // if we go negative, that's OK! just pretend we're at 0.
     currentChange().contacts =
         Math.max(
@@ -1453,6 +1485,12 @@ public class Mailbox implements MailboxStore {
     beginTransaction(caller, timestamp, octxt, recorder, null, true);
   }
 
+  void beginLockFreeTransaction(String caller, OperationContext octxt, RedoableOp recorder)
+      throws ServiceException {
+    long timestamp = octxt == null ? System.currentTimeMillis() : octxt.getTimestamp();
+    beginTransaction(caller, timestamp, octxt, recorder, null, true, true);
+  }
+
   void beginTransaction(
       String caller, OperationContext octxt, RedoableOp recorder, DbConnection conn)
       throws ServiceException {
@@ -1474,17 +1512,35 @@ public class Mailbox implements MailboxStore {
       DbConnection conn,
       boolean write)
       throws ServiceException {
+    beginTransaction(caller, time, octxt, recorder, conn, write, write && LOCK_FREE_WRITES);
+  }
+
+  private void beginTransaction(
+      String caller,
+      long time,
+      OperationContext octxt,
+      RedoableOp recorder,
+      DbConnection conn,
+      boolean write,
+      boolean lockFree)
+      throws ServiceException {
     write = write || requiresWriteLock();
     assert recorder == null || write;
     assert !Thread.holdsLock(this) : "use MailboxLock";
-    lock.lock(write);
-    if (!write && requiresWriteLock()) {
-      // another call must have purged the cache.
-      // the lock.lock() call should have resulted in write lock already
-      assert (lock.isWriteLockedByCurrentThread());
-      write = true;
+    boolean skipLock = lockFree || currentChange().lockFree;
+    if (!skipLock) {
+      lock.lock(write);
+      if (!write && requiresWriteLock()) {
+        // another call must have purged the cache.
+        // the lock.lock() call should have resulted in write lock already
+        assert (lock.isWriteLockedByCurrentThread());
+        write = true;
+      }
     }
     currentChange().startChange(caller, octxt, recorder, write);
+    if (currentChange().depth == 1) {
+      currentChange().lockFree = lockFree;
+    }
 
     // if a Connection object was provided, use it
     if (conn != null) {
@@ -1509,6 +1565,9 @@ public class Mailbox implements MailboxStore {
     }
     if (recorder != null && needRedo) {
       recorder.setChangeId(getOperationChangeID());
+    }
+    if (currentChange().lockFree && write && currentChange().depth == 1) {
+      DbMailbox.lockMailboxRow(this);
     }
 
     // keep a hard reference to the item cache to avoid having it GCed during the op
@@ -2147,7 +2206,18 @@ public class Mailbox implements MailboxStore {
     return FIRST_USER_ID;
   }
 
+  private final Object cacheLoadMonitor = new Object();
+
   private void loadFoldersAndTags() throws ServiceException {
+    if (mFolderCache != null && mTagCache != null && mData.contacts >= 0 && mData.size >= 0) {
+      return;
+    }
+    synchronized (cacheLoadMonitor) {
+      loadFoldersAndTagsOnce();
+    }
+  }
+
+  private void loadFoldersAndTagsOnce() throws ServiceException {
     // if the persisted mailbox sizes aren't available, we *must* recalculate
     boolean initial = mData.contacts < 0 || mData.size < 0;
     if (mFolderCache != null && mTagCache != null && !initial) {
@@ -2159,7 +2229,7 @@ public class Mailbox implements MailboxStore {
           initial, mFolderCache == null, mTagCache == null, currentChange().writeChange);
     }
     assert (currentChange().writeChange);
-    assert (lock.isWriteLockedByCurrentThread());
+    assert (currentChange().lockFree || lock.isWriteLockedByCurrentThread());
 
     ZimbraLog.cache.info("initializing folder and tag caches for mailbox %d", getId());
     try {
@@ -2212,9 +2282,11 @@ public class Mailbox implements MailboxStore {
 
       mFolderCache = new FolderCache();
       // create the folder objects and, as a side-effect, populate the new cache
+      List<Folder> loadedFolders = new ArrayList<>();
       for (Map.Entry<MailItem.UnderlyingData, DbMailItem.FolderTagCounts> entry :
           folderData.entrySet()) {
         Folder folder = (Folder) MailItem.constructItem(this, entry.getKey());
+        loadedFolders.add(folder);
         DbMailItem.FolderTagCounts fcounts = entry.getValue();
         if (fcounts != null) {
           folder.setSize(
@@ -2243,16 +2315,17 @@ public class Mailbox implements MailboxStore {
         }
       }
 
+      applyFolderTotals(loadedFolders, persist);
+
       mTagCache = new ConcurrentHashMap<>(tagData.size() * 3);
       // create the tag objects and, as a side-effect, populate the new
       // cache
+      List<Tag> loadedTags = new ArrayList<>();
       for (Map.Entry<MailItem.UnderlyingData, DbMailItem.FolderTagCounts> entry :
           tagData.entrySet()) {
-        Tag tag = new Tag(this, entry.getKey());
-        if (persist) {
-          tag.saveTagCounts();
-        }
+        loadedTags.add(new Tag(this, entry.getKey()));
       }
+      applyTagTotals(loadedTags, persist);
 
       if (!loadedFromMemcached && !DebugConfig.disableFoldersTagsCache) {
         cacheFoldersTagsToMemcached();
@@ -2267,6 +2340,135 @@ public class Mailbox implements MailboxStore {
       mFolderCache = null;
       throw e;
     }
+  }
+
+  DbFolderTotals.Totals pendingFolderDelta(int folderId) {
+    MailboxChange change = threadChange.get();
+    if (change == null || !change.active) {
+      return null;
+    }
+    return change.folderDeltas.get(folderId);
+  }
+
+  void addPendingFolderDelta(int folderId, DbFolderTotals.Totals delta) {
+    currentChange().folderDeltas.merge(folderId, delta, DbFolderTotals.Totals::plus);
+  }
+
+  static final boolean LOCK_FREE_WRITES = Boolean.getBoolean("carbonio.mailbox.lockFreeWrites");
+
+  private long countersVersion = -1;
+
+  private void refreshMailboxCounters() throws ServiceException {
+    DbMailbox.Counters counters = DbMailbox.readCounters(this);
+    synchronized (mData) {
+      if (counters.version() < countersVersion) {
+        return;
+      }
+      mData.size = counters.size();
+      mData.contacts = counters.contacts();
+      mData.recentMessages = counters.recent();
+      countersVersion = counters.version();
+    }
+  }
+
+  private void applyFolderTotals(List<Folder> loadedFolders, boolean recalculated)
+      throws ServiceException {
+    Map<Integer, DbFolderTotals.Totals> totals = DbFolderTotals.load(this);
+    for (Folder folder : loadedFolders) {
+      if (recalculated) {
+        DbFolderTotals.set(this, folder.getId(), folder.currentTotals());
+      } else if (!totals.containsKey(folder.getId())) {
+        DbFolderTotals.insertIfMissing(this, folder.getId(), folder.currentTotals());
+      }
+    }
+    refreshFolderTotals(loadedFolders);
+  }
+
+  private void refreshFolderTotals(Collection<Folder> folders) throws ServiceException {
+    if (folders.isEmpty()) {
+      return;
+    }
+    Map<Integer, DbFolderTotals.Totals> totals = DbFolderTotals.load(this);
+    for (Folder folder : folders) {
+      DbFolderTotals.Totals folderTotals = totals.get(folder.getId());
+      if (folderTotals != null) {
+        folder.applyTotals(folderTotals);
+      }
+    }
+  }
+
+  private <T extends MailItem> List<T> changedItems(
+      PendingLocalModifications dirty, Class<T> type) {
+    List<T> items = new ArrayList<>();
+    if (dirty == null) {
+      return items;
+    }
+    if (dirty.created != null) {
+      for (BaseItemInfo item : dirty.created.values()) {
+        if (type.isInstance(item)) {
+          items.add(type.cast(item));
+        }
+      }
+    }
+    if (dirty.modified != null) {
+      for (Change change : dirty.modified.values()) {
+        if (type.isInstance(change.what)) {
+          items.add(type.cast(change.what));
+        }
+      }
+    }
+    return items;
+  }
+
+  private void applyTagTotals(List<Tag> loadedTags, boolean recalculated)
+      throws ServiceException {
+    Map<Integer, DbTagTotals.Totals> totals = DbTagTotals.load(this);
+    for (Tag tag : loadedTags) {
+      if (!tag.trackUnread()) {
+        continue;
+      }
+      if (recalculated) {
+        tag.saveRecalculatedCounts();
+      } else if (!totals.containsKey(tag.getId())) {
+        DbTagTotals.insertIfMissing(this, tag.getId(), tag.getItemCount(), tag.getUnreadCount());
+      }
+    }
+    refreshTagTotals(loadedTags);
+  }
+
+  private void refreshTagTotals(Collection<Tag> tags) throws ServiceException {
+    if (tags.isEmpty()) {
+      return;
+    }
+    Map<Integer, DbTagTotals.Totals> totals = DbTagTotals.load(this);
+    for (Tag tag : tags) {
+      DbTagTotals.Totals tagTotals = totals.get(tag.getId());
+      if (tagTotals != null) {
+        tag.applyTotals(tagTotals);
+      }
+    }
+  }
+
+  private List<Tag> changedTags(PendingLocalModifications dirty) {
+    List<Tag> tags = new ArrayList<>();
+    if (dirty == null) {
+      return tags;
+    }
+    if (dirty.created != null) {
+      for (BaseItemInfo item : dirty.created.values()) {
+        if (item instanceof Tag tag && tag.trackUnread()) {
+          tags.add(tag);
+        }
+      }
+    }
+    if (dirty.modified != null) {
+      for (Change change : dirty.modified.values()) {
+        if (change.what instanceof Tag tag && tag.trackUnread()) {
+          tags.add(tag);
+        }
+      }
+    }
+    return tags;
   }
 
   private void cacheFoldersTagsToMemcached() throws ServiceException {
@@ -3360,7 +3562,7 @@ public class Mailbox implements MailboxStore {
   }
 
   void addIndexItemToCurrentChange(IndexItemEntry item) {
-    assert (lock.isWriteLockedByCurrentThread());
+    assert (currentChange().lockFree || lock.isWriteLockedByCurrentThread());
     assert (currentChange().isActive());
     currentChange().addIndexItem(item);
   }
@@ -3382,7 +3584,8 @@ public class Mailbox implements MailboxStore {
    */
   public void endTransaction(boolean success) throws ServiceException {
     assert !Thread.holdsLock(this) : "Use MailboxLock";
-    if (lock.isUnlocked()) {
+    boolean lockFree = currentChange().lockFree;
+    if (!lockFree && lock.isUnlocked()) {
       ZimbraLog.mailbox.warn("transaction canceled because of lock failure");
       assert (!success);
       return;
@@ -3500,6 +3703,9 @@ public class Mailbox implements MailboxStore {
       // We are finally done with database and redo commits. Cache update
       // comes last.
       commitCache(currentChange());
+      if (currentChange().foldersTagsCacheStale) {
+        cacheFoldersTagsToMemcached();
+      }
 
       // Do deferred index check after commitCache to avoid nested db connection acquisitions.
       // commitCache()
@@ -3510,7 +3716,9 @@ public class Mailbox implements MailboxStore {
         index.maybeIndexDeferredItems();
       }
     } finally {
-      lock.release();
+      if (!lockFree) {
+        lock.release();
+      }
 
       // process cleanup deletes outside the lock as we support alternative blob stores for which a
       // delete may
@@ -3601,12 +3809,14 @@ public class Mailbox implements MailboxStore {
 
       if (isNewMessage) {
         currentChange().recent = mData.recentMessages + 1;
+        currentChange().recentDelta = 1;
       } else if (octxt != null && mData.recentMessages != 0) {
         Session s = octxt.getSession();
         if (s instanceof SoapSession
             || (s instanceof SoapSession.DelegateSession
                 && ((SoapSession.DelegateSession) s).getParentSession().isOfflineSoapSession())) {
           currentChange().recent = 0;
+          currentChange().recentReset = true;
         }
       }
     }
@@ -3616,7 +3826,10 @@ public class Mailbox implements MailboxStore {
       if (currentChange().recent != MailboxChange.NO_CHANGE) {
         ZimbraLog.mailbox.debug("setting recent count to %d", currentChange().recent);
       }
-      DbMailbox.updateMailboxStats(this);
+      MailboxChange change = currentChange();
+      DbMailbox.addMailboxStats(
+          this, change.sizeDelta, change.contactsDelta, change.recentDelta, change.recentReset);
+      change.countersWritten = true;
     }
 
     boolean foldersTagsDirty = false;
@@ -3644,7 +3857,7 @@ public class Mailbox implements MailboxStore {
         for (Change change : currentChange().dirty.modified.values()) {
           if (change.what instanceof Folder) {
             foldersTagsDirty = true;
-            if ((change.why & (Change.UNREAD | Change.SIZE)) != 0) {
+            if ((change.why & (Change.UNREAD | Change.SIZE)) != 0 && !currentChange().lockFree) {
               ((Folder) change.what).saveFolderCounts(false);
             }
           } else if (change.what instanceof Tag) {
@@ -3672,7 +3885,11 @@ public class Mailbox implements MailboxStore {
       }
 
       if (foldersTagsDirty) {
-        cacheFoldersTagsToMemcached();
+        if (currentChange().lockFree) {
+          currentChange().foldersTagsCacheStale = true;
+        } else {
+          cacheFoldersTagsToMemcached();
+        }
       }
     }
 
@@ -3707,14 +3924,22 @@ public class Mailbox implements MailboxStore {
     // save for notifications (below)
     PendingLocalModifications dirty = null;
     if (change.dirty != null && change.dirty.hasNotifications()) {
-      assert (lock.isWriteLockedByCurrentThread());
+      assert (change.lockFree || lock.isWriteLockedByCurrentThread());
       assert (currentChange().writeChange);
       dirty = change.dirty;
       change.dirty = new PendingLocalModifications();
     }
 
     Session source = change.octxt == null ? null : change.octxt.getSession();
-    assert (!change.hasChanges() || lock.isWriteLockedByCurrentThread());
+    assert (change.lockFree || !change.hasChanges() || lock.isWriteLockedByCurrentThread());
+
+    change.folderDeltas.clear();
+    try {
+      refreshTagTotals(changedTags(dirty));
+      refreshFolderTotals(changedItems(dirty, Folder.class));
+    } catch (ServiceException e) {
+      ZimbraLog.mailbox.warn("unable to refresh totals after commit", e);
+    }
 
     try {
       // the mailbox data has changed, so commit the changes
@@ -3724,23 +3949,33 @@ public class Mailbox implements MailboxStore {
       if (change.imap != null) {
         mData.trackImap = change.imap;
       }
-      if (change.size != MailboxChange.NO_CHANGE) {
+      if (change.countersWritten) {
+        try {
+          refreshMailboxCounters();
+        } catch (ServiceException e) {
+          ZimbraLog.mailbox.warn("unable to refresh mailbox counters after commit", e);
+        }
+      } else if (change.size != MailboxChange.NO_CHANGE) {
         mData.size = change.size;
       }
-      if (change.itemId != MailboxChange.NO_CHANGE) {
-        mData.lastItemId = change.itemId;
+      synchronized (mData) {
+        if (change.itemId != MailboxChange.NO_CHANGE && change.itemId > mData.lastItemId) {
+          mData.lastItemId = change.itemId;
+        }
       }
-      if (change.contacts != MailboxChange.NO_CHANGE) {
+      if (!change.countersWritten && change.contacts != MailboxChange.NO_CHANGE) {
         mData.contacts = change.contacts;
       }
-      if (change.changeId != MailboxChange.NO_CHANGE && change.changeId > mData.lastChangeId) {
-        mData.lastChangeId = change.changeId;
-        mData.lastChangeDate = change.timestamp;
+      synchronized (mData) {
+        if (change.changeId != MailboxChange.NO_CHANGE && change.changeId > mData.lastChangeId) {
+          mData.lastChangeId = change.changeId;
+          mData.lastChangeDate = change.timestamp;
+        }
       }
       if (change.accessed != MailboxChange.NO_CHANGE) {
         mData.lastWriteDate = change.accessed;
       }
-      if (change.recent != MailboxChange.NO_CHANGE) {
+      if (!change.countersWritten && change.recent != MailboxChange.NO_CHANGE) {
         mData.recentMessages = change.recent;
       }
       if (change.config != null) {

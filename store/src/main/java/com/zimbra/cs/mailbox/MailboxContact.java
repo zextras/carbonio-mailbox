@@ -75,7 +75,7 @@ public class MailboxContact {
 
     boolean success = false;
     try {
-      mbox.beginTransaction("createContact", octxt, redoRecorder);
+      mbox.beginLockFreeTransaction("createContact", octxt, redoRecorder);
       CreateContact redoPlayer = (CreateContact) mbox.currentChange().getRedoPlayer();
       boolean isRedo = redoPlayer != null;
 
