@@ -34,12 +34,12 @@ public class Redirect extends org.apache.jsieve.commands.Redirect {
         if (args.size() == 1) {
             String address = FilterUtil.replaceVariables(mailAdapter,
                     ((StringListArgument) arguments.getArgumentList().get(0)).getList().get(0));
-            mail.addAction(new ActionRedirect(address));
+            mail.addAction(new ActionRedirect(address, false, mailAdapter.isUserScriptExecuting()));
         } else {
             Require.checkCapability(mailAdapter, CAPABILITY_COPY);
             String address = FilterUtil.replaceVariables(mailAdapter,
                     ((StringListArgument) arguments.getArgumentList().get(1)).getList().get(0));
-            mail.addAction(new ActionRedirect(address, true));
+            mail.addAction(new ActionRedirect(address, true, mailAdapter.isUserScriptExecuting()));
         }
         return null;
     }
