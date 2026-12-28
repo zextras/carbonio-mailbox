@@ -150,34 +150,18 @@ public abstract class Entry implements AttributeEntry {
   public Object getAttrDefault(String name) {
     if (name == null) return null;
 
-    Object v;
+    final Object override = findValue(name, overrideDefaults);
+    if (override != null) return override;
 
-    if (overrideDefaults != null) {
-      v = overrideDefaults.get(name);
-      if (v != null) return v;
+    final Object value = findValue(name, mDefaults);
+    return value != null ? value : findValue(name, mSecondaryDefaults);
+  }
 
-      v = getValueByRealAttrName(name, overrideDefaults);
-      if (v != null) return v;
-    }
+  private Object findValue(String name, Map<String, Object> values) {
+    if (values == null) return null;
 
-    // check defaults
-    if (mDefaults != null) {
-      v = mDefaults.get(name);
-      if (v != null) return v;
-
-      v = getValueByRealAttrName(name, mDefaults);
-      if (v != null) return v;
-    }
-
-    // check secondary defaults
-    if (mSecondaryDefaults != null) {
-      v = mSecondaryDefaults.get(name);
-      if (v != null) return v;
-
-      v = getValueByRealAttrName(name, mSecondaryDefaults);
-      if (v != null) return v;
-    }
-    return null;
+    final Object value = values.get(name);
+    return value != null ? value : getValueByRealAttrName(name, values);
   }
 
   private Object getValueByRealAttrName(String attrName, Map<String, Object> map) {

@@ -117,6 +117,22 @@ class InheritedDefaultsTest extends MailboxTestSuite {
 		assertNull(server.getAttrDefault(null));
 	}
 
+	@Test
+	void overrideWinsOverDefaultAndDefaultWinsOverSecondaryDefault() {
+		final Server server = serverOf(new Config(Map.of(), null));
+		final Map<String, Object> defaults = Map.of(SERVER_ATTR, "default");
+		final Map<String, Object> secondary = Map.of(SERVER_ATTR, "secondary");
+
+		server.setAttrs(Map.of(), defaults, secondary, Map.of(SERVER_ATTR, "override"));
+		assertEquals("override", server.getAttrDefault(SERVER_ATTR));
+
+		server.setAttrs(Map.of(), defaults, secondary, null);
+		assertEquals("default", server.getAttrDefault(SERVER_ATTR));
+
+		server.setAttrs(Map.of(), null, secondary, null);
+		assertEquals("secondary", server.getAttrDefault(SERVER_ATTR));
+	}
+
 	private static Server serverOf(Config config) {
 		return new Server("localhost", "server-id", Map.of(), config.getServerDefaults(), null);
 	}
