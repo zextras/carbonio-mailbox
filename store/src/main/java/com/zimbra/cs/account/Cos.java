@@ -12,8 +12,9 @@ package com.zimbra.cs.account;
 
 import com.zimbra.common.service.ServiceException;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * @author schemers
@@ -22,7 +23,7 @@ import java.util.Map;
  */
 public class Cos extends ZAttrCos {
  
-    private Map<String, Object> mAccountDefaults = new HashMap<>();
+    private final ConcurrentMap<String, Object> mAccountDefaults = new ConcurrentHashMap<>();
 
     public Cos(String name, String id, Map<String,Object> attrs, Provisioning prov) {
         super(name, id, attrs, prov);
@@ -38,7 +39,7 @@ public class Cos extends ZAttrCos {
     protected void resetData() {
         super.resetData();
         try {
-            getDefaults(AttributeFlag.accountInherited, mAccountDefaults);
+            refreshDefaults(AttributeFlag.accountInherited, mAccountDefaults);
         } catch (ServiceException e) {
             // TODO log
         }

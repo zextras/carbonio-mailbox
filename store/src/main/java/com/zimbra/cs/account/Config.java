@@ -12,8 +12,9 @@ package com.zimbra.cs.account;
 
 import com.zimbra.common.service.ServiceException;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * @author schemers
@@ -22,8 +23,8 @@ import java.util.Map;
  */
 public class Config extends ZAttrConfig implements AttributeConfig {
     
-    private Map<String, Object> mDomainDefaults = new HashMap<>();
-    private Map<String, Object> mServerDefaults = new HashMap<>();
+    private final ConcurrentMap<String, Object> mDomainDefaults = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, Object> mServerDefaults = new ConcurrentHashMap<>();
 
     public Config(Map<String, Object> attrs, Provisioning provisioning) {
         super(attrs, provisioning);
@@ -48,8 +49,8 @@ public class Config extends ZAttrConfig implements AttributeConfig {
     public void resetData() {
         super.resetData();
         try {
-            getDefaults(AttributeFlag.domainInherited, mDomainDefaults);
-            getDefaults(AttributeFlag.serverInherited, mServerDefaults);            
+            refreshDefaults(AttributeFlag.domainInherited, mDomainDefaults);
+            refreshDefaults(AttributeFlag.serverInherited, mServerDefaults);            
         } catch (ServiceException e) {
             // TODO log?
         }

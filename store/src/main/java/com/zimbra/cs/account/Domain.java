@@ -14,9 +14,10 @@ import com.zimbra.common.account.ZAttrProvisioning.DomainStatus;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.ZimbraLog;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * @author schemers
@@ -25,7 +26,7 @@ import java.util.List;
  */
 public class Domain extends ZAttrDomain {
     private final String mUnicodeName;
-    private final Map<String, Object> mAccountDefaults = new HashMap<>();
+    private final ConcurrentMap<String, Object> mAccountDefaults = new ConcurrentHashMap<>();
     
     public Domain(String name, String id, Map<String, Object> attrs, Map<String, Object> defaults, Provisioning prov) {
         super(name, id, attrs, defaults, prov);
@@ -54,7 +55,7 @@ public class Domain extends ZAttrDomain {
     protected void resetData() {
         super.resetData();
         try {
-            getDefaults(AttributeFlag.accountCosDomainInherited, mAccountDefaults);
+            refreshDefaults(AttributeFlag.accountCosDomainInherited, mAccountDefaults);
         } catch (ServiceException e) {
             // TODO log
         }
