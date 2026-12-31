@@ -136,7 +136,6 @@ public final class Appointment extends MailItem {
     public static final long MILLIS_IN_DAY = 24L * 60L * 60L * 1000L;
     private static final AppointmentRepository APPOINTMENT_REPOSITORY = new DbAppointment();
     static Log sLog = LogFactory.getLog(Appointment.class);
-    private List<MailItem> mRevisions;
     private String mUid;
     /** the time IN MSEC UTC that this appointment/task "starts" */
     private long mStartTime;
@@ -1815,9 +1814,6 @@ public final class Appointment extends MailItem {
         if (cancelAll) {
           Folder trash = new MailboxFolders(mMailbox).getFolderById(Mailbox.ID_FOLDER_TRASH);
           move(trash);
-          // If we have revisions enabled we need to force metadata write to db because version field
-          // changed.
-          if (calendarItemMaxRevisions() != 1) saveMetadata();
           return true;
         }
       }
@@ -3819,163 +3815,8 @@ public final class Appointment extends MailItem {
               "you do not have permission to move private calendar item to the target folder");
       }
 
-      addRevision(true, true, calendarItemMaxRevisions());
+      incrementVersion(true, true);
       return super.move(target);
-    }
-
-    @Override
-    public long getTotalSize() throws ServiceException {
-      long size = mData.size;
-      if (isTagged(Flag.FlagInfo.VERSIONED)) {
-        for (MailItem revision : loadCalendarItemRevisions()) {
-          size += revision.getSize();
-        }
-      }
-      return size;
-    }
-
-    private boolean lastRevisionUsesBlob() throws ServiceException {
-      if (isTagged(Flag.FlagInfo.VERSIONED)) {
-        List<MailItem> revisions = loadCalendarItemRevisions();
-        if (!revisions.isEmpty()) {
-          MailItem lastRev = revisions.get(revisions.size() - 1);
-          return lastRev.getSavedSequence() == getSavedSequence();
-        }
-      }
-      return false;
-    }
-
-    private void purgeRevisionsOverLimit(int maxNumRevisions, Folder folder) throws ServiceException {
-      // Purge revisions and their blobs beyond revision count limit.
-      if (maxNumRevisions > 0 && isTagged(Flag.FlagInfo.VERSIONED)) {
-        List<MailItem> revisions = loadCalendarItemRevisions();
-        int numRevsToPurge = revisions.size() - (maxNumRevisions - 1); // -1 for main item
-        if (numRevsToPurge > 0) {
-          List<MailItem> toPurge = new ArrayList<>();
-          int numPurged = 0;
-          for (Iterator<MailItem> it = revisions.iterator();
-              it.hasNext() && numPurged < numRevsToPurge;
-              numPurged++) {
-            MailItem revision = it.next();
-            toPurge.add(revision);
-            it.remove();
-          }
-
-          // The following logic depends on version, mod_metadata and mod_content each being
-          // monotonically increasing in the revisions list. (f(n) <= f(n+1))
-
-          // Filter out blobs that are still in use; mark the rest for deletion.
-          int oldestRemainingSavedSequence =
-              revisions.isEmpty() ? mData.modContent : revisions.get(0).getSavedSequence();
-          for (MailItem revision : toPurge) {
-            if (revision.getSavedSequence() < oldestRemainingSavedSequence) {
-              mMailbox.updateSize(-revision.getSize());
-              folder.updateSize(0, 0, -revision.getSize());
-              revision.markBlobForDeletion();
-            }
-          }
-          // Purge revisions from db.
-          int highestPurgedVer = toPurge.get(toPurge.size() - 1).getVersion();
-          DbMailItem.purgeRevisions(this, highestPurgedVer, true);
-        }
-        if (revisions.isEmpty()) {
-          removeTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_VERSIONED));
-        }
-      }
-    }
-
-    MailItem getRevision(int version) throws ServiceException {
-      if (version == mVersion) {
-        return this;
-      }
-      if (version <= 0 || version > mVersion || !isTagged(Flag.FlagInfo.VERSIONED)) {
-        return null;
-      }
-      for (MailItem revision : loadCalendarItemRevisions()) {
-        if (revision.mVersion == version) return revision;
-      }
-      return null;
-    }
-
-    private void copyRevisions(int copyId, boolean inDumpster)
-        throws IOException, ServiceException {
-      StoreManager sm = StoreManager.getInstance();
-      for (MailItem revision : loadCalendarItemRevisions()) {
-        MailboxBlob srcRevBlob = revision.getBlob();
-        String revLocator = null;
-        if (srcRevBlob != null) {
-          MailboxBlob copyRevBlob =
-              sm.copy(srcRevBlob, mMailbox, copyId, revision.getSavedSequence());
-          mMailbox.markOtherItemDirty(copyRevBlob);
-          revLocator = copyRevBlob.getLocator();
-        }
-        DbMailItem.copyRevision(revision, copyId, revLocator, inDumpster);
-      }
-    }
-
-    @Override
-    PendingDelete getDeletionInfo() throws ServiceException {
-      PendingDelete info = super.getDeletionInfo();
-      if (deletesContentImmediately()) {
-        for (MailItem revision : loadCalendarItemRevisions()) {
-          addBlobForDeletion(info, revision);
-        }
-      }
-      return info;
-    }
-
-    List<MailItem> loadCalendarItemRevisions() throws ServiceException {
-      if (mRevisions == null) {
-        mRevisions = new ArrayList<>();
-        if (isTagged(Flag.FlagInfo.VERSIONED)) {
-          for (UnderlyingData data : DbMailItem.getRevisionInfo(this, inDumpster()))
-            mRevisions.add(constructItem(mMailbox, data));
-        }
-      }
-
-      return mRevisions;
-    }
-
-    private boolean snapshotCurrentVersion(Folder folder) throws ServiceException {
-      if (calendarItemMaxRevisions() == 1) return true;
-      loadCalendarItemRevisions();
-
-      // Don't take two revisions for the same data.
-      if (!mRevisions.isEmpty()) {
-        MailItem lastRev = mRevisions.get(mRevisions.size() - 1);
-        if (lastRev.mData.modContent == mData.modContent
-            && lastRev.mData.modMetadata == mData.modMetadata) return false;
-
-        int maxVer = 0;
-        for (MailItem rev : mRevisions) maxVer = Math.max(maxVer, rev.getVersion());
-
-        if (mVersion <= maxVer) {
-          ZimbraLog.mailop.info(
-              "Item's current version is not greater than highest revision; "
-                  + "adjusting to "
-                  + (maxVer + 1)
-                  + " (was "
-                  + mVersion
-                  + ")");
-          mVersion = maxVer + 1;
-        }
-      }
-
-      UnderlyingData data = mData.clone();
-      data.metadata = encodeMetadata().toString();
-      data.setFlag(Flag.FlagInfo.UNCACHED);
-      mRevisions.add(constructItem(mMailbox, data));
-
-      mMailbox.updateSize(mData.size, isQuotaCheckRequired());
-      folder.updateSize(0, 0, mData.size);
-
-      ZimbraLog.mailop.debug("saving revision %d for %s", mVersion, getMailopContext(this));
-
-      DbMailItem.snapshotRevision(this, mVersion);
-      if (!isTagged(Flag.FlagInfo.VERSIONED)) {
-        addTag(new MailboxTags(mMailbox).getFlagById(Flag.ID_VERSIONED));
-      }
-      return true;
     }
 
     @Override
@@ -4007,13 +3848,7 @@ public final class Appointment extends MailItem {
               "you do not have permission to copy private calendar item to the target folder");
       }
       MailItem copy = super.copy(folder, id, uuid, parent);
-      boolean inDumpster = inDumpster();
-      APPOINTMENT_REPOSITORY.copyCalendar(this, id, inDumpster);
-      // Copy revisions only when recovering from dumpster.  When copying from one non-dumpster folder
-      // to another, it is never desirable to copy old revisions. (bug 55070)
-      if (inDumpster) {
-        copyRevisions(id, inDumpster);
-      }
+      APPOINTMENT_REPOSITORY.copyCalendar(this, id, inDumpster());
       return copy;
     }
 
@@ -4080,17 +3915,13 @@ public final class Appointment extends MailItem {
       }
     }
 
-    private int calendarItemMaxRevisions() throws ServiceException {
-      return getAccount().getIntAttr(Provisioning.A_zimbraCalendarMaxRevisions, 1);
-    }
-
-    public void snapshotRevision() throws ServiceException {
-      snapshotRevision(true);
+    public void incrementVersion() throws ServiceException {
+      incrementVersion(true);
     }
 
     @Override
     MailboxBlob setContent(StagedBlob staged, Object content) throws ServiceException, IOException {
-      addRevision(false, true, calendarItemMaxRevisions());
+      incrementVersion(false, true);
 
       markItemModified(Change.CONTENT | Change.DATE | Change.IMAP_UID | Change.SIZE);
 
@@ -4098,38 +3929,24 @@ public final class Appointment extends MailItem {
         if (!canAccess(ACL.RIGHT_WRITE)) {
           throw ServiceException.PERM_DENIED("you do not have the necessary permissions on the item");
         }
-        if (!lastRevisionUsesBlob()) {
-          markBlobForDeletion();
-        }
+        markBlobForDeletion();
       }
 
       return writeContent(staged, content);
     }
 
-    private void addRevision(
-        boolean persist, boolean updateFolderMODSEQ, int maxNumRevisions)
+    private void incrementVersion(boolean persist, boolean updateFolderMODSEQ)
         throws ServiceException {
-      // don't take two revisions for the same data
       if (mData.modMetadata == mMailbox.getOperationChangeID()) return;
-
-      Folder folder = getFolder();
-
-      if (!this.snapshotCurrentVersion(folder)) return;
-
-      // now that we've made a copy of the item, we can increment the version number
       mVersion++;
-
-      purgeRevisionsOverLimit(maxNumRevisions, folder);
-
       metadataChanged(updateFolderMODSEQ);
       if (persist) {
         saveData(new DbMailItem(mMailbox));
       }
     }
 
-    public void snapshotRevision(boolean updateFolderMODSEQ) throws ServiceException {
-      addRevision(
-          false, updateFolderMODSEQ, calendarItemMaxRevisions());
+    public void incrementVersion(boolean updateFolderMODSEQ) throws ServiceException {
+      incrementVersion(false, updateFolderMODSEQ);
     }
 
     @Override

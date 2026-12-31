@@ -69,26 +69,19 @@ public class ExportAndDeleteItems extends AdminDocumentHandler {
                     filePath = makePath(dirPath, DbMailItem.TABLE_MAIL_ITEM_DUMPSTER, prefix);
                     export(conn, mbox, DbMailItem.TABLE_MAIL_ITEM_DUMPSTER, "id", idRevs, filePath);
 
-                    filePath = makePath(dirPath, DbMailItem.TABLE_REVISION, prefix);
-                    export(conn, mbox, DbMailItem.TABLE_REVISION, "item_id", idRevs, filePath);
-                    filePath = makePath(dirPath, DbMailItem.TABLE_REVISION_DUMPSTER, prefix);
-                    export(conn, mbox, DbMailItem.TABLE_REVISION_DUMPSTER, "item_id", idRevs, filePath);
-
                     filePath = makePath(dirPath, DbMailItem.TABLE_APPOINTMENT, prefix);
                     export(conn, mbox, DbMailItem.TABLE_APPOINTMENT, "item_id", idRevs, filePath);
                     filePath = makePath(dirPath, DbMailItem.TABLE_APPOINTMENT_DUMPSTER, prefix);
                     export(conn, mbox, DbMailItem.TABLE_APPOINTMENT_DUMPSTER, "item_id", idRevs, filePath);
                 }
 
-                // delete item from mail_item and revision table
+                // delete item from mail_item table
                 for (Integer itemId : idRevs.keySet()) {
                     Collection<Integer> revs = idRevs.get(itemId);
                     for (int rev : revs) {
                         if (rev == 0) {
-                            // delete all revisions to make sure we delete all blobs
-                            List<MailItem> list = null;
                             try {
-                                list = new MailboxItems(mbox).getAllRevisions(null, itemId, MailItem.Type.UNKNOWN);
+                                mbox.getItemById(null, itemId, MailItem.Type.UNKNOWN);
                             } catch (NoSuchItemException ex) {
                                 // exception happens when we try to delete a mail_item which is already in mail_item_dumpster
                                 continue;
@@ -98,7 +91,7 @@ public class ExportAndDeleteItems extends AdminDocumentHandler {
                         }
                     }
                 }
-                // Delete items from mail_item_dumpster & revision_dumpster tables just
+                // Delete items from mail_item_dumpster table just
                 // incase moved to dumpster tables
                 DbBlobConsistency.delete(conn, mbox, idRevs);
             } finally {

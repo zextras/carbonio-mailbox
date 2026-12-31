@@ -17,10 +17,8 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Scanner;
@@ -221,39 +219,6 @@ public final class MetadataDump {
         }
     }
 
-    private static List<Row> getRevisionRows(DbConnection conn, int groupId, int mboxId, int itemId, boolean fromDumpster)
-    throws ServiceException {
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-        try {
-            String sql = "SELECT * FROM " + DbMailItem.getRevisionTableName(groupId, fromDumpster) +
-                         " WHERE mailbox_id = " + mboxId + " AND item_id = " + itemId +
-                         " ORDER BY mailbox_id, item_id, version DESC";
-            stmt = conn.prepareStatement(sql);
-            rs = stmt.executeQuery();
-            List<Row> rows = new ArrayList<>();
-            while (rs.next()) {
-                Row row = new Row();
-                ResultSetMetaData rsMeta = rs.getMetaData();
-                int cols = rsMeta.getColumnCount();
-                for (int i = 1; i <= cols ; i++) {
-                    String colName = rsMeta.getColumnName(i);
-                    String colValue = rs.getString(i);
-                    if (rs.wasNull())
-                        colValue = null;
-                    row.addColumn(colName, colValue);
-                }
-                rows.add(row);
-            }
-            return rows;
-        } catch (SQLException e) {
-            throw ServiceException.INVALID_REQUEST("No such item: mbox=" + mboxId + ", item=" + itemId, e);
-        } finally {
-            DbPool.closeResults(rs);
-            DbPool.closeStatement(stmt);
-        }
-    }
-
     private static String loadFromFile(File file) throws ServiceException {
         try {
           try (FileInputStream fis = new FileInputStream(file)) {
@@ -282,28 +247,8 @@ public final class MetadataDump {
         try {
             int groupId = getMailboxGroup(conn, mboxId);
 
-            boolean first = true;
-
             Row item = getItemRow(conn, groupId, mboxId, itemId, fromDumpster);
-            List<Row> revs = getRevisionRows(conn, groupId, mboxId, itemId, fromDumpster);
-
-            // main item
-            if (!revs.isEmpty())
-                printBanner(out, "Current Revision");
             item.print(out);
-            first = false;
-
-            // revisions
-            for (Row rev : revs) {
-                String version = rev.get("version");
-                if (!first) {
-                    out.println();
-                    out.println();
-                }
-                printBanner(out, "Revision " + version);
-                rev.print(out);
-                first = false;
-            }
         } catch (SQLException e) {
             throw ServiceException.FAILURE("error while getting metadata for item " + itemId + " in mailbox " + mboxId, e);
         }

@@ -92,46 +92,6 @@ CREATE TABLE IF NOT EXISTS ${DATABASE_NAME}.mail_item_dumpster (
    CONSTRAINT fk_mail_item_dumpster_mailbox_id FOREIGN KEY (mailbox_id) REFERENCES zimbra.mailbox(id)
 ) ENGINE = InnoDB;
 
-CREATE TABLE IF NOT EXISTS ${DATABASE_NAME}.revision (
-   mailbox_id    INTEGER UNSIGNED NOT NULL,
-   item_id       INTEGER UNSIGNED NOT NULL,
-   version       INTEGER UNSIGNED NOT NULL,
-   date          INTEGER UNSIGNED NOT NULL,  -- stored as a UNIX-style timestamp
-   size          BIGINT UNSIGNED NOT NULL,
-   locator       VARCHAR(1024),
-   blob_digest   VARCHAR(44) BINARY,         -- reference to blob
-   name          VARCHAR(255),               -- namespace entry for item (e.g. tag name, folder name, document filename)
-   metadata      MEDIUMTEXT,
-   mod_metadata  INTEGER UNSIGNED NOT NULL,  -- change number for last row modification
-   change_date   INTEGER UNSIGNED,           -- UNIX-style timestamp for last row modification
-   mod_content   INTEGER UNSIGNED NOT NULL,  -- change number for last change to "content" (e.g. blob)
-
-   PRIMARY KEY (mailbox_id, item_id, version),
-
-   CONSTRAINT fk_revision_mailbox_id FOREIGN KEY (mailbox_id) REFERENCES zimbra.mailbox(id),
-   CONSTRAINT fk_revision_item_id FOREIGN KEY (mailbox_id, item_id) REFERENCES ${DATABASE_NAME}.mail_item(mailbox_id, id) ON DELETE CASCADE
-) ENGINE = InnoDB;
-
-CREATE TABLE IF NOT EXISTS ${DATABASE_NAME}.revision_dumpster (
-   mailbox_id    INTEGER UNSIGNED NOT NULL,
-   item_id       INTEGER UNSIGNED NOT NULL,
-   version       INTEGER UNSIGNED NOT NULL,
-   date          INTEGER UNSIGNED NOT NULL,  -- stored as a UNIX-style timestamp
-   size          BIGINT UNSIGNED NOT NULL,
-   locator       VARCHAR(1024),
-   blob_digest   VARCHAR(44) BINARY,         -- reference to blob
-   name          VARCHAR(255),               -- namespace entry for item (e.g. tag name, folder name, document filename)
-   metadata      MEDIUMTEXT,
-   mod_metadata  INTEGER UNSIGNED NOT NULL,  -- change number for last row modification
-   change_date   INTEGER UNSIGNED,           -- UNIX-style timestamp for last row modification
-   mod_content   INTEGER UNSIGNED NOT NULL,  -- change number for last change to "content" (e.g. blob)
-
-   PRIMARY KEY (mailbox_id, item_id, version),
-
-   CONSTRAINT fk_revision_dumpster_mailbox_id FOREIGN KEY (mailbox_id) REFERENCES zimbra.mailbox(id),
-   CONSTRAINT fk_revision_dumpster_item_id FOREIGN KEY (mailbox_id, item_id) REFERENCES ${DATABASE_NAME}.mail_item_dumpster(mailbox_id, id) ON DELETE CASCADE
-) ENGINE = InnoDB;
-
 CREATE TABLE IF NOT EXISTS ${DATABASE_NAME}.tag (
    mailbox_id    INTEGER UNSIGNED NOT NULL,
    id            INTEGER NOT NULL,
