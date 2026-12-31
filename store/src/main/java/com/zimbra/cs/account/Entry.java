@@ -39,7 +39,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
 public abstract class Entry implements AttributeEntry {
 
@@ -145,35 +148,20 @@ public abstract class Entry implements AttributeEntry {
   }
 
   public Object getAttrDefault(String name) {
+    if (name == null) return null;
 
-    Object v;
+    final Object override = findValue(name, overrideDefaults);
+    if (override != null) return override;
 
-    if (overrideDefaults != null) {
-      v = overrideDefaults.get(name);
-      if (v != null) return v;
+    final Object value = findValue(name, mDefaults);
+    return value != null ? value : findValue(name, mSecondaryDefaults);
+  }
 
-      v = getValueByRealAttrName(name, overrideDefaults);
-      if (v != null) return v;
-    }
+  private Object findValue(String name, Map<String, Object> values) {
+    if (values == null) return null;
 
-    // check defaults
-    if (mDefaults != null) {
-      v = mDefaults.get(name);
-      if (v != null) return v;
-
-      v = getValueByRealAttrName(name, mDefaults);
-      if (v != null) return v;
-    }
-
-    // check secondary defaults
-    if (mSecondaryDefaults != null) {
-      v = mSecondaryDefaults.get(name);
-      if (v != null) return v;
-
-      v = getValueByRealAttrName(name, mSecondaryDefaults);
-      if (v != null) return v;
-    }
-    return null;
+    final Object value = values.get(name);
+    return value != null ? value : getValueByRealAttrName(name, values);
   }
 
   private Object getValueByRealAttrName(String attrName, Map<String, Object> map) {
@@ -648,15 +636,23 @@ public abstract class Entry implements AttributeEntry {
     mData.remove(key.getKeyName());
   }
 
-  protected void getDefaults(AttributeFlag flag, Map<String, Object> defaults)
+  /**
+   * Updates the values other entries inherit from this one. Cached entries hold a reference to this
+   * same map and read it without a lock, so it is updated in place and never emptied: a value that
+   * is still set must not go missing, not even for a moment.
+   */
+  protected void refreshDefaults(AttributeFlag flag, ConcurrentMap<String, Object> defaults)
       throws ServiceException {
-    defaults.clear();
-    Set<String> attrs = StoreAttributeManager.getInstance().getAttrsWithFlag(flag);
-    for (String a : attrs) {
-      Object obj = getObject(a, true);
-      if (obj != null) defaults.put(a, obj);
-    }
-    // return Collections.unmodifiableMap(defaults);
+    final Map<String, Object> current =
+        StoreAttributeManager.getInstance().getAttrsWithFlag(flag).stream()
+            .flatMap(
+                name ->
+                    Optional.ofNullable(getObject(name, true))
+                        .map(value -> Map.entry(name, value))
+                        .stream())
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    defaults.putAll(current);
+    defaults.keySet().retainAll(current.keySet());
   }
 
   @Override
