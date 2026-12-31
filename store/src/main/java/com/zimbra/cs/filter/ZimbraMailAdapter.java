@@ -381,6 +381,12 @@ public class ZimbraMailAdapter implements MailAdapter, EnvelopeAccessors {
         // redirect mail to another address
         ActionRedirect redirect = (ActionRedirect) action;
         String addr = redirect.getAddress();
+        if (redirect.isUserDefined() && !account.isFeatureMailForwardingInFiltersEnabled()) {
+            ZimbraLog.filter.info("Forwarding in filters is disabled for %s, not redirecting to %s. Filing message to %s.",
+                                  account.getName(), addr, handler.getDefaultFolderPath());
+            keep(KeepType.EXPLICIT_KEEP);
+            return;
+        }
         ZimbraLog.filter.info("Redirecting message to %s.", addr);
         try {
             handler.redirect(addr);
