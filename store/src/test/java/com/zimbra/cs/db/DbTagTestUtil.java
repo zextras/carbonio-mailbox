@@ -169,17 +169,20 @@ public class DbTagTestUtil extends DbTag {
           DbMailItem.setMailboxId(stmt, mbox, 1);
 
           rs = stmt.executeQuery();
+          Map<Integer, DbTagTotals.Totals> totals = DbTagTotals.load(conn, mbox.getAccountId());
           Map<Integer, UnderlyingData> tcheck = new HashMap<Integer, UnderlyingData>(tdata);
           while (rs.next()) {
               int id = rs.getInt(1), size = rs.getInt(2), unread = rs.getInt(3);
               UnderlyingData data = tcheck.remove(id);
               assertNotNull(data, "no TAG row for id " + id);
-              assertEquals(size, data.size, "size for tag " + data.name);
-              assertEquals(unread, data.unreadCount, "unread for tag " + data.name);
+              DbTagTotals.Totals stored = totals.getOrDefault(id, new DbTagTotals.Totals(0, 0, 0));
+              assertEquals(size, stored.itemCount(), "size for tag " + data.name);
+              assertEquals(unread, stored.unread(), "unread for tag " + data.name);
           }
           for (UnderlyingData data : tcheck.values()) {
-              assertEquals(0, data.size, "size for tag " + data.name);
-              assertEquals(0, data.unreadCount, "unread for tag " + data.name);
+              DbTagTotals.Totals stored = totals.getOrDefault(data.id, new DbTagTotals.Totals(0, 0, 0));
+              assertEquals(0, stored.itemCount(), "size for tag " + data.name);
+              assertEquals(0, stored.unread(), "unread for tag " + data.name);
           }
       } catch (SQLException e) {
           throw ServiceException.FAILURE("consistency checking TAGGED_ITEM vs. TAG", e);

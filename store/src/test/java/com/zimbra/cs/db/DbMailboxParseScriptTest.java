@@ -44,7 +44,7 @@ class DbMailboxParseScriptTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"db.sql, 28", "create_database.sql, 24", "versions-init.sql, 3"})
+  @CsvSource({"db.sql, 30", "create_database.sql, 24", "versions-init.sql, 3"})
   void schemaScriptSplitsIntoWholeStatements(String file, int expectedStatements)
       throws IOException {
     List<String> statements = parse(schemaScript(file));

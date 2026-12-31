@@ -489,7 +489,7 @@ public class MailboxMail {
       DeliveryContext dctxt,
       StagedBlob staged)
       throws IOException, ServiceException {
-    assert mbox.lock.isWriteLockedByCurrentThread();
+    assert mbox.currentChange().lockFree || mbox.lock.isWriteLockedByCurrentThread();
     if (pm == null) {
       throw ServiceException.INVALID_REQUEST(
           "null ParsedMessage when adding message to mailbox " + mbox.getId(), null);

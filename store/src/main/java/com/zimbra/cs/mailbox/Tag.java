@@ -18,6 +18,7 @@ import com.zimbra.common.mailbox.ZimbraTag;
 import com.zimbra.common.service.ServiceException;
 import com.zimbra.common.util.StringUtil;
 import com.zimbra.common.util.ZimbraLog;
+import com.zimbra.cs.db.DbTagTotals;
 import com.zimbra.cs.db.DbMailItem;
 import com.zimbra.cs.db.DbTag;
 import com.zimbra.cs.mailbox.MailServiceException.NoSuchItemException;
@@ -107,6 +108,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
     private boolean isImapVisible = false;
 
     private RetentionPolicy retentionPolicy;
+    private long totalsVersion = -1;
 
     Tag(Mailbox mbox, UnderlyingData ud) throws ServiceException {
         this(mbox, ud, false);
@@ -143,14 +145,26 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
             return;
         }
         markItemModified(Change.SIZE);
-        // if we go negative, that's OK!  just pretend we're at 0.
-        mData.size = Math.max(0, mData.size + delta);
+        DbTagTotals.add(mMailbox, mId, delta, 0);
     }
 
     @Override
     protected void updateUnread(int delta, int deletedDelta) throws ServiceException {
-        // we track unread un-\Deleted items only
-        super.updateUnread(delta - deletedDelta, 0);
+        int unreadDelta = delta - deletedDelta;
+        if (unreadDelta == 0 || !trackUnread()) {
+            return;
+        }
+        markItemModified(Change.UNREAD);
+        DbTagTotals.add(mMailbox, mId, 0, unreadDelta);
+    }
+
+    synchronized void applyTotals(DbTagTotals.Totals totals) {
+        if (totals.version() <= totalsVersion) {
+            return;
+        }
+        mData.size = totals.itemCount();
+        mData.unreadCount = totals.unread();
+        totalsVersion = totals.version();
     }
 
 
@@ -227,6 +241,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         data.contentChanged(mbox);
         ZimbraLog.mailop.info("Adding Tag %s: id=%d.", name, data.id);
         DbTag.createTag(mbox, data, color, listed);
+        DbTagTotals.insertIfMissing(mbox, id, 0, 0);
 
         Tag tag = new Tag(mbox, data);
         tag.finishCreation(null);
@@ -343,6 +358,7 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         ZimbraLog.mailop.debug("Removing %s from all items.", getMailopContext(this));
         // remove the tag from all items in the database
         DbTag.deleteTag(this);
+        DbTagTotals.delete(mMailbox, mId);
         // any folder that contains items might have seen some of its contents change
         touchAllFolders();
         // dump entire item cache because tag names on cached items are now stale
@@ -363,8 +379,16 @@ public sealed class Tag extends MailItem implements ZimbraTag permits Flag {
         }
     }
 
+    void saveRecalculatedCounts() throws ServiceException {
+        DbTag.persistCounts(this);
+        DbTagTotals.set(mMailbox, mId, (int) mData.size, mData.unreadCount);
+    }
+
     /** Persists the tag's current unread count to the database. */
     protected void saveTagCounts() throws ServiceException {
+        if (trackUnread()) {
+            return;
+        }
         DbTag.persistCounts(this);
         ZimbraLog.mailbox.debug("\"%s\": updating tag counts (s%d/u%d)", getName(), (int) mData.size, mData.unreadCount);
     }
