@@ -39,7 +39,7 @@
     <sonar.version>5.9.0.7382</sonar.version>
     <jetty.version>12.1.10</jetty.version>
     <jetty.servlet-api.version>4.0.9</jetty.servlet-api.version>
-    <lucene.version>3.5.0</lucene.version>
+    <lucene.version>3.6.2</lucene.version>
     <jackson.version>2.22.4</jackson.version>
     <jackson-annotations.version>2.22</jackson-annotations.version>
     <bouncycastle.version>1.86</bouncycastle.version>
