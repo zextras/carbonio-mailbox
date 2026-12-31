@@ -9,6 +9,7 @@ package com.zimbra.cs.service.account;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.zextras.mailbox.acl.ExistingAces;
 import com.zextras.mailbox.soap.SoapTestSuite;
 import com.zextras.mailbox.util.SoapClient.SoapResponse;
 import com.zimbra.common.account.Key.AccountBy;
@@ -87,7 +88,7 @@ class GrantRightsTest extends SoapTestSuite {
   @ParameterizedTest
   @EnumSource(GranteeType.class)
   void userCannotRevokeLoginAs(GranteeType granteeType) throws Exception {
-    grantByAdmin(RightConsts.RT_loginAs);
+    ExistingAces.add(owner, storedAce(RightConsts.RT_loginAs));
 
     final var response = revokeByUser(ace(granteeType, RightConsts.RT_loginAs));
 
@@ -115,7 +116,7 @@ class GrantRightsTest extends SoapTestSuite {
 
   @Test
   void accountWithLoginAsCannotGrantItOnTheOwnerMailbox() throws Exception {
-    grantByAdmin(RightConsts.RT_loginAs);
+    ExistingAces.add(owner, storedAce(RightConsts.RT_loginAs));
 
     final var response = grantOnOwner(grantee, denied(ace(GranteeType.all, RightConsts.RT_loginAs)));
 
@@ -167,14 +168,55 @@ class GrantRightsTest extends SoapTestSuite {
   }
 
   @Test
-  void loginAsGrantedByAdminGivesAccessUntilAdminRevokesIt() throws Exception {
+  void existingLoginAsGivesAccessUntilAdminRevokesIt() throws Exception {
     assertPermissionDenied(getOwnerFolders());
 
-    assertSuccess(grantByAdmin(RightConsts.RT_loginAs));
+    ExistingAces.add(owner, storedAce(RightConsts.RT_loginAs));
     assertSuccess(getOwnerFolders());
 
     assertSuccess(revokeByAdmin(RightConsts.RT_loginAs));
     assertPermissionDenied(getOwnerFolders());
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void adminCannotGrantLoginAs(boolean deny) throws Exception {
+    final var response =
+        grantByAdmin(ownerSelector(), new RightModifierInfo(deny, null, null, null, RightConsts.RT_loginAs));
+
+    assertPermissionDenied(response);
+    assertEquals(Set.of(), storedAces());
+  }
+
+  @Test
+  void adminCannotGrantLoginAsOnADomain() throws Exception {
+    final var domain =
+        new EffectiveRightsTargetSelector(SoapTargetType.domain, TargetBy.name, getDefaultDomainName());
+
+    assertPermissionDenied(grantByAdmin(domain, new RightModifierInfo(RightConsts.RT_loginAs)));
+  }
+
+  @Test
+  void adminCannotGrantLoginAsOnADistributionList() throws Exception {
+    final var list = createDistributionListOwnedBy(owner);
+    final var target = new EffectiveRightsTargetSelector(SoapTargetType.dl, TargetBy.id, list.getId());
+
+    assertPermissionDenied(grantByAdmin(target, new RightModifierInfo(RightConsts.RT_loginAs)));
+  }
+
+  @Test
+  void adminRevokesExistingDeniedLoginAs() throws Exception {
+    ExistingAces.add(owner, storedAce("-" + RightConsts.RT_loginAs));
+
+    assertSuccess(
+        getSoapClient()
+            .executeSoap(
+                admin,
+                new RevokeRightRequest(
+                    ownerSelector(),
+                    granteeSelector(),
+                    new RightModifierInfo(true, null, null, null, RightConsts.RT_loginAs))));
+    assertEquals(Set.of(), storedAces());
   }
 
   @Test
@@ -263,10 +305,13 @@ class GrantRightsTest extends SoapTestSuite {
   }
 
   private SoapResponse grantByAdmin(String right) throws Exception {
+    return grantByAdmin(ownerSelector(), new RightModifierInfo(right));
+  }
+
+  private SoapResponse grantByAdmin(EffectiveRightsTargetSelector target, RightModifierInfo right)
+      throws Exception {
     return getSoapClient()
-        .executeSoap(
-            admin,
-            new GrantRightRequest(ownerSelector(), granteeSelector(), new RightModifierInfo(right)));
+        .executeSoap(admin, new GrantRightRequest(target, granteeSelector(), right));
   }
 
   private SoapResponse revokeByAdmin(String right) throws Exception {

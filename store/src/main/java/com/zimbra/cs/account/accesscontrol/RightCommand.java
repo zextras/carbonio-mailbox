@@ -32,6 +32,7 @@ import com.zimbra.cs.account.StoreAttributeManager;
 import com.zimbra.cs.account.accesscontrol.Right.RightType;
 import com.zimbra.cs.account.accesscontrol.RightBearer.Grantee;
 import com.zimbra.cs.account.accesscontrol.SearchGrants.GrantsOnTarget;
+import com.zimbra.cs.account.accesscontrol.generated.RightConsts;
 import com.zimbra.cs.account.ldap.RefreshMilter;
 import com.zimbra.soap.admin.message.GetAllEffectiveRightsResponse;
 import com.zimbra.soap.admin.message.GetEffectiveRightsResponse;
@@ -1395,6 +1396,10 @@ public class RightCommand {
 
         // right
         Right r = RightManager.getInstance().getRight(right);
+        if (RightConsts.RT_loginAs.equals(r.getName())) {
+            throw ServiceException.PERM_DENIED(
+                    r.getName() + " can no longer be granted, it can only be revoked");
+        }
 
         // grantee
         NamedEntry granteeEntry = null;

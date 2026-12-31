@@ -252,7 +252,7 @@ public enum TargetTypeLookup {
 		return result;
 	}
 
-	static String getSearchBase(Provisioning prov, TargetType tt) throws ServiceException {
+	public static String getSearchBase(Provisioning prov, TargetType tt) throws ServiceException {
 		LdapDIT dit = ((LdapProv) prov).getDIT();
 
 		String base;

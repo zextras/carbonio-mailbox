@@ -11,6 +11,7 @@ import com.google.common.collect.Maps;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
 import com.zextras.mailbox.MailboxTestSuite;
+import com.zextras.mailbox.acl.ExistingAces;
 import com.zimbra.common.soap.Element;
 import com.zimbra.common.soap.MailConstants;
 import com.zimbra.common.soap.SoapProtocol;
@@ -102,15 +103,9 @@ public class SendMsgTest extends MailboxTestSuite {
             RightManager.getInstance().getRight(Right.RT_sendAs),
             RightModifier.RM_CAN_DELEGATE,
             null));
-    aces.add(
-        new ZimbraACE(
-            sender.getId(),
-            GranteeType.GT_USER,
-            RightManager.getInstance().getRight(Right.RT_loginAs),
-            RightModifier.RM_CAN_DELEGATE,
-            null));
 
     ACLUtil.grantRight(Provisioning.getInstance(), shared, aces);
+    ExistingAces.add(shared, sender.getId() + " usr +" + Right.RT_loginAs);
     receiver =
         provisioning.createAccount(
             "rcpt@" + DEFAULT_DOMAIN_NAME,

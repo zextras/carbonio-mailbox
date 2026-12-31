@@ -34,6 +34,7 @@ import com.zimbra.cs.httpclient.URLUtil;
 import com.zimbra.cs.ldap.ILdapContext;
 import com.zimbra.cs.ldap.ZLdapFilterFactory.FilterId;
 import com.zimbra.soap.admin.type.CacheEntryType;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -415,6 +416,10 @@ public class RenameDomain {
         domainAttrs.put(Provisioning.A_zimbraDomainStatus, Provisioning.DOMAIN_STATUS_SHUTDOWN);
         domainAttrs.put(Provisioning.A_zimbraMailStatus, Provisioning.MAIL_STATUS_DISABLED);
 
+        // grants are copied once the rename is recorded on the new domain: they are not new grants,
+        // so the zimbraACE callback, which refuses new loginAs grants, must not see them
+        Object grants = domainAttrs.remove(Provisioning.A_zimbraACE);
+
         Domain newDomain = null;
         try {
             debug("Creating new domain %s", mNewDomainName);
@@ -443,6 +448,10 @@ public class RenameDomain {
                             " it cannot be renamed from " + mOldDomainName +
                             " until the previous rename is finished" , null);
                 }
+                // a previous run may have stopped before copying the grants
+                if (newDomain.getMultiAttr(Provisioning.A_zimbraACE).length == 0) {
+                    copyGrants(newDomain, grants);
+                }
                 return newDomain;  // all is well
             } else
                 throw e;
@@ -451,7 +460,14 @@ public class RenameDomain {
 
         RenameInfo renameInfo = new RenameInfo(mOldDomainName, null, null);
         renameInfo.write(mProv, newDomain);
+        copyGrants(newDomain, grants);
         return newDomain;
+    }
+
+    private void copyGrants(Domain newDomain, Object grants) throws ServiceException {
+        if (grants != null) {
+            mProv.modifyAttrs(newDomain, Collections.singletonMap(Provisioning.A_zimbraACE, grants), false, false);
+        }
     }
 
     /*

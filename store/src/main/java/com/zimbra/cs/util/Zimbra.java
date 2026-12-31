@@ -25,6 +25,8 @@ import com.zimbra.cs.account.ldap.LdapAttributeCallbackHelper;
 import com.zimbra.cs.account.ldap.LdapProv;
 import com.zimbra.cs.db.DbPool;
 import com.zextras.db.Db;
+import com.zextras.mailbox.acl.LoginAsGrantReport;
+import com.zextras.mailbox.acl.LoginAsGrants;
 import com.zimbra.cs.db.Versions;
 import com.zimbra.cs.ephemeral.EphemeralStore;
 import com.zimbra.cs.ephemeral.LdapEphemeralStore;
@@ -348,6 +350,12 @@ public final class Zimbra {
       }
 
       CallToHomeRunner.getInstance().init(TimeUnit.MINUTES.toMillis(5));
+
+      if (prov instanceof LdapProv) {
+        Thread.ofVirtual()
+            .name("loginas-grant-report")
+            .start(new LoginAsGrantReport(new LoginAsGrants(Provisioning::getInstance)));
+      }
     }
 
     ExtensionUtil.postInitAll();
